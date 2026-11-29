@@ -44,7 +44,30 @@
       "you": "You: ",
       "waitMinutes": "{count}m",
       "waitHours": "{count}h",
-      "waitDays": "{count}d"
+      "waitDays": "{count}d",
+      "label": "Conversations",
+      "selectMode": "Select conversations",
+      "clearSearch": "Clear search",
+      "limit": "Showing the {count} most recent. Narrow the list with search or filters.",
+      "mine": "Mine",
+      "filters": {
+        "label": "Filter and sort",
+        "show": "Show",
+        "me": "Me",
+        "unreadOnly": "Unread only",
+        "highOnly": "High priority",
+        "remove": "Remove filter",
+        "assignee": "Assigned to",
+        "anyone": "Anyone",
+        "sort": "Sort",
+        "reset": "Reset filters"
+      },
+      "sorts": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "priority": "Priority",
+        "unread": "Unread first"
+      }
     },
     "empty": {
       "notFoundTitle": "Conversation not found",
@@ -57,23 +80,49 @@
     },
     "thread": {
       "back": "Back to list",
-      "meta": "{name} · via {channel} · {date}",
-      "metaEmail": "{name} · {email} · via {channel} · {date}",
       "staff": "Staff",
       "customer": "Customer",
       "internalNote": "Internal note",
       "deliveryErrorChat": "Shown in chat, but not e-mailed: {error}",
       "deliveryError": "Not e-mailed: {error}",
       "emailedTo": "E-mailed to {email}",
-      "sentInChat": "Sent in chat"
+      "sentInChat": "Sent in chat",
+      "makeTicket": "Make ticket",
+      "makeTicketHint": "Give this conversation a ticket number and keep it in Tickets until it's solved",
+      "escalated": "Made ticket #{number} by {name}",
+      "replyByEmail": "Reply by e-mail",
+      "addNote": "Add a note",
+      "showQuoted": "Show quoted text",
+      "to": "To {list}",
+      "cc": "Cc {list}",
+      "bcc": "Bcc {list}",
+      "notSent": "Saved in the thread, not e-mailed",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "info": "Contact and details",
+      "prev": "Previous conversation",
+      "next": "Next conversation",
+      "newLine": "New"
     },
     "context": {
       "contact": "Contact",
       "customerSince": "Customer since {date}",
       "order": "Order",
       "formTitle": "{name} form",
-      "sentFrom": "Sent from {path}",
-      "earlier": "Earlier conversations"
+      "earlier": "Earlier conversations",
+      "copied": "Copied in",
+      "title": "Contact and details",
+      "notCustomer": "Not a customer yet",
+      "copyCompany": "Copy company",
+      "copyAddress": "Copy address",
+      "openCustomer": "Customer record",
+      "details": "Details",
+      "origin": "Origin",
+      "ticket": "Ticket",
+      "created": "Created",
+      "lastMessage": "Last message",
+      "page": "Page",
+      "language": "Language"
     },
     "controls": {
       "status": "Status",
@@ -152,7 +201,64 @@
       "draft": "Draft with AI",
       "sending": "Sending…",
       "addNote": "Add note",
-      "send": "Send"
+      "send": "Send",
+      "chatPlaceholder": "Message…",
+      "editorLabel": "Message",
+      "slashHint": "Type / for commands",
+      "commands": {
+        "label": "Commands",
+        "reply": {
+          "label": "Reply to the customer",
+          "done": "Writing a reply"
+        },
+        "note": {
+          "label": "Internal note",
+          "done": "Writing a note"
+        },
+        "ticket": {
+          "label": "Make ticket",
+          "done": "Ticket created"
+        },
+        "pending": {
+          "label": "Mark as waiting on customer",
+          "done": "Marked as waiting"
+        },
+        "close": {
+          "label": "Mark as resolved",
+          "done": "Resolved"
+        },
+        "snooze": {
+          "label": "Snooze until tomorrow",
+          "done": "Snoozed until tomorrow"
+        },
+        "assign": {
+          "label": "Assign to me",
+          "done": "Assigned to you"
+        }
+      },
+      "format": {
+        "label": "Formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "link": "Link",
+        "bulletList": "Bulleted list",
+        "orderedList": "Numbered list",
+        "quote": "Quote",
+        "linkPrompt": "Link address (leave empty to remove)"
+      },
+      "recipients": {
+        "to": "To",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "toHint": "The customer always gets the reply",
+        "remove": "Remove {email}",
+        "add": "Add {kind} address",
+        "placeholder": "name@example.com, press Enter",
+        "invalid": "That doesn't look like an e-mail address."
+      },
+      "keysHint": "Ctrl+Enter sends",
+      "sendResolve": "Send and resolve",
+      "addNoteResolve": "Add note and resolve"
     },
     "files": {
       "expiredHint": "Chat files are removed after 30 days unless kept.",
@@ -196,6 +302,139 @@
       "formGone": "That form no longer exists.",
       "onlyChat": "Only files visitors sent in chat expire.",
       "fileExpired": "This file has expired."
+    },
+    "lenses": {
+      "label": "Inbox sections",
+      "all": {
+        "tab": "Everything",
+        "title": "Inbox",
+        "subtitle": "Every message from your forms, e-mail and chat, in one place.",
+        "empty": "Nothing here."
+      },
+      "forms": {
+        "tab": "Forms",
+        "title": "Forms",
+        "subtitle": "What people sent through the forms on your site.",
+        "empty": "No form posts here."
+      },
+      "email": {
+        "tab": "E-mail",
+        "title": "E-mail",
+        "subtitle": "Threads that came in by e-mail.",
+        "empty": "No e-mail threads here."
+      },
+      "chats": {
+        "tab": "Chats",
+        "title": "Chats",
+        "subtitle": "Live conversations with visitors on your site.",
+        "empty": "No chats here."
+      },
+      "tickets": {
+        "tab": "Tickets",
+        "title": "Tickets",
+        "subtitle": "Requests you turned into numbered tickets to follow up.",
+        "empty": "No tickets here. Use \"Make ticket\" on any conversation."
+      }
+    },
+    "origins": {
+      "form": "Form",
+      "email": "E-mail",
+      "chat": "Chat",
+      "portal": "Customer account",
+      "system": "System"
+    },
+    "fields": {
+      "name": "Name",
+      "company": "Company",
+      "email": "E-mail",
+      "phone": "Phone",
+      "address": "Address",
+      "message": "Message"
+    },
+    "bulk": {
+      "selectAll": "Select all",
+      "pick": "Pick conversations",
+      "selected": "{count} selected",
+      "done": "Done",
+      "select": "Select {name}"
+    },
+    "menu": {
+      "openNewTab": "Open in new tab",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "status": "Status",
+      "snooze": "Snooze",
+      "priority": "Priority",
+      "assign": "Assign",
+      "me": "{name} (me)",
+      "copy": "Copy",
+      "what": {
+        "link": "Link",
+        "subject": "Subject"
+      },
+      "copyLink": "Link to conversation",
+      "copyEmail": "E-mail address",
+      "copyPhone": "Phone number",
+      "copyName": "Name",
+      "copySubject": "Subject",
+      "copyTicket": "Ticket number",
+      "fromContact": "All from this contact",
+      "spam": "Mark as spam",
+      "notSpam": "Not spam",
+      "more": "More actions"
+    },
+    "toast": {
+      "copied": "Copied",
+      "copiedWhat": "Copied: {what}",
+      "failed": "Something went wrong.",
+      "updated": "{count, plural, one {# conversation updated} other {# conversations updated}}",
+      "ticket": "Ticket #{number} created",
+      "markedUnread": "Marked as unread"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "description": "Single keys work anywhere in the inbox except while typing.",
+      "keys": {
+        "next": "Next conversation",
+        "prev": "Previous conversation",
+        "close": "Close the thread or clear the selection",
+        "reply": "Reply",
+        "note": "Internal note",
+        "resolve": "Resolve or reopen",
+        "unread": "Mark read or unread",
+        "assign": "Assign to me",
+        "ticket": "Make ticket",
+        "select": "Select the open conversation",
+        "info": "Contact and details",
+        "search": "Search",
+        "send": "Send",
+        "sendResolve": "Send and resolve",
+        "help": "This list"
+      }
+    },
+    "message": {
+      "text": "Message",
+      "link": "Link",
+      "copyText": "Copy text",
+      "quote": "Quote in reply",
+      "copyLink": "Copy link to message",
+      "unreadFromHere": "Mark unread from here",
+      "deleteNote": "Delete note",
+      "confirmDelete": "Delete this note?",
+      "deleted": "Note deleted"
+    },
+    "form": {
+      "allFields": "All fields",
+      "copyField": "Copy {field}",
+      "copyAll": "Copy all",
+      "call": "Call",
+      "map": "Map"
+    },
+    "tags": {
+      "title": "Tags",
+      "remove": "Remove tag {tag}",
+      "add": "Add a tag",
+      "addMore": "Add…"
     }
   },
   "customers": {

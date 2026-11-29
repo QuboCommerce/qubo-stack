@@ -110,6 +110,42 @@ export function assetIdFromUrl(url: string): string | null {
   return i < 0 ? null : (mediaKeyFromPath(url.slice(i + 11).split(/[?#]/)[0]!)?.assetId ?? null);
 }
 
+// ------------------------------------------------------------- variants ---
+
+/** Widths a resized image can be asked for; `?w=` snaps up to one of these so the cache stays small. */
+export const VARIANT_WIDTHS = [160, 320, 480, 640, 800, 1080, 1440, 1920] as const;
+export type VariantWidth = (typeof VARIANT_WIDTHS)[number];
+/** Formats a variant is stored as. AVIF is left out: too slow to encode on a small server. */
+export const VARIANT_FORMATS = ["webp", "jpg", "png"] as const;
+export type VariantFormat = (typeof VARIANT_FORMATS)[number];
+/** Source types that can be resized. SVG, GIF, video and documents are always served as they are. */
+export const RASTER_EXTS = ["jpg", "jpeg", "png", "webp", "avif"] as const;
+
+/** Smallest variant width at least `n` wide (capped at the largest), or null when `n` isn't a positive number. */
+export function snapWidth(n: number): VariantWidth | null {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return VARIANT_WIDTHS.find((w) => w >= n) ?? VARIANT_WIDTHS[VARIANT_WIDTHS.length - 1]!;
+}
+
+/** Cached resized copy: `variants/<orgId>/<assetId>/<width>.<fmt>`. */
+export const variantKey = (orgId: string, assetId: string, width: number, fmt: VariantFormat) => `variants/${orgId}/${assetId}/${width}.${fmt}`;
+
+const MEDIA_RASTER_URL = new RegExp(`^(?:[a-z][a-z0-9+.-]*:)?(?://[^/?#]*)?/api/media/${UUID}/${UUID}\\.(?:${RASTER_EXTS.join("|")})$`, "i");
+/** A library image URL (relative or absolute) asking for the variant that covers `width`, or null for anything that can't be resized. */
+export function mediaVariantUrl(url: string, width: number): string | null {
+  const w = snapWidth(width);
+  if (!w) return null;
+  const hashAt = url.indexOf("#");
+  const hash = hashAt < 0 ? "" : url.slice(hashAt);
+  const rest = hashAt < 0 ? url : url.slice(0, hashAt);
+  const queryAt = rest.indexOf("?");
+  const path = queryAt < 0 ? rest : rest.slice(0, queryAt);
+  if (!MEDIA_RASTER_URL.test(path)) return null;
+  const query = new URLSearchParams(queryAt < 0 ? "" : rest.slice(queryAt + 1));
+  query.set("w", String(w));
+  return `${path}?${query}${hash}`;
+}
+
 /** Private inbox files: never public, read through a signed short-lived URL. */
 export const inboxKey = (siteId: string, conversationId: string, fileId: string, ext: string) => `inbox/${siteId}/${conversationId}/${fileId}.${ext}`;
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@qubo/db/client";
-import { collection, collectionProduct, product } from "@qubo/db/schema";
+import { collection, collectionProduct, product, productImage } from "@qubo/db/schema";
 import { COLLECTION_SORTS, parseRules } from "@qubo/db/collection-rules";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -10,6 +10,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { notifyRevalidate } from "@qubo/studio";
 import { slugify } from "@/app/product-actions";
+import { assetUrl } from "@/lib/format";
 import { requireSite, requireSiteFromForm } from "@/lib/admin";
 import type { ActionState } from "@/lib/action-state";
 import { getCategoryTree } from "@/lib/categories";
@@ -249,6 +250,41 @@ export async function searchCollectionProducts(siteSlug: string, query: string) 
     [sql`(${product.sourceSnapshot}->>'Référence' ilike ${like.slice(1)}) desc`, sql`${product.name} asc`],
     20,
   );
+}
+
+export type ProductRef = { id: string; name: string; ref: string; image: string | null };
+
+/** Matches what discount codes resolve: the legacy "Référence", else the legacy id, else the handle. */
+const productRef = sql<string>`coalesce(${product.sourceSnapshot}->>'Référence', ${product.legacyId}, ${product.slug})`;
+
+/** Products to target by reference (discount codes): name, reference or SKU. */
+export async function searchProductRefs(siteSlug: string, query: string): Promise<ProductRef[]> {
+  const { siteId } = await requireSite(siteSlug);
+  const q = String(query ?? "").trim().slice(0, 100);
+  if (!q) return [];
+  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await db
+    .select({
+      id: product.id,
+      name: product.name,
+      ref: productRef,
+      image: sql<string | null>`(select pi.url from ${productImage} pi where pi.product_id = "product"."id" order by pi.position limit 1)`,
+    })
+    .from(product)
+    .where(
+      and(
+        eq(product.siteId, siteId),
+        eq(product.isArchived, false),
+        sql`(${product.name} ilike ${like}
+          or ${product.legacyId} ilike ${like}
+          or ${product.slug} ilike ${like}
+          or ${product.sourceSnapshot}->>'Référence' ilike ${like}
+          or exists (select 1 from product_variant v where v.product_id = "product"."id" and v.sku ilike ${like}))`,
+      ),
+    )
+    .orderBy(sql`(${product.sourceSnapshot}->>'Référence' ilike ${like.slice(1)}) desc`, sql`${product.name} asc`)
+    .limit(20);
+  return rows.map((r) => ({ ...r, image: assetUrl(r.image) }));
 }
 
 /** Count and first products of an unsaved collection, as the storefront would list them. */

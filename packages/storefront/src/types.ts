@@ -97,6 +97,11 @@ export type ProductDetail = {
 export type ProductListResponse = {
   site: string;
   currency: string;
+  /** Products matching the filters, across every page. */
+  total: number;
+  offset: number;
+  /** With `q`: slug of the one product whose reference (SKU) is exactly the query, else null. */
+  exact?: string | null;
   products: ProductListItem[];
 };
 

@@ -136,6 +136,8 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
       collection?: string;
       onSale?: boolean;
       limit?: number;
+      /** Products to skip, for page 2 and on. */
+      offset?: number;
     } = {}) => {
       const search = new URLSearchParams();
       if (params.query) search.set("q", params.query);
@@ -143,6 +145,7 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
       if (params.collection) search.set("collection", params.collection);
       if (params.onSale) search.set("onSale", "1");
       if (params.limit) search.set("limit", String(params.limit));
+      if (params.offset) search.set("offset", String(params.offset));
       const qs = search.toString();
       return request<ProductListResponse>(
         `/catalog/products${qs ? `?${qs}` : ""}`,

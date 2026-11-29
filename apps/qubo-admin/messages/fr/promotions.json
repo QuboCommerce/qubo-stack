@@ -104,7 +104,7 @@
         "maxUsesPerCustomerHint": "Nécessite un client connecté.",
         "unlimited": "Illimitées",
         "products": "Uniquement ces produits",
-        "productsHint": "Références ou identifiants, un par ligne. Laissez vide pour tout le panier.",
+        "productsHint": "Laissez vide pour tout le panier.",
         "categories": "Uniquement ces catégories",
         "categoriesHint": "Une catégorie inclut ses sous-catégories.",
         "active": "Actif",
@@ -113,7 +113,26 @@
       "pause": "Mettre en pause",
       "resume": "Réactiver",
       "delete": "Supprimer",
-      "usedCannotDelete": "Un code déjà utilisé peut être mis en pause, mais pas supprimé."
+      "usedCannotDelete": "Un code déjà utilisé peut être mis en pause, mais pas supprimé.",
+      "picker": {
+        "placeholder": "Rechercher un produit par nom ou référence",
+        "searching": "Recherche en cours",
+        "empty": "Aucun produit ne correspond à cette recherche.",
+        "add": "Ajouter",
+        "added": "Ajouté",
+        "remove": "Retirer {ref}",
+        "none": "Aucun produit choisi. Le code s’applique à tout le panier.",
+        "count": "{count, plural, one {# produit} other {# produits}}",
+        "paste": "Coller des références",
+        "pasteHint": "Une référence par ligne, ou séparées par des virgules.",
+        "pasteAdd": "Ajouter à la liste",
+        "pasteCancel": "Annuler"
+      },
+      "categoryFilter": {
+        "placeholder": "Filtrer les catégories",
+        "selected": "{count, plural, =0 {Aucune sélectionnée} one {# sélectionnée} other {# sélectionnées}}",
+        "empty": "Aucune catégorie ne correspond à ce filtre."
+      }
     },
     "errors": {
       "amount": "Utilisez un montant comme 49,90.",

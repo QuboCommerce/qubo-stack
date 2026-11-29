@@ -650,6 +650,22 @@ html:has(.qb-site-menu-panel:popover-open:is([data-menu="sheet"], [data-menu="fu
   background: var(--qb-primary); color: var(--qb-on-primary); font-size: 0.7rem; font-weight: 700; line-height: 1;
 }
 .qb-products-empty { margin: 0; }
+.qb-products-search { display: flex; align-items: center; gap: 0.5em; max-width: 40rem; margin-bottom: var(--qb-gap-md); padding: 0.3em 0.3em 0.3em 0.9em; border: var(--qb-border-width) solid var(--qb-border); border-radius: var(--qb-radius-full); background: var(--qb-background); }
+.qb-products-search:focus-within { border-color: var(--qb-primary); }
+.qb-products-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 0.35em 0; }
+.qb-products-search .qb-button { flex: none; }
+.qb-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--qb-gap-xs) var(--qb-gap-md); margin-top: var(--qb-gap-lg); }
+.qb-pagination-range { margin: 0; font-size: var(--qb-step-n1); }
+.qb-pagination ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+.qb-pagination a { display: inline-flex; align-items: center; justify-content: center; gap: 0.3em; min-width: 2.5rem; height: 2.5rem; padding: 0 0.6em; border-radius: var(--qb-radius-md); color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .qb-pagination a:not([aria-current]):hover { background: var(--qb-surface); } }
+.qb-pagination a[aria-current="page"] { background: var(--qb-primary); color: var(--qb-on-primary); font-weight: 600; }
+.qb-pagination-gap { min-width: 1.5rem; text-align: center; opacity: 0.6; }
+@media (max-width: 640px) {
+  .qb-pagination { justify-content: center; }
+  .qb-pagination-range { width: 100%; text-align: center; }
+  .qb-pagination-step span { display: none; }
+}
 
 /* ---- site tree --------------------------------------------------------- */
 .qb-site-tree-group { display: flex; flex-direction: column; gap: 0.75em; }

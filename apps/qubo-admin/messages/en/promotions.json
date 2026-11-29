@@ -104,7 +104,7 @@
         "maxUsesPerCustomerHint": "Needs a signed-in shopper.",
         "unlimited": "Unlimited",
         "products": "Only these products",
-        "productsHint": "References or handles, one per line. Leave empty for the whole cart.",
+        "productsHint": "Leave empty for the whole cart.",
         "categories": "Only these categories",
         "categoriesHint": "A category includes its subcategories.",
         "active": "Active",
@@ -113,7 +113,26 @@
       "pause": "Pause",
       "resume": "Resume",
       "delete": "Delete",
-      "usedCannotDelete": "Used codes can be paused, not deleted."
+      "usedCannotDelete": "Used codes can be paused, not deleted.",
+      "picker": {
+        "placeholder": "Search a product by name or reference",
+        "searching": "Searching",
+        "empty": "No product matches this search.",
+        "add": "Add",
+        "added": "Added",
+        "remove": "Remove {ref}",
+        "none": "No product picked. The code applies to the whole cart.",
+        "count": "{count, plural, one {# product} other {# products}}",
+        "paste": "Paste references",
+        "pasteHint": "One reference per line, or separated by commas.",
+        "pasteAdd": "Add to the list",
+        "pasteCancel": "Cancel"
+      },
+      "categoryFilter": {
+        "placeholder": "Filter categories",
+        "selected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
+        "empty": "No category matches this filter."
+      }
     },
     "errors": {
       "amount": "Use an amount like 49.90.",

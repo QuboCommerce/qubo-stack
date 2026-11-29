@@ -1,3 +1,4 @@
+import { imgSource } from "../../core";
 import { defineSection, f, linkTarget, localHref, resolveLink, type BlockContext } from "../../core";
 import { IconGlyph } from "../icons";
 import { BuyBox, CartView, type BuyVariant, type CartLine } from "../cart";
@@ -78,7 +79,7 @@ export const ProductDetail = defineSection({
         <div className="qb-pdp-gallery">
           {main ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="qb-pdp-main" src={main.src} alt={main.alt || data.title} fetchPriority="high" />
+            <img className="qb-pdp-main" {...imgSource(main.src, "(min-width: 1024px) 50vw, 100vw")} alt={main.alt || data.title} fetchPriority="high" />
           ) : (
             <span className="qb-media-placeholder qb-pdp-main" aria-hidden="true" />
           )}
@@ -88,7 +89,7 @@ export const ProductDetail = defineSection({
                 <li key={i}>
                   <a href={ctx.isEditing ? undefined : img.src} target="_blank" rel="noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.src} alt={img.alt || `${data.title} ${i + 2}`} loading="lazy" />
+                    <img {...imgSource(img.src, "(min-width: 1024px) 15vw, 30vw")} alt={img.alt || `${data.title} ${i + 2}`} loading="lazy" />
                   </a>
                 </li>
               ))}

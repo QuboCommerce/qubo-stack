@@ -1,3 +1,4 @@
+import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, localHref, resolveLink, resolveMedia, textOf, type BlockContext, type LinkValue } from "../../core";
 import { IconGlyph } from "../icons";
@@ -21,7 +22,7 @@ function Brand({ logo, name, ctx }: { logo: Parameters<typeof resolveMedia>[0]; 
     <a className="qb-site-brand" href={ctx.isEditing ? undefined : localHref("/", ctx.metadata)} aria-label={name}>
       {media ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={media.src} alt={media.alt || name} />
+        <img {...imgSource(media.src, "320px", media.width)} alt={media.alt || name} />
       ) : (
         <span>{name}</span>
       )}
@@ -93,7 +94,7 @@ function DesktopList({ links, mega, name, ctx }: { links: NavItem[]; mega: boole
                   <a className="qb-site-mega-all" href={ctx.isEditing ? undefined : resolveLink(item.link, ctx.metadata)} {...linkTarget(item.link)}>
                     {feature ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={feature.src} alt={feature.alt} style={{ objectPosition: feature.objectPosition }} />
+                      <img {...imgSource(feature.src, "320px", feature.width)} alt={feature.alt} style={{ objectPosition: feature.objectPosition }} />
                     ) : null}
                     <span>
                       {item.label} <IconGlyph name="arrow-right" size="1em" />

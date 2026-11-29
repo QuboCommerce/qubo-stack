@@ -954,6 +954,72 @@ assets and serves `offline.html` when a navigation fails; bump `VERSION` to drop
 It only registers in production builds. References were the kyf member panel and the old Lumé
 app; neither had a service worker or safe-area handling.
 
+### 57. Inbox lenses, tickets and the rich composer (2026-11-22)
+
+Every conversation is still one `conversation` row with `message` rows; the inbox only changes
+how they are grouped and drawn. Lenses live in the URL (`/inbox`, `/inbox/forms`, `/email`,
+`/chats`, `/tickets`, optional catch-all `inbox/[[...lens]]`) and filter in `lensFilter`
+(`lib/inbox.ts`): a ticket leaves its channel lens and shows only under Tickets. A ticket is a
+conversation with `ticket_number` (unique per site, `max+1` under a per-site advisory lock in
+`escalate()`, idempotent) and a system message `ticket:<n>` that the UI renders as "Made ticket
+#n". `conversation.participants` holds the thread's Cc/Bcc; a reply replaces it only when the
+composer sent its recipients row (`recipients=on`), and incoming mail adds its To/Cc minus our
+own addresses. `message.recipients` records who a sent mail went to. Staff replies are written
+in Tiptap and stored as text plus `body_html` from `docToHtml` (`packages/inbox/src/rich.ts`, an allowlist
+of nodes and marks, http(s)/mailto links only); only staff `body_html` is ever rendered, customer
+HTML is shown as text. `components/inbox/thread.tsx` picks the renderer per message (form card,
+letter, bubble, note, system line); `COMPOSE_EVENT` lets any button focus the composer in reply
+or note mode. Room left for later: staff DMs and bot chats are more `chat` lenses, an AI
+suggestion strip sits above the composer, and the slash menu is a plain command list. Dev box:
+the edge (octopus-dx Traefik, now `v3.6` for Docker 29) runs on this machine again and the dev
+database is a plain `qubo-dev-db` Postgres 17 container on `127.0.0.1:54322` (no Supabase); the
+seed lives in `.scratch/dev-seed/`. E-mail replies still need `RESEND_API_KEY`; prod has none.
+
+### 58. Inbox as a working surface (2026-11-22)
+
+The inbox page is a full-height app surface (no page scroll): list, thread and, from `xl`, a
+context panel; below `xl` the panel opens as a sheet (Info button or `i`), and on phones list and
+thread swap. URL state (lens, view, `q`, `sort`, `unread`, `priority`, `assignee`, `c`) lives in
+`lib/inbox-shared.ts` because `lib/inbox.ts` is `server-only`; search also covers message bodies
+and ticket numbers. Every conversation action goes through `patchConversationsAction` (bulk, zod
+checked) and the same `ConversationMenuItems` render as right-click menu, row menu and thread
+"more" menu. Messages have their own menu (copy, quote in reply, link, mark unread from here,
+delete own note). `conversation.last_read_at` (migration 0026) draws the "New" line; `MarkRead`
+marks a thread read when it opens or when its message count grows, never on a bare unread flip,
+so "mark unread" sticks while the thread is open (also for another person looking at it). Drafts
+live in `localStorage` under `qb:inbox-draft:<id>`; the split Send button posts `after=resolved`.
+Constants a server component needs (`statusDot`, `channelIcon`) stay out of "use client" files. Origin icons live once in `components/inbox/icons.ts` (`channelIcon`) and feed the list
+`OriginBadge`, the thread toolbar and the sidebar lens entries (`NavLeaf.icon`); a form row's badge
+shows the form name and `shortSubject` drops the `<form> · ` subject prefix.
+Dev database: now a scrubbed prod snapshot plus Ali's own account (password in
+`.private/dev/`); refresh with `pg_dump` on prod, restore into `qubo-dev-db`, then clear
+`portal_link`, `ai_settings` and `session`.
+
+### 59. Catalog browsing: pagination, reference search, sized images (2026-11-30)
+
+Driven by HM Froid (about 3,950 products, shoppers look up a reference). `GET /v1/catalog/products`
+takes `offset` (max 100000) and `limit` (max 100) and returns `total`; `q` is split into up to 6
+words, each matching name, brand, description, `legacyId` or a variant SKU, and the response has
+`exact` (a slug) when exactly one product's reference equals `q`. On the storefront a ProductGrid
+"follows" the page when its source is `search`, or `collection` without a fixed handle on a
+collection page: it reads `?page=` (`pageParam`), fetches with an offset and renders
+`.qb-pagination` (links built from `requestPath()`, so the locale prefix and `q` survive). Page 2
+and later get `noindex, follow` (`pagedRobots`) unless the document sets robots. The search page
+redirects an exact reference to the product with `redirect()` inside `Page` (not inside the
+block loaders, whose `.catch` would swallow it). Words live in `library/catalog-words.ts` (en, fr,
+nl by locale). The Chapters masthead has `search` (on unless explicitly false) and
+`searchPlaceholder` (empty means the locale word), so published documents need no migration.
+Admin discount codes use `ProductRefPicker` (search via `searchProductRefs`, paste a list of
+references) and `CategoryFilterList`.
+Images: `/api/media/<org>/<asset>.<ext>?w=<n>` snaps `n` to `VARIANT_WIDTHS` (160 to 1920), never
+upscales, resizes with sharp to WebP when the browser accepts it (else the source format, AVIF
+falls back to JPEG), caches under `variants/<org>/<asset>/<w>.<fmt>` and dedupes concurrent
+requests; without `w` the original is served (the "HD" link). Blocks call `imgSource(src, sizes)`
+from `core/image.ts`, which returns `src` plus `srcSet`/`sizes` for library rasters and passes SVG
+and external URLs through. HM product cards went from about 2.4 MB to 123 KB per page.
+Dev: `STORAGE_DIR` in `.env` must point at this checkout's `.private/media`; prod media can be
+copied read-only with `docker exec qubo-storefront tar -C /data/media -cf - media` over ssh.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

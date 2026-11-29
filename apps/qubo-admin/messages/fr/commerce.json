@@ -44,7 +44,30 @@
       "you": "Vous : ",
       "waitMinutes": "{count} min",
       "waitHours": "{count} h",
-      "waitDays": "{count} j"
+      "waitDays": "{count} j",
+      "label": "Conversations",
+      "selectMode": "Sélectionner des conversations",
+      "clearSearch": "Effacer la recherche",
+      "limit": "Les {count} plus récentes sont affichées. Affinez avec la recherche ou les filtres.",
+      "mine": "À moi",
+      "filters": {
+        "label": "Filtrer et trier",
+        "show": "Afficher",
+        "me": "Moi",
+        "unreadOnly": "Non lues seulement",
+        "highOnly": "Priorité haute",
+        "remove": "Retirer le filtre",
+        "assignee": "Assignée à",
+        "anyone": "Tout le monde",
+        "sort": "Trier",
+        "reset": "Réinitialiser les filtres"
+      },
+      "sorts": {
+        "newest": "Plus récentes",
+        "oldest": "Plus anciennes",
+        "priority": "Priorité",
+        "unread": "Non lues d'abord"
+      }
     },
     "empty": {
       "notFoundTitle": "Conversation introuvable",
@@ -57,23 +80,49 @@
     },
     "thread": {
       "back": "Retour à la liste",
-      "meta": "{name} · via {channel} · {date}",
-      "metaEmail": "{name} · {email} · via {channel} · {date}",
       "staff": "Équipe",
       "customer": "Client",
       "internalNote": "Note interne",
       "deliveryErrorChat": "Affiché dans le chat, mais non envoyé par e-mail : {error}",
       "deliveryError": "Non envoyé par e-mail : {error}",
       "emailedTo": "Envoyé par e-mail à {email}",
-      "sentInChat": "Envoyé dans le chat"
+      "sentInChat": "Envoyé dans le chat",
+      "makeTicket": "Créer un ticket",
+      "makeTicketHint": "Donner un numéro de ticket à cette conversation et la garder dans Tickets jusqu'à sa résolution",
+      "escalated": "Ticket n° {number} créé par {name}",
+      "replyByEmail": "Répondre par e-mail",
+      "addNote": "Ajouter une note",
+      "showQuoted": "Afficher le texte cité",
+      "to": "À {list}",
+      "cc": "Cc {list}",
+      "bcc": "Cci {list}",
+      "notSent": "Enregistré dans la conversation, non envoyé par e-mail",
+      "resolve": "Résoudre",
+      "reopen": "Rouvrir",
+      "info": "Contact et détails",
+      "prev": "Conversation précédente",
+      "next": "Conversation suivante",
+      "newLine": "Nouveau"
     },
     "context": {
       "contact": "Contact",
       "customerSince": "Client depuis le {date}",
       "order": "Commande",
       "formTitle": "Formulaire {name}",
-      "sentFrom": "Envoyé depuis {path}",
-      "earlier": "Conversations précédentes"
+      "earlier": "Conversations précédentes",
+      "copied": "En copie",
+      "title": "Contact et détails",
+      "notCustomer": "Pas encore client",
+      "copyCompany": "Copier la société",
+      "copyAddress": "Copier l'adresse",
+      "openCustomer": "Fiche client",
+      "details": "Détails",
+      "origin": "Origine",
+      "ticket": "Ticket",
+      "created": "Créée",
+      "lastMessage": "Dernier message",
+      "page": "Page",
+      "language": "Langue"
     },
     "controls": {
       "status": "Statut",
@@ -152,7 +201,64 @@
       "draft": "Rédiger avec l'IA",
       "sending": "Envoi…",
       "addNote": "Ajouter la note",
-      "send": "Envoyer"
+      "send": "Envoyer",
+      "chatPlaceholder": "Message…",
+      "editorLabel": "Message",
+      "slashHint": "Tapez / pour les commandes",
+      "commands": {
+        "label": "Commandes",
+        "reply": {
+          "label": "Répondre au client",
+          "done": "Rédaction d'une réponse"
+        },
+        "note": {
+          "label": "Note interne",
+          "done": "Rédaction d'une note"
+        },
+        "ticket": {
+          "label": "Créer un ticket",
+          "done": "Ticket créé"
+        },
+        "pending": {
+          "label": "En attente du client",
+          "done": "Marqué en attente"
+        },
+        "close": {
+          "label": "Marquer comme résolu",
+          "done": "Résolu"
+        },
+        "snooze": {
+          "label": "Reporter à demain",
+          "done": "Reporté à demain"
+        },
+        "assign": {
+          "label": "M'attribuer",
+          "done": "Attribué à vous"
+        }
+      },
+      "format": {
+        "label": "Mise en forme",
+        "bold": "Gras",
+        "italic": "Italique",
+        "link": "Lien",
+        "bulletList": "Liste à puces",
+        "orderedList": "Liste numérotée",
+        "quote": "Citation",
+        "linkPrompt": "Adresse du lien (vide pour le retirer)"
+      },
+      "recipients": {
+        "to": "À",
+        "cc": "Cc",
+        "bcc": "Cci",
+        "toHint": "Le client reçoit toujours la réponse",
+        "remove": "Retirer {email}",
+        "add": "Ajouter une adresse en {kind}",
+        "placeholder": "nom@exemple.be, puis Entrée",
+        "invalid": "Cette adresse e-mail ne semble pas valide."
+      },
+      "keysHint": "Ctrl+Entrée pour envoyer",
+      "sendResolve": "Envoyer et résoudre",
+      "addNoteResolve": "Ajouter la note et résoudre"
     },
     "files": {
       "expiredHint": "Les fichiers du chat sont supprimés après 30 jours, sauf s'ils sont conservés.",
@@ -196,6 +302,139 @@
       "formGone": "Ce formulaire n'existe plus.",
       "onlyChat": "Seuls les fichiers envoyés par les visiteurs dans le chat expirent.",
       "fileExpired": "Ce fichier a expiré."
+    },
+    "lenses": {
+      "label": "Rubriques de la messagerie",
+      "all": {
+        "tab": "Tout",
+        "title": "Messagerie",
+        "subtitle": "Tous les messages de vos formulaires, e-mails et chats, au même endroit.",
+        "empty": "Rien ici."
+      },
+      "forms": {
+        "tab": "Formulaires",
+        "title": "Formulaires",
+        "subtitle": "Ce que les visiteurs ont envoyé via les formulaires de votre site.",
+        "empty": "Aucun formulaire ici."
+      },
+      "email": {
+        "tab": "E-mails",
+        "title": "E-mails",
+        "subtitle": "Les conversations arrivées par e-mail.",
+        "empty": "Aucun e-mail ici."
+      },
+      "chats": {
+        "tab": "Chats",
+        "title": "Chats",
+        "subtitle": "Les conversations en direct avec les visiteurs de votre site.",
+        "empty": "Aucun chat ici."
+      },
+      "tickets": {
+        "tab": "Tickets",
+        "title": "Tickets",
+        "subtitle": "Les demandes transformées en tickets numérotés pour le suivi.",
+        "empty": "Aucun ticket ici. Utilisez « Créer un ticket » sur une conversation."
+      }
+    },
+    "origins": {
+      "form": "Formulaire",
+      "email": "E-mail",
+      "chat": "Chat",
+      "portal": "Compte client",
+      "system": "Système"
+    },
+    "fields": {
+      "name": "Nom",
+      "company": "Société",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "message": "Message"
+    },
+    "bulk": {
+      "selectAll": "Tout sélectionner",
+      "pick": "Choisissez des conversations",
+      "selected": "{count, plural, one {# sélectionnée} other {# sélectionnées}}",
+      "done": "Terminé",
+      "select": "Sélectionner {name}"
+    },
+    "menu": {
+      "openNewTab": "Ouvrir dans un nouvel onglet",
+      "markRead": "Marquer comme lue",
+      "markUnread": "Marquer comme non lue",
+      "status": "Statut",
+      "snooze": "Reporter",
+      "priority": "Priorité",
+      "assign": "Assigner",
+      "me": "{name} (moi)",
+      "copy": "Copier",
+      "what": {
+        "link": "Lien",
+        "subject": "Objet"
+      },
+      "copyLink": "Lien vers la conversation",
+      "copyEmail": "Adresse e-mail",
+      "copyPhone": "Numéro de téléphone",
+      "copyName": "Nom",
+      "copySubject": "Objet",
+      "copyTicket": "Numéro de ticket",
+      "fromContact": "Tout de ce contact",
+      "spam": "Marquer comme spam",
+      "notSpam": "Pas un spam",
+      "more": "Plus d'actions"
+    },
+    "toast": {
+      "copied": "Copié",
+      "copiedWhat": "Copié : {what}",
+      "failed": "Une erreur est survenue.",
+      "updated": "{count, plural, one {# conversation mise à jour} other {# conversations mises à jour}}",
+      "ticket": "Ticket n° {number} créé",
+      "markedUnread": "Marquée comme non lue"
+    },
+    "shortcuts": {
+      "title": "Raccourcis clavier",
+      "description": "Les touches simples fonctionnent partout dans la boîte, sauf pendant la saisie.",
+      "keys": {
+        "next": "Conversation suivante",
+        "prev": "Conversation précédente",
+        "close": "Fermer la conversation ou vider la sélection",
+        "reply": "Répondre",
+        "note": "Note interne",
+        "resolve": "Résoudre ou rouvrir",
+        "unread": "Marquer lue ou non lue",
+        "assign": "M'assigner",
+        "ticket": "Créer un ticket",
+        "select": "Sélectionner la conversation ouverte",
+        "info": "Contact et détails",
+        "search": "Rechercher",
+        "send": "Envoyer",
+        "sendResolve": "Envoyer et résoudre",
+        "help": "Cette liste"
+      }
+    },
+    "message": {
+      "text": "Message",
+      "link": "Lien",
+      "copyText": "Copier le texte",
+      "quote": "Citer dans la réponse",
+      "copyLink": "Copier le lien du message",
+      "unreadFromHere": "Non lu à partir d'ici",
+      "deleteNote": "Supprimer la note",
+      "confirmDelete": "Supprimer cette note ?",
+      "deleted": "Note supprimée"
+    },
+    "form": {
+      "allFields": "Tous les champs",
+      "copyField": "Copier {field}",
+      "copyAll": "Tout copier",
+      "call": "Appeler",
+      "map": "Plan"
+    },
+    "tags": {
+      "title": "Étiquettes",
+      "remove": "Retirer l'étiquette {tag}",
+      "add": "Ajouter une étiquette",
+      "addMore": "Ajouter…"
     }
   },
   "customers": {
