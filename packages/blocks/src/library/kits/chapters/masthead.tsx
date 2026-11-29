@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { defineSection, f, textOf } from "../../../core";
+import { defineSection, f, imgSource, localHref, textOf } from "../../../core";
+import { catalogWords } from "../../catalog-words";
 import { A, Arrow, ArrowIcon, brandFields, Icon, KIT, Marked, mediaSrc, PartnerField, partnersField, Wordmark } from "./shared";
 
 const link = (label: string, href: string, kind: "url" | "anchor" | "collection" | "page" | "phone" = "url") => ({
@@ -37,6 +38,8 @@ export const ChapterMasthead = defineSection({
     home: f.link({ label: "Logo link", default: { kind: "page", value: "home" } }),
     browseLabel: f.text({ inline: false, label: "Menu button", default: "Browse the range" }),
     mobileLabel: f.text({ label: "Menu button on phones", default: "Menu" }),
+    search: f.toggle({ label: "Product search", default: true }),
+    searchPlaceholder: f.text({ label: "Search placeholder", default: "", description: "Empty uses the site language.", inline: false }),
     links: f.list({ label: f.text({ label: "Label", default: "Link" }), link: f.link({ label: "Link" }) }, {
       label: "Header links",
       summary: "label",
@@ -96,7 +99,7 @@ export const ChapterMasthead = defineSection({
     partnersHide: f.text({ label: "Hide partners (screen readers)", default: "Hide our partners", group: "advanced" }),
     partners: partnersField(),
   },
-  render: ({ id, skipLabel, skipTarget, utility, brand, home, browseLabel, mobileLabel, links, contact, menu, families, partnersLabel, partnersShow, partnersHide, partners }, ctx) => {
+  render: ({ id, skipLabel, skipTarget, utility, brand, home, browseLabel, mobileLabel, search, searchPlaceholder, links, contact, menu, families, partnersLabel, partnersShow, partnersHide, partners }, ctx) => {
     const menuId = `${id || "chapters"}-menu`;
     const phone = textOf(utility.phone);
     const tel = { kind: "phone" as const, value: phone };
@@ -124,6 +127,10 @@ export const ChapterMasthead = defineSection({
         ))}
       </>
     );
+    const words = catalogWords(ctx.metadata);
+    const searchHref = localHref("/search", ctx.metadata);
+    // Older documents predate the field, so only an explicit false turns search off.
+    const showSearch = search !== false;
     return (
       <div {...KIT} className="qb-ch-masthead" data-ch-masthead="">
         <a className="qb-ch-skip-link" href={`#${textOf(skipTarget)}`}>
@@ -159,6 +166,12 @@ export const ChapterMasthead = defineSection({
             <A className="qb-ch-wordmark" link={home} ctx={ctx} aria-label={textOf(brand.name)}>
               <Wordmark brand={brand} ctx={ctx} size={44} />
             </A>
+            {showSearch ? (
+              <form className="qb-ch-search" role="search" action={ctx.isEditing ? undefined : searchHref}>
+                <Icon name="search" className="qb-ch-search__icon" />
+                <input type="search" name="q" placeholder={textOf(searchPlaceholder) || words.searchPlaceholder} aria-label={words.search} enterKeyHint="search" />
+              </form>
+            ) : null}
             <nav className="qb-ch-primary-nav" aria-label={textOf(menu.title)}>
               <button
                 className="qb-ch-menu-toggle qb-ch-menu-toggle--desktop"
@@ -178,6 +191,11 @@ export const ChapterMasthead = defineSection({
                 {contact.label as ReactNode}
               </A>
             </nav>
+            {showSearch ? (
+              <a className="qb-ch-search-link" href={ctx.isEditing ? undefined : searchHref} aria-label={words.search}>
+                <Icon name="search" className="qb-ch-search__icon" />
+              </a>
+            ) : null}
             <button
               className="qb-ch-menu-toggle qb-ch-menu-toggle--mobile"
               type="button"
@@ -213,7 +231,7 @@ export const ChapterMasthead = defineSection({
                 <div className="qb-ch-mega-menu__eyebrow">
                   {mediaSrc(brand.logo, ctx) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="qb-ch-mega-menu__brand-mark" src={mediaSrc(brand.logo, ctx)} alt="" aria-hidden="true" width={26} height={26} />
+                    <img className="qb-ch-mega-menu__brand-mark" {...imgSource(mediaSrc(brand.logo, ctx)!, "26px")} alt="" aria-hidden="true" width={26} height={26} />
                   ) : null}
                   <strong>{brand.name as ReactNode}</strong>
                   <span>/</span>

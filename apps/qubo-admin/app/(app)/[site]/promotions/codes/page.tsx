@@ -3,17 +3,20 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Plus, TicketPercent } from "lucide-react";
 import { db } from "@qubo/db/client";
-import { discount, discountCondition, product, siteSettings } from "@qubo/db/schema";
+import { discount, discountCondition, product, productImage, siteSettings } from "@qubo/db/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { deleteDiscount, saveDiscount, toggleDiscount } from "@/app/promotion-actions";
 import { td, th } from "@/components/index-table";
 import { EmptyState, Page, Panel, StatusDot } from "@/components/page";
+import { CategoryFilterList } from "@/components/promotions/category-filter-list";
+import { ProductRefPicker } from "@/components/promotions/product-ref-picker";
 import { PromotionsTabs } from "@/components/promotions/promotions-tabs";
-import { Field, Select, SwitchRow, TextArea, TextInput } from "@/components/settings/controls";
+import { Field, Select, SwitchRow, TextInput } from "@/components/settings/controls";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { Button } from "@/components/ui/button";
 import { requireSite } from "@/lib/admin";
 import { getCategoryTree } from "@/lib/categories";
+import { assetUrl } from "@/lib/format";
 import { DEFAULT_ZONE, toLocalInput } from "@/lib/zoned";
 
 const uuid = /^[0-9a-f-]{36}$/i;
@@ -58,11 +61,17 @@ export default async function DiscountCodesPage({ params, searchParams }: { para
   const productIds = targets("SPECIFIC_PRODUCTS");
   const productRefs = productIds.length
     ? await db
-        .select({ ref: sql<string>`coalesce(${product.sourceSnapshot}->>'Référence', ${product.legacyId}, ${product.slug})` })
+        .select({
+          id: product.id,
+          name: product.name,
+          ref: sql<string>`coalesce(${product.sourceSnapshot}->>'Référence', ${product.legacyId}, ${product.slug})`,
+          image: sql<string | null>`(select pi.url from ${productImage} pi where pi.product_id = "product"."id" order by pi.position limit 1)`,
+        })
         .from(product)
         .where(and(eq(product.siteId, siteId), inArray(product.id, productIds)))
     : [];
-  const categoryIds = new Set(targets("SPECIFIC_CATEGORIES"));
+  const initialProducts = productRefs.map((p) => ({ ...p, image: assetUrl(p.image) }));
+  const categoryIds = targets("SPECIFIC_CATEGORIES");
   const minQuantity = targets("MIN_QUANTITY")[0] ?? "";
 
   const editing = selected ?? null;
@@ -204,20 +213,19 @@ export default async function DiscountCodesPage({ params, searchParams }: { para
                       <TextInput id="maxUsesPerCustomer" name="maxUsesPerCustomer" inputMode="numeric" defaultValue={editing?.maxUsesPerCustomer ?? ""} placeholder={t("codes.fields.unlimited")} />
                     </Field>
                   </div>
-                  <Field label={t("codes.fields.products")} htmlFor="products" hint={t("codes.fields.productsHint")}>
-                    <TextArea id="products" name="products" defaultValue={productRefs.map((p) => p.ref).join("\n")} placeholder={"A77006\nWTAG716"} className="font-mono text-xs" />
-                  </Field>
+                  <fieldset className="min-w-0 space-y-1.5">
+                    <legend className="text-[13px] font-medium">{t("codes.fields.products")}</legend>
+                    <ProductRefPicker site={site.slug} name="products" initial={initialProducts} />
+                    <p className="text-xs text-muted-foreground">{t("codes.fields.productsHint")}</p>
+                  </fieldset>
                   {tree.length > 0 && (
-                    <fieldset className="space-y-1.5">
+                    <fieldset className="min-w-0 space-y-1.5">
                       <legend className="text-[13px] font-medium">{t("codes.fields.categories")}</legend>
-                      <div className="max-h-48 overflow-y-auto rounded-lg border bg-card p-2 text-sm">
-                        {tree.map((c) => (
-                          <label key={c.id} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-accent/40" style={{ paddingLeft: `${c.depth * 1 + 0.25}rem` }}>
-                            <input type="checkbox" name="categoryIds" value={c.id} defaultChecked={categoryIds.has(c.id)} />
-                            <span className="truncate">{c.name}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <CategoryFilterList
+                        name="categoryIds"
+                        categories={tree.map((c) => ({ id: c.id, name: c.name, parentId: c.parentId, depth: c.depth, total: c.total }))}
+                        initial={categoryIds}
+                      />
                       <p className="text-xs text-muted-foreground">{t("codes.fields.categoriesHint")}</p>
                     </fieldset>
                   )}

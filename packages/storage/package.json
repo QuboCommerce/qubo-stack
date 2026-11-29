@@ -14,10 +14,11 @@
     "test": "bun test"
   },
   "dependencies": {
-    "aws4fetch": "^1.0.20",
-    "image-size": "^2.0.2",
     "@qubo/db": "workspace:*",
-    "drizzle-orm": "^0.44"
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.44",
+    "image-size": "^2.0.2",
+    "sharp": "^0.35.3"
   },
   "devDependencies": {
     "@types/node": "^22",

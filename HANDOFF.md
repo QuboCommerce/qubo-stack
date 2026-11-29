@@ -995,6 +995,31 @@ Dev database: now a scrubbed prod snapshot plus Ali's own account (password in
 `.private/dev/`); refresh with `pg_dump` on prod, restore into `qubo-dev-db`, then clear
 `portal_link`, `ai_settings` and `session`.
 
+### 59. Catalog browsing: pagination, reference search, sized images (2026-11-30)
+
+Driven by HM Froid (about 3,950 products, shoppers look up a reference). `GET /v1/catalog/products`
+takes `offset` (max 100000) and `limit` (max 100) and returns `total`; `q` is split into up to 6
+words, each matching name, brand, description, `legacyId` or a variant SKU, and the response has
+`exact` (a slug) when exactly one product's reference equals `q`. On the storefront a ProductGrid
+"follows" the page when its source is `search`, or `collection` without a fixed handle on a
+collection page: it reads `?page=` (`pageParam`), fetches with an offset and renders
+`.qb-pagination` (links built from `requestPath()`, so the locale prefix and `q` survive). Page 2
+and later get `noindex, follow` (`pagedRobots`) unless the document sets robots. The search page
+redirects an exact reference to the product with `redirect()` inside `Page` (not inside the
+block loaders, whose `.catch` would swallow it). Words live in `library/catalog-words.ts` (en, fr,
+nl by locale). The Chapters masthead has `search` (on unless explicitly false) and
+`searchPlaceholder` (empty means the locale word), so published documents need no migration.
+Admin discount codes use `ProductRefPicker` (search via `searchProductRefs`, paste a list of
+references) and `CategoryFilterList`.
+Images: `/api/media/<org>/<asset>.<ext>?w=<n>` snaps `n` to `VARIANT_WIDTHS` (160 to 1920), never
+upscales, resizes with sharp to WebP when the browser accepts it (else the source format, AVIF
+falls back to JPEG), caches under `variants/<org>/<asset>/<w>.<fmt>` and dedupes concurrent
+requests; without `w` the original is served (the "HD" link). Blocks call `imgSource(src, sizes)`
+from `core/image.ts`, which returns `src` plus `srcSet`/`sizes` for library rasters and passes SVG
+and external URLs through. HM product cards went from about 2.4 MB to 123 KB per page.
+Dev: `STORAGE_DIR` in `.env` must point at this checkout's `.private/media`; prod media can be
+copied read-only with `docker exec qubo-storefront tar -C /data/media -cf - media` over ssh.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

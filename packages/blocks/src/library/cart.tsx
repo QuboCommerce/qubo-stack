@@ -1,4 +1,5 @@
 "use client";
+import { imgSource } from "../core/image";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
@@ -303,7 +304,7 @@ export function CartView({ siteId, locale, currency, labels, preview }: { siteId
           <li key={l.variantId} className="qb-cart-line">
             {l.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={l.image} alt="" loading="lazy" />
+              <img {...imgSource(l.image, "96px")} alt="" loading="lazy" />
             ) : (
               <span className="qb-media-placeholder" aria-hidden="true" />
             )}

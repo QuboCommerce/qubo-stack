@@ -22,6 +22,8 @@ export type ViewContext = {
   product?: ProductDetail;
   /** Search query on /search?q=. */
   query?: string;
+  /** `?page=N` on search and collection pages; grids that follow the page paginate with it. */
+  page?: number;
   /** This page's path per locale when it differs from the current one (translated page slugs). */
   paths?: Record<string, string>;
 };
@@ -117,6 +119,16 @@ function toCard(sf: Storefront, p: ProductListItem): ProductCard {
     compareAt: pct ? money(sf, p.compareAtPrice) : undefined,
     badge: pct ? `−${pct}%` : undefined,
   };
+}
+
+/** Product list filter for a collection handle (`all`, the sale page, a collection or a category). */
+async function collectionFilter(sf: Storefront, handle: string | undefined) {
+  const hit = handle && handle !== "all" ? await resolveCollection(sf, handle) : null;
+  const onSale = hit?.kind === "sale";
+  const collection = hit?.kind === "collection" ? handle : undefined;
+  // An unknown handle still goes out as a category, which lists nothing.
+  const category = handle && handle !== "all" && !onSale && !collection ? handle : undefined;
+  return { category, collection, onSale };
 }
 
 /** Prefetches data for dynamic blocks into `metadata.data[nodeId]`. */
@@ -217,9 +229,20 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
     }
     if (node.type !== "ProductGrid") return;
     const props = node.props as { id: string; source?: string; collection?: string; products?: string; limit?: number };
-    const limit = Math.min(Math.max(Number(props.limit) || 8, 1), 24);
+    const limit = Math.min(Math.max(Number(props.limit) || 8, 1), 48);
+    // A grid follows the page when it lists the search results or the collection being viewed.
+    const follows = props.source === "search" || (props.source === "collection" && !props.collection?.trim() && Boolean(view.collection) && !view.product);
     jobs.push(
       (async (): Promise<[string, unknown]> => {
+        if (follows) {
+          const number = view.page ?? 1;
+          const offset = (number - 1) * limit;
+          const path = (await requestPath()).split("?")[0] || "/";
+          const query = props.source === "search" ? view.query : undefined;
+          if (props.source === "search" && !query) return [props.id, { items: [], query: "", page: { number: 1, size: limit, total: 0, path } }];
+          const res = await sf.client.getProducts(query ? { query, limit, offset } : { ...(await collectionFilter(sf, view.collection!)), limit, offset });
+          return [props.id, { items: res.products.map((p) => toCard(sf, p)), query, page: { number, size: limit, total: res.total, path } }];
+        }
         let items: ProductListItem[];
         if (props.source === "manual") {
           const slugs = (props.products ?? "").split(/\s+/).filter(Boolean).slice(0, limit);
@@ -247,12 +270,7 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
         } else {
           // On a product page an unset collection means "the same shelf as this product".
           const handle = props.source === "collection" ? props.collection?.trim() || view.collection || view.product?.categories[0]?.slug : undefined;
-          const hit = handle && handle !== "all" ? await resolveCollection(sf, handle) : null;
-          const sale = hit?.kind === "sale";
-          const collection = hit?.kind === "collection" ? handle : undefined;
-          // An unknown handle still goes out as a category, which lists nothing.
-          const category = handle && handle !== "all" && !sale && !collection ? handle : undefined;
-          items = (await sf.client.getProducts({ category, collection, onSale: sale, limit: limit + 1 })).products;
+          items = (await sf.client.getProducts({ ...(await collectionFilter(sf, handle)), limit: limit + 1 })).products;
         }
         return [props.id, items.filter((p) => p.slug !== view.product?.slug).slice(0, limit).map((p) => toCard(sf, p))];
       })().catch((error) => {

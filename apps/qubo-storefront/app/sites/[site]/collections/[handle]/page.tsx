@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { RenderView, resolveCollection, saleTitle, tidyName, viewMetadata, type CollectionHit } from "@/lib/render";
 import { JsonLd, breadcrumbLd, categoryCrumbs } from "@/lib/seo";
 import { getStorefront, hostFromParam, notFoundOrRedirect, type Storefront } from "@/lib/site";
+import { pagedRobots, pageParam } from "@/lib/template-page";
 
 type Params = Promise<{ site: string; handle: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 async function load(params: Params) {
   const { site, handle } = await params;
@@ -29,12 +31,12 @@ function seo(sf: Storefront, found: CollectionHit) {
   }
 }
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SearchParams }): Promise<Metadata> {
   const { hit } = await load(params);
-  return hit ? viewMetadata(hit.sf, { ...seo(hit.sf, hit.found), body: hit.tpl.data }) : {};
+  return hit ? pagedRobots(await viewMetadata(hit.sf, { ...seo(hit.sf, hit.found), body: hit.tpl.data }), pageParam(await searchParams)) : {};
 }
 
-export default async function CollectionPage({ params }: { params: Params }) {
+export default async function CollectionPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { sf, hit } = await load(params);
   if (!hit) return notFoundOrRedirect(sf);
   const { found } = hit;
@@ -46,7 +48,7 @@ export default async function CollectionPage({ params }: { params: Params }) {
         : null;
   return (
     <>
-      <RenderView sf={hit.sf} body={hit.tpl.data} view={{ collection: hit.slug }} documentId={hit.tpl.documentId} />
+      <RenderView sf={hit.sf} body={hit.tpl.data} view={{ collection: hit.slug, page: pageParam(await searchParams) }} documentId={hit.tpl.documentId} />
       {crumbs ? <JsonLd data={breadcrumbLd(hit.sf, crumbs)} /> : null}
     </>
   );

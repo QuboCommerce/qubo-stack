@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@qubo/shared/utils";
+import { mediaVariantUrl } from "@qubo/storage";
 
 /**
  * Product image with a quiet placeholder when there is no URL or the file fails
@@ -25,8 +26,11 @@ export function ProductThumb({ src, alt = "", label = false, className }: { src:
       </div>
     );
   }
+  // Library images come as a small resized WebP; the original is only for the media viewer.
+  const small = mediaVariantUrl(src, 160);
+  const srcSet = small ? `${small} 160w, ${mediaVariantUrl(src, 320)} 320w, ${mediaVariantUrl(src, 640)} 640w` : undefined;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img ref={check} src={src} alt={alt} loading="lazy" onError={() => setFailed(src)} className={cn("size-full object-contain", className)} />
+    <img ref={check} src={mediaVariantUrl(src, 320) ?? src} srcSet={srcSet} sizes={srcSet ? (label ? "240px" : "80px") : undefined} alt={alt} loading="lazy" onError={() => setFailed(src)} className={cn("size-full object-contain", className)} />
   );
 }

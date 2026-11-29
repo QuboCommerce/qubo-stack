@@ -7,7 +7,7 @@ import { AwsClient } from "aws4fetch";
 import { imageSize } from "image-size";
 
 export * from "./index";
-import { FILE_TYPES, mediaKeyFromPath, serveHeaders } from "./index";
+import { FILE_TYPES, mediaKeyFromPath, RASTER_EXTS, serveHeaders, snapWidth, variantKey, type VariantFormat } from "./index";
 
 export type StoredFile = { body: ReadableStream<Uint8Array>; size: number };
 
@@ -83,6 +83,11 @@ function s3Driver(endpoint: string, bucket: string, accessKeyId: string, secretA
 
 let cached: StorageDriver | null = null;
 
+/** Test hook: forget the driver so the next storage() call reads env again. */
+export function resetStorageForTests() {
+  cached = null;
+}
+
 /** The instance's storage, from env. S3 when STORAGE_ENDPOINT is set, otherwise STORAGE_DIR on disk. */
 export function storage(): StorageDriver {
   if (cached) return cached;
@@ -141,14 +146,132 @@ export function verifyFile(key: string, exp: string | null, sig: string | null, 
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** `GET /api/media/<org>/<asset>.<ext>`: public, immutable (a new upload is a new id). */
-export async function serveMedia(segments: string[]): Promise<Response> {
+// ---------------------------------------------------------------- media ---
+
+const MIME: Record<VariantFormat, string> = { webp: "image/webp", jpg: "image/jpeg", png: "image/png" };
+/** Sources bigger than this are served as they are rather than decoded. */
+const MAX_RESIZE_BYTES = 40e6;
+
+type Sharp = typeof import("sharp").default;
+let sharpLoad: Promise<Sharp | null> | null = null;
+/** Loaded on the first resize only, so code that never resizes never pulls in the native binary. */
+function loadSharp() {
+  sharpLoad ??= import("sharp").then(
+    (m) => {
+      const sharp = ((m as { default?: unknown }).default ?? m) as Sharp;
+      sharp.concurrency(1);
+      sharp.cache(false);
+      return sharp;
+    },
+    (e) => {
+      console.warn("[media] sharp is unavailable, images are served at full size", e);
+      return null;
+    },
+  );
+  return sharpLoad;
+}
+
+/** At most two resizes at a time; a small server has few cores and little memory. */
+const MAX_JOBS = 2;
+let jobs = 0;
+const queue: (() => void)[] = [];
+async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (jobs >= MAX_JOBS) await new Promise<void>((r) => queue.push(r));
+  else jobs++;
+  try {
+    return await fn();
+  } finally {
+    const next = queue.shift();
+    if (next) next();
+    else jobs--;
+  }
+}
+
+const warned = new Set<string>();
+const warnOnce = (key: string, msg: string, e?: unknown) => {
+  if (warned.has(key) || warned.size > 1000) return;
+  warned.add(key);
+  console.warn(msg, key, e ?? "");
+};
+
+const inflight = new Map<string, Promise<Uint8Array<ArrayBuffer> | null>>();
+
+/** Resizes the original into `target` and stores it; null when it can't (no sharp, too big, undecodable). */
+async function makeVariant(source: string, target: string, width: number, fmt: VariantFormat): Promise<Uint8Array<ArrayBuffer> | null> {
+  const sharp = await loadSharp();
+  if (!sharp) return null;
+  const file = await storage().get(source);
+  if (!file) return null;
+  if (file.size > MAX_RESIZE_BYTES) {
+    await file.body.cancel().catch(() => {});
+    warnOnce(source, "[media] too large to resize, serving the original");
+    return null;
+  }
+  const input = new Uint8Array(await new Response(file.body).arrayBuffer());
+  if (input.byteLength > MAX_RESIZE_BYTES) return null;
+  try {
+    const bytes = await withSlot(async () => {
+      const img = sharp(input).rotate().resize({ width, withoutEnlargement: true });
+      if (fmt === "webp") return img.webp({ quality: 80, effort: 4 }).toBuffer();
+      if (fmt === "jpg") return img.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+      const meta = await sharp(input).metadata();
+      return img.png({ compressionLevel: 9, palette: Boolean(meta.isPalette) }).toBuffer();
+    });
+    const out = new Uint8Array(bytes.buffer as ArrayBuffer, bytes.byteOffset, bytes.byteLength);
+    await storage()
+      .put(target, out, MIME[fmt])
+      .catch((e) => warnOnce(target, "[media] variant not cached", e));
+    return out;
+  } catch (e) {
+    warnOnce(source, "[media] resize failed, serving the original", e);
+    return null;
+  }
+}
+
+/** Format a variant is made in: WebP when the browser takes it, otherwise the source's own family. */
+const variantFormat = (ext: string, accept: string): VariantFormat => (accept.includes("image/webp") || ext === "webp" ? "webp" : ext === "png" ? "png" : "jpg");
+
+/** The `?w=` variant for a raster image, or null to fall back to the original. */
+async function serveVariant(org: string, assetId: string, source: string, ext: string, width: number, accept: string): Promise<Response | null> {
+  const fmt = variantFormat(ext, accept);
+  const key = variantKey(org, assetId, width, fmt);
+  const headers = (size: number) => ({ ...serveHeaders(MIME[fmt], size, { immutable: true }), vary: "Accept" });
+  const hit = await storage().get(key);
+  if (hit) return new Response(hit.body, { headers: headers(hit.size) });
+  let job = inflight.get(key);
+  if (!job) {
+    job = makeVariant(source, key, width, fmt).finally(() => inflight.delete(key));
+    inflight.set(key, job);
+  }
+  const bytes = await job;
+  return bytes ? new Response(bytes, { headers: headers(bytes.byteLength) }) : null;
+}
+
+/**
+ * `GET /api/media/<org>/<asset>.<ext>`: public, immutable (a new upload is a new id).
+ * `?w=<n>` on a raster image returns a resized copy no wider than the snapped width, cached under `variants/`.
+ */
+export async function serveMedia(segments: string[], request?: Request): Promise<Response> {
   const parsed = mediaKeyFromPath(segments.join("/"));
   if (!parsed) return new Response("Not found", { status: 404 });
   try {
+    const w = request ? new URL(request.url).searchParams.get("w") : null;
+    const width = w && /^\d{1,6}$/.test(w) ? snapWidth(Number(w)) : null;
+    const resizable = width !== null && (RASTER_EXTS as readonly string[]).includes(parsed.ext);
+    if (resizable) {
+      const org = parsed.key.split("/")[1]!;
+      const variant = await serveVariant(org, parsed.assetId, parsed.key, parsed.ext, width, request?.headers.get("accept") ?? "").catch((e) => {
+        if (e instanceof StorageNotConfigured) throw e;
+        warnOnce(parsed.key, "[media] variant failed, serving the original", e);
+        return null;
+      });
+      if (variant) return variant;
+    }
     const file = await storage().get(parsed.key);
     if (!file) return new Response("Not found", { status: 404 });
-    return new Response(file.body, { headers: serveHeaders(FILE_TYPES[parsed.ext]!.mime, file.size, { immutable: true }) });
+    const headers: Record<string, string> = serveHeaders(FILE_TYPES[parsed.ext]!.mime, file.size, { immutable: true });
+    if (resizable) headers.vary = "Accept";
+    return new Response(file.body, { headers });
   } catch (e) {
     if (e instanceof StorageNotConfigured) return new Response("Storage is not configured", { status: 503 });
     console.error("[media] read failed", parsed.key, e);
