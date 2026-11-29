@@ -1,4 +1,5 @@
 "use client";
+import { imgSource } from "../core/image";
 
 import { useState, type CSSProperties } from "react";
 
@@ -16,10 +17,10 @@ export function CompareSlider({
   return (
     <div className="qb-compare" style={{ ...style, "--qb-pos": `${pos}%` } as CSSProperties}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={after.src} alt={after.alt} />
+      <img {...imgSource(after.src, "100vw")} alt={after.alt} />
       <div className="qb-compare-before">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={before.src} alt={before.alt} />
+        <img {...imgSource(before.src, "100vw")} alt={before.alt} />
       </div>
       <input
         type="range"

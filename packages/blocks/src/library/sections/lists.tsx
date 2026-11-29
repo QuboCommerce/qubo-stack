@@ -1,3 +1,4 @@
+import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf } from "../../core";
 import { CompareSlider } from "../compare";
@@ -49,7 +50,7 @@ export const FeatureGrid = defineSection({
             <article key={i} className="qb-feature" data-look={look} style={{ textAlign: itemAlign, alignItems: itemAlign }}>
               {img ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className="qb-feature-media" src={img.src} alt={img.alt} loading="lazy" />
+                <img className="qb-feature-media" {...imgSource(img.src, "(min-width: 768px) 33vw, 100vw", img.width)} alt={img.alt} loading="lazy" />
               ) : it.icon ? (
                 <span className="qb-icon" data-size="md" data-tone="primary" data-framed={iconStyle === "framed" || undefined}>
                   <IconGlyph name={it.icon} size="1em" />
@@ -159,7 +160,7 @@ export const Testimonials = defineSection({
               <figcaption className="qb-quote-author">
                 {img ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="qb-avatar" src={img.src} alt={img.alt || it.author} loading="lazy" />
+                  <img className="qb-avatar" {...imgSource(img.src, "96px", img.width)} alt={img.alt || it.author} loading="lazy" />
                 ) : null}
                 <span>
                   <strong>{it.author}</strong>
@@ -310,7 +311,7 @@ export const LogoCloud = defineSection({
         const href = resolveLink(l.link, ctx.metadata);
         const inner = img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img.src} alt={hidden ? "" : img.alt || l.name} loading="lazy" />
+          <img {...imgSource(img.src, "240px", img.width)} alt={hidden ? "" : img.alt || l.name} loading="lazy" />
         ) : (
           <span className="qb-font-display">{l.name}</span>
         );
@@ -402,11 +403,11 @@ export const Gallery = defineSection({
                     lightbox && !ctx.isEditing ? (
                       <button type="button" popoverTarget={pid} className="qb-gallery-open" aria-label={it.media.alt || `Open image ${i + 1}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={it.media.src} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
+                        <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
                       </button>
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={it.media.src} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
+                      <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
                     )
                   ) : (
                     <Empty label="Image" ctx={ctx} minHeight={120} />
@@ -416,7 +417,7 @@ export const Gallery = defineSection({
                 {it.media && lightbox && !ctx.isEditing ? (
                   <div id={pid} popover="auto" className="qb-lightbox">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={it.media.src} alt={it.media.alt} loading="lazy" />
+                    <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" />
                     <button type="button" popoverTarget={pid} popoverTargetAction="hide" className="qb-lightbox-close" aria-label="Close">
                       <IconGlyph name="x" size="1.25em" />
                     </button>
@@ -588,7 +589,7 @@ export const Team = defineSection({
             <article key={i} className="qb-member">
               {img ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={img.src} alt={img.alt || m.name} loading="lazy" style={{ objectPosition: img.objectPosition }} />
+                <img {...imgSource(img.src, "(min-width: 768px) 25vw, 50vw", img.width)} alt={img.alt || m.name} loading="lazy" style={{ objectPosition: img.objectPosition }} />
               ) : (
                 <Empty label="Photo" ctx={ctx} minHeight={160} />
               )}

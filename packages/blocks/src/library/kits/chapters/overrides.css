@@ -61,3 +61,17 @@ section[data-kit="chapters"], footer[data-kit="chapters"], .qb-ch-hero-stage { o
   .qb-ch-hero-stage[data-ch-texture="visible"]::before { opacity: .38; mask-image: linear-gradient(225deg,#000,rgba(0,0,0,.4) 40%,transparent 70%); }
   .qb-ch-hero-stage[data-ch-texture="strong"]::before { opacity: .48; mask-image: linear-gradient(225deg,#000,rgba(0,0,0,.55) 45%,rgba(0,0,0,.15) 90%); }
 }
+
+/* Product search in the header: a field on wide screens, an icon next to the menu button below 768px. */
+.qb-ch-search { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; max-width: 320px; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #c3cac8; background: rgba(255,255,255,.75); color: var(--qb-ch-ink); transition: border-color .2s ease, background .2s ease; }
+.qb-ch-search:focus-within { border-color: var(--qb-ch-cobalt); background: #fff; }
+.qb-ch-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; }
+.qb-ch-search input::placeholder { color: #6b7370; }
+.qb-ch-search__icon { width: 18px; height: 18px; flex: none; }
+.qb-ch-search-link { display: none; }
+@media (max-width: 1280px) { .qb-ch-search { max-width: 240px; } }
+@media (max-width: 767px) {
+  .qb-ch-search { display: none; }
+  .qb-ch-search-link { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 43px; height: 43px; margin-left: auto; border: 1px solid #aeb6b5; color: var(--qb-ch-ink); }
+  .qb-ch-search-link + .qb-ch-menu-toggle { margin-left: -4px; }
+}

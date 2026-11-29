@@ -1,5 +1,7 @@
+import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
-import { defineSection, f, linkTarget, resolveLink } from "../../core";
+import { defineSection, f, linkTarget, localHref, resolveLink, type BlockContext } from "../../core";
+import { catalogWords } from "../catalog-words";
 import { IconGlyph } from "../icons";
 import { cx, gap } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
@@ -267,8 +269,86 @@ export type ProductCard = {
   badge?: string;
 };
 
+/**
+ * What the host puts in `metadata.data[nodeId]` for a grid. A bare array is the
+ * older shape and still accepted. `page` is set when the grid follows the page
+ * (search results, a collection page) and so paginates with `?page=N`.
+ */
+export type ProductGridData =
+  | ProductCard[]
+  | {
+      items: ProductCard[];
+      /** Search query on the search page; prefills the search box. */
+      query?: string;
+      page?: { number: number; size: number; total: number; path: string };
+    };
+
 const placeholderProducts = (n: number): ProductCard[] =>
   Array.from({ length: n }, (_, i) => ({ title: `Product ${i + 1}`, href: "#", price: "€ —" }));
+
+function pageHref(path: string, query: string | undefined, n: number) {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (n > 1) params.set("page", String(n));
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+/** Page numbers to show: first, last and two either side of the current one; null is a gap. */
+export function pageList(current: number, pages: number): (number | null)[] {
+  const keep = new Set([1, pages, current - 2, current - 1, current, current + 1, current + 2]);
+  const out: (number | null)[] = [];
+  for (let n = 1; n <= pages; n++) {
+    if (keep.has(n)) out.push(n);
+    else if (out[out.length - 1] !== null) out.push(null);
+  }
+  return out;
+}
+
+function Pagination({ page, query, ctx }: { page: NonNullable<Extract<ProductGridData, { items: unknown }>["page"]>; query?: string; ctx: BlockContext }) {
+  const pages = Math.max(1, Math.ceil(page.total / page.size));
+  if (pages < 2 && page.number <= 1) return null;
+  const t = catalogWords(ctx.metadata);
+  const from = Math.min((page.number - 1) * page.size + 1, page.total);
+  const to = Math.min(page.number * page.size, page.total);
+  const link = (n: number) => (ctx.isEditing ? undefined : pageHref(page.path, query, n));
+  return (
+    <nav className="qb-pagination" aria-label={t.pages}>
+      <p className="qb-muted qb-pagination-range">{page.total ? t.range(from, to, page.total) : null}</p>
+      <ul>
+        <li>
+          {page.number > 1 ? (
+            <a className="qb-pagination-step" href={link(page.number - 1)} rel="prev">
+              <IconGlyph name="chevron-left" size="1em" />
+              <span>{t.previous}</span>
+            </a>
+          ) : null}
+        </li>
+        {pageList(page.number, pages).map((n, i) =>
+          n === null ? (
+            <li key={`gap-${i}`} className="qb-pagination-gap" aria-hidden="true">
+              …
+            </li>
+          ) : (
+            <li key={n}>
+              <a href={link(n)} aria-label={`${t.page} ${n}`} aria-current={n === page.number ? "page" : undefined}>
+                {n}
+              </a>
+            </li>
+          ),
+        )}
+        <li>
+          {page.number < pages ? (
+            <a className="qb-pagination-step" href={link(page.number + 1)} rel="next">
+              <span>{t.next}</span>
+              <IconGlyph name="chevron-right" size="1em" />
+            </a>
+          ) : null}
+        </li>
+      </ul>
+    </nav>
+  );
+}
 
 /**
  * Data comes from `metadata.data[nodeId]` — the host resolves the source
@@ -296,26 +376,37 @@ export const ProductGrid = defineSection({
     ),
     collection: f.text({ label: "Collection handle", translatable: false }),
     products: f.text({ label: "Product handles (one per line)", multiline: true, translatable: false }),
-    limit: f.number({ label: "Maximum products", min: 1, max: 24, step: 1, default: 8 }),
+    limit: f.number({ label: "Products (per page on search and collection pages)", min: 1, max: 48, step: 1, default: 8 }),
     columns: columnsField(2, 3, 4),
     imageAspect: f.select(["1/1", "4/5", "3/4", "4/3"], { label: "Image ratio", default: "1/1", group: "style" }),
     showPrice: f.toggle({ label: "Show price", default: true, group: "style" }),
     emptyText: f.text({ label: "Text when nothing matches", default: "No products found.", inline: false }),
   },
-  render: ({ header: h, limit, columns, imageAspect, showPrice, emptyText }, ctx) => {
-    const data = ctx.metadata.data?.[ctx.id] as ProductCard[] | undefined;
-    const items = (data ?? (ctx.isEditing || ctx.metadata.blueprint ? placeholderProducts(limit) : [])).slice(0, limit);
+  render: ({ header: h, source, limit, columns, imageAspect, showPrice, emptyText }, ctx) => {
+    const raw = ctx.metadata.data?.[ctx.id] as ProductGridData | undefined;
+    const data = Array.isArray(raw) ? { items: raw } : raw;
+    const items = (data?.items ?? (ctx.isEditing || ctx.metadata.blueprint ? placeholderProducts(limit) : [])).slice(0, limit);
+    const t = catalogWords(ctx.metadata);
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
-        {!items.length && emptyText ? <p className="qb-muted qb-products-empty">{emptyText}</p> : null}
+        {source === "search" ? (
+          <form className="qb-products-search" role="search" action={ctx.isEditing ? undefined : data?.page?.path ?? localHref("/search", ctx.metadata)}>
+            <IconGlyph name="search" size="1.1em" />
+            <input type="search" name="q" defaultValue={data?.query ?? ""} placeholder={t.searchPlaceholder} aria-label={t.search} enterKeyHint="search" />
+            <button type="submit" className="qb-button" data-size="sm">
+              {t.search}
+            </button>
+          </form>
+        ) : null}
+        {!items.length && emptyText && (data?.query || source !== "search") ? <p className="qb-muted qb-products-empty">{emptyText}</p> : null}
         <ul className="qb-grid qb-products" style={{ ...colsStyle(columns, "md"), "--qb-media-aspect": imageAspect } as CSSProperties}>
           {items.map((p, i) => (
             <li key={i} className="qb-product-card">
               <a href={ctx.isEditing ? undefined : p.href}>
                 {p.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.image.src} alt={p.image.alt} loading="lazy" />
+                  <img {...imgSource(p.image.src, "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw")} alt={p.image.alt} loading="lazy" />
                 ) : (
                   <span className="qb-media-placeholder" aria-hidden="true" />
                 )}
@@ -331,6 +422,7 @@ export const ProductGrid = defineSection({
             </li>
           ))}
         </ul>
+        {data?.page ? <Pagination page={data.page} query={data.query} ctx={ctx} /> : null}
       </>
     );
   },
@@ -369,7 +461,7 @@ export const PostList = defineSection({
             <article key={i} className={cx("qb-card")} data-look="plain" data-linked>
               {p.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className="qb-card-media" src={p.image.src} alt={p.image.alt} loading="lazy" />
+                <img className="qb-card-media" {...imgSource(p.image.src, "(min-width: 768px) 33vw, 100vw")} alt={p.image.alt} loading="lazy" />
               ) : (
                 <span className="qb-media-placeholder" aria-hidden="true" />
               )}

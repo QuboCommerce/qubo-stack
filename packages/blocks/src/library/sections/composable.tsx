@@ -1,3 +1,4 @@
+import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type SlotNode } from "../../core";
 import { anchorFlex, anchorParts, aspectOptions, cx, Empty, gap, radiusOptions } from "../shared";
@@ -123,7 +124,7 @@ export const Hero = defineSection({
         <video className="qb-hero-media" src={m.src} autoPlay muted loop playsInline />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="qb-hero-media" src={m.src} alt={m.alt} fetchPriority="high" style={{ objectPosition: m.objectPosition }} />
+        <img className="qb-hero-media" {...imgSource(m.src, "100vw", m.width)} alt={m.alt} fetchPriority="high" style={{ objectPosition: m.objectPosition }} />
       )
     ) : layout === "typographic" ? null : (
       <Empty label="Add an image or video" ctx={ctx} minHeight={240} />
@@ -227,7 +228,7 @@ export const SteelReveal = defineSection({
             <div className="qb-reveal-interior" data-scheme={interiorScheme || undefined}>
               {m ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className="qb-reveal-media" src={m.src} alt="" fetchPriority="high" style={{ objectPosition: m.objectPosition }} aria-hidden="true" />
+                <img className="qb-reveal-media" {...imgSource(m.src, "100vw", m.width)} alt="" fetchPriority="high" style={{ objectPosition: m.objectPosition }} aria-hidden="true" />
               ) : (
                 <div className="qb-reveal-shelves" aria-hidden="true" />
               )}
@@ -297,7 +298,7 @@ export const SplitMedia = defineSection({
               <video src={m.src} autoPlay muted loop playsInline />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.src} alt={m.alt} loading="lazy" style={{ objectPosition: m.objectPosition }} />
+              <img {...imgSource(m.src, "(min-width: 768px) 50vw, 100vw", m.width)} alt={m.alt} loading="lazy" style={{ objectPosition: m.objectPosition }} />
             )
           ) : (
             <Empty label="Add an image or video" ctx={ctx} minHeight={240} />
@@ -427,7 +428,7 @@ export const Slideshow = defineSection({
           <div className="qb-slide" key={i} aria-label={`${i + 1} / ${slides.length}`} style={anchorFlex(contentAnchor, "column")}>
             {m ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={m.src} alt={m.alt} loading={i === 0 ? "eager" : "lazy"} style={{ objectPosition: m.objectPosition }} />
+              <img {...imgSource(m.src, "100vw", m.width)} alt={m.alt} loading={i === 0 ? "eager" : "lazy"} style={{ objectPosition: m.objectPosition }} />
             ) : null}
             <div className={cx("qb-slide-content", "qb-stack")} style={{ "--qb-dir": "column", gap: gap("xs") } as CSSProperties}>
               {s.eyebrow ? <p className="qb-eyebrow qb-font-accent">{s.eyebrow}</p> : null}

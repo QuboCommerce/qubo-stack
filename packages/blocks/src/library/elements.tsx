@@ -1,3 +1,4 @@
+import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
 import { Decorated, defineBlock, f, linkTarget, resolveLink, resolveMedia } from "../core";
 import { IconGlyph, iconNames } from "./icons";
@@ -288,7 +289,7 @@ export const Image = defineBlock({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         className="qb-image"
-        src={media.src}
+        {...imgSource(media.src, "(min-width: 1024px) 60vw, 100vw", media.width)}
         alt={media.alt}
         width={media.width}
         height={media.height}
@@ -486,7 +487,7 @@ export const QuoteBlock = defineBlock({
         <figcaption className="qb-quote-author">
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={img.src} alt={img.alt} className="qb-avatar" />
+            <img {...imgSource(img.src, "96px", img.width)} alt={img.alt} className="qb-avatar" />
           ) : null}
           <span>
             <strong>{author}</strong>
@@ -594,7 +595,7 @@ export const Card = defineBlock({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="qb-card-media"
-              src={img.src}
+              {...imgSource(img.src, "(min-width: 768px) 33vw, 100vw", img.width)}
               alt={img.alt}
               loading="lazy"
               style={{ aspectRatio: aspect === "auto" ? undefined : aspect, objectPosition: img.objectPosition }}
@@ -656,7 +657,7 @@ export const Logo = defineBlock({
     const label = text || ctx.metadata.site?.name || "Logo";
     const inner = img ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={img.src} alt={img.alt || label} />
+      <img {...imgSource(img.src, "320px", img.width)} alt={img.alt || label} />
     ) : (
       <span className="qb-font-display">{label}</span>
     );
@@ -693,7 +694,7 @@ export const Avatar = defineBlock({
       <div className="qb-avatar-block" data-size={size}>
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="qb-avatar" src={img.src} alt={img.alt || name} />
+          <img className="qb-avatar" {...imgSource(img.src, "96px", img.width)} alt={img.alt || name} />
         ) : (
           <span className="qb-avatar" aria-hidden="true">
             {initials}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assetIdFromUrl, checkFile, cleanFilename, extOf, formatBytes, mediaKeyFromPath, mediaUrl } from "./index";
+import { assetIdFromUrl, checkFile, cleanFilename, extOf, formatBytes, mediaKeyFromPath, mediaUrl, mediaVariantUrl, snapWidth } from "./index";
 
 const bytes = (...b: (number | string)[]) => new Uint8Array(b.flatMap((x) => (typeof x === "string" ? [...x].map((c) => c.charCodeAt(0)) : [x])));
 const png = bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a);
@@ -59,4 +59,32 @@ test("formatBytes", () => {
   expect(formatBytes(512)).toBe("512 B");
   expect(formatBytes(2048)).toBe("2 KB");
   expect(formatBytes(5.5 * 1024 ** 2)).toBe("5.5 MB");
+});
+
+describe("image variants", () => {
+  const org = "0b6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e44";
+  const id = "1c6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e45";
+  test("snapWidth rounds up to a known width and caps at the largest", () => {
+    expect(snapWidth(1)).toBe(160);
+    expect(snapWidth(160)).toBe(160);
+    expect(snapWidth(161)).toBe(320);
+    expect(snapWidth(500)).toBe(640);
+    expect(snapWidth(1921)).toBe(1920);
+    expect(snapWidth(99999)).toBe(1920);
+    expect(snapWidth(0)).toBeNull();
+    expect(snapWidth(-5)).toBeNull();
+    expect(snapWidth(Number.NaN)).toBeNull();
+    expect(snapWidth(Number.POSITIVE_INFINITY)).toBeNull();
+  });
+  test("mediaVariantUrl only rewrites raster library URLs", () => {
+    expect(mediaVariantUrl(`/api/media/${org}/${id}.jpg`, 500)).toBe(`/api/media/${org}/${id}.jpg?w=640`);
+    expect(mediaVariantUrl(`https://shop.be/api/media/${org}/${id}.WEBP?v=2&w=160#top`, 2000)).toBe(`https://shop.be/api/media/${org}/${id}.WEBP?v=2&w=1920#top`);
+    expect(mediaVariantUrl(`/api/media/${org}/${id}.jpeg`, 100)).toBe(`/api/media/${org}/${id}.jpeg?w=160`);
+    expect(mediaVariantUrl(`/api/media/${org}/${id}.svg`, 500)).toBeNull();
+    expect(mediaVariantUrl(`/api/media/${org}/${id}.gif`, 500)).toBeNull();
+    expect(mediaVariantUrl(`/api/media/${org}/${id}.mp4`, 500)).toBeNull();
+    expect(mediaVariantUrl("/api/legacy-assets/A77006.JPG", 500)).toBeNull();
+    expect(mediaVariantUrl(`/x/api/media/${org}/${id}.jpg`, 500)).toBeNull();
+    expect(mediaVariantUrl(`/api/media/${org}/${id}.jpg`, 0)).toBeNull();
+  });
 });

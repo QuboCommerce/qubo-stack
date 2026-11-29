@@ -1,3 +1,4 @@
+import { imgSource } from "../../../core";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
 import { f, linkTarget, resolveLink, resolveMedia, textOf, type BlockContext, type LinkValue, type MediaValue } from "../../../core";
@@ -107,7 +108,7 @@ export function Img({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className={className}
-      src={m.src}
+      {...imgSource(m.src, size ? `${size[0]}px` : "100vw", m.width)}
       alt={decorative ? "" : m.alt}
       width={size?.[0] ?? m.width}
       height={size?.[1] ?? m.height}
@@ -181,7 +182,7 @@ export function Wordmark({
     <>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="qb-ch-wordmark__mark" src={src} alt="" aria-hidden="true" width={size} height={size} />
+        <img className="qb-ch-wordmark__mark" {...imgSource(src, `${size}px`)} alt="" aria-hidden="true" width={size} height={size} />
       ) : null}
       <span className="qb-ch-wordmark__text">
         <strong>{brand.name as ReactNode}</strong>
@@ -245,7 +246,7 @@ export function PartnerField({
           {tiles.map((src, i) => (
             <div key={i} className="qb-ch-partner-tile">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" width={170} height={78} loading="eager" decoding="async" />
+              <img {...imgSource(src, "170px")} alt="" width={170} height={78} loading="eager" decoding="async" />
             </div>
           ))}
         </div>

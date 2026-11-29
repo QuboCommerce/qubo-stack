@@ -2,7 +2,7 @@ import { db } from "@qubo/db/client";
 import { createHash } from "node:crypto";
 import { asset, assetTag, assetUsage, document, page, product, productImage, productVariant } from "@qubo/db/schema";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, like, lt, not, notLike, or, sql, type SQL } from "drizzle-orm";
-import { assetIdFromUrl, checkFile, cleanFilename, mediaKey, mediaUrl, problemMessage, type FileKind } from "./index";
+import { assetIdFromUrl, checkFile, cleanFilename, extOf, mediaKey, mediaUrl, problemMessage, RASTER_EXTS, VARIANT_FORMATS, VARIANT_WIDTHS, variantKey, type FileKind } from "./index";
 import { dimensions, storage } from "./server";
 
 /**
@@ -227,7 +227,11 @@ export async function assetUsages(ids: string[]) {
 export async function deleteAsset(orgId: string, id: string) {
   // product_image rows go with it (asset_id cascades).
   const [row] = await db.delete(asset).where(and(eq(asset.id, id), eq(asset.organizationId, orgId))).returning({ key: asset.key });
-  if (row) await storage().delete(row.key).catch((e) => console.error("[media] file delete failed", row.key, e));
+  if (row) {
+    await storage().delete(row.key).catch((e) => console.error("[media] file delete failed", row.key, e));
+    if ((RASTER_EXTS as readonly string[]).includes(extOf(row.key)))
+      await Promise.all(VARIANT_WIDTHS.flatMap((w) => VARIANT_FORMATS.map((f) => storage().delete(variantKey(orgId, id, w, f)).catch(() => {}))));
+  }
   return Boolean(row);
 }
 

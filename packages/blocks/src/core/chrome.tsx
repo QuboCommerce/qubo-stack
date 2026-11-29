@@ -1,3 +1,4 @@
+import { imgSource } from "./image";
 import type { CSSProperties, ReactNode } from "react";
 import { resolveMedia, type BlockContext } from "./context";
 import { entranceOptions, f, type InferValues } from "./fields";
@@ -145,7 +146,7 @@ export function SectionChrome({
             <video src={bg.src} autoPlay muted loop playsInline style={{ objectFit: v.background.fit }} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={bg.src} alt="" style={{ objectFit: v.background.fit, objectPosition: bg.objectPosition }} />
+            <img {...imgSource(bg.src, "100vw", bg.width)} alt="" style={{ objectFit: v.background.fit, objectPosition: bg.objectPosition }} />
           )}
           {v.background.overlay > 0 ? (
             <div
@@ -161,7 +162,7 @@ export function SectionChrome({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           className="qb-section-art"
-          src={art.src}
+          {...imgSource(art.src, `${v.art.size}vw`, art.width)}
           alt=""
           aria-hidden="true"
           data-art-motion={v.art.motion && v.art.motion !== "none" ? v.art.motion : undefined}
