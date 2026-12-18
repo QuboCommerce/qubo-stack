@@ -40,6 +40,8 @@ export type RenderMetadata = {
   links?: Record<string, string>;
   /** Pre-loaded data for dynamic blocks, keyed by node id. */
   data?: Record<string, unknown>;
+  /** Render the theme's first-visit intro. Set by the storefront only. */
+  intro?: boolean;
   /** Render with schema placeholders instead of content (component inspector). */
   blueprint?: boolean;
 };

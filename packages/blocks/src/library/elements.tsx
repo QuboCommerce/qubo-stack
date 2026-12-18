@@ -213,6 +213,8 @@ function MediaFigure({
   hover,
   caption,
   captionPosition,
+  captionStyle,
+  annotations,
   ctx,
   children,
 }: {
@@ -222,6 +224,101 @@ function MediaFigure({
   hover?: string;
   caption?: string;
   captionPosition?: string;
+  captionStyle?: string;
+  annotations?: Annotation[];
+  ctx: { metadata: Parameters<typeof resolveMedia>[1] };
+  children: ReactNode;
+}) {
+  const pins = (annotations ?? []).filter((a) => a.label);
+  const onFrame = pins.length ? (
+    <ol className="qb-annotations" aria-hidden="true">
+      {pins.map((a, i) => (
+        <li
+          key={i}
+          data-side={a.side === "auto" ? (a.x > 60 ? "left" : "right") : a.side}
+          style={{ "--qb-pin-x": `${a.x}%`, "--qb-pin-y": `${a.y}%` } as CSSProperties}
+        >
+          <span className="qb-annotation-pin">{i + 1}</span>
+          <span className="qb-annotation-label">{a.label}</span>
+        </li>
+      ))}
+    </ol>
+  ) : null;
+  const legend = pins.length ? (
+    <ol className="qb-annotation-legend">
+      {pins.map((a, i) => (
+        <li key={i}>
+          <span className="qb-annotation-pin">{i + 1}</span>
+          {a.label}
+        </li>
+      ))}
+    </ol>
+  ) : null;
+  return (
+    <MediaFigureBase
+      fx={fx}
+      aspect={aspect}
+      radius={radius}
+      hover={hover}
+      caption={caption}
+      captionPosition={captionPosition}
+      captionStyle={captionStyle}
+      annotated={pins.length > 0}
+      onFrame={onFrame}
+      after={legend}
+      ctx={ctx}
+    >
+      {children}
+    </MediaFigureBase>
+  );
+}
+
+type Annotation = { x: number; y: number; label: string; side: string };
+
+const annotationFields = {
+  annotations: f.list(
+    {
+      label: f.text({ label: "Label", default: "Detail" }),
+      x: f.number({ label: "Across (%)", default: 50, min: 0, max: 100, step: 1 }),
+      y: f.number({ label: "Down (%)", default: 50, min: 0, max: 100, step: 1 }),
+      side: f.select(["auto", "left", "right"], { label: "Label side", default: "auto" }),
+    },
+    {
+      label: "Annotations",
+      summary: "label",
+      itemLabel: "Pin",
+      group: "advanced",
+      description: "Numbered pins on the picture. Labels sit beside the pin on wide screens and move into a legend below on narrow ones.",
+    },
+  ),
+};
+
+function MediaFigureBase({
+  fx,
+  aspect,
+  radius,
+  hover,
+  caption,
+  captionPosition,
+  captionStyle,
+  annotated,
+  onFrame,
+  after,
+  ctx,
+  children,
+}: {
+  fx: MediaFxValues;
+  aspect: string;
+  radius: string;
+  hover?: string;
+  caption?: string;
+  captionPosition?: string;
+  captionStyle?: string;
+  annotated?: boolean;
+  /** Drawn over the media, inside the frame (annotation pins). */
+  onFrame?: ReactNode;
+  /** Below the frame, before a caption (annotation legend). */
+  after?: ReactNode;
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
   children: ReactNode;
 }) {
@@ -231,6 +328,7 @@ function MediaFigure({
   return (
     <figure
       className="qb-figure"
+      data-annotated={annotated || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
       data-hover={hover && hover !== "none" ? hover : undefined}
     >
@@ -248,8 +346,14 @@ function MediaFigure({
         }
       >
         {children}
-        {overlay ? <figcaption className="qb-figure-overlay">{caption}</figcaption> : null}
+        {onFrame}
+        {overlay ? (
+          <figcaption className="qb-figure-overlay" data-style={captionStyle === "plate" ? "plate" : undefined}>
+            {caption}
+          </figcaption>
+        ) : null}
       </div>
+      {after}
       {caption && !overlay ? <figcaption className="qb-muted">{caption}</figcaption> : null}
     </figure>
   );
@@ -279,10 +383,18 @@ export const Image = defineBlock({
     ),
     caption: f.text({ label: "Caption" }),
     captionPosition: f.select(["below", "overlay"], { label: "Caption position", default: "below", group: "style" }),
+    captionStyle: f.select(
+      [
+        { value: "scrim", label: "Shaded strip" },
+        { value: "plate", label: "Plate (small label in the corner)" },
+      ],
+      { label: "Overlay caption style", default: "scrim", group: "style" },
+    ),
     link: f.link({ label: "Link", default: { kind: "url", value: "" } }),
+    ...annotationFields,
     priority: f.toggle({ label: "Load first (above the fold)", group: "advanced" }),
   },
-  render: ({ image, aspect, fit, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, link, priority }, ctx) => {
+  render: ({ image, aspect, fit, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, priority }, ctx) => {
     const media = resolveMedia(image, ctx.metadata);
     if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} />;
     const img = (
@@ -300,7 +412,17 @@ export const Image = defineBlock({
     );
     const href = resolveLink(link, ctx.metadata);
     return (
-      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} hover={hover} caption={caption} captionPosition={captionPosition} ctx={ctx}>
+      <MediaFigure
+        fx={{ mask, maskImage, reveal, parallax }}
+        aspect={aspect}
+        radius={radius}
+        hover={hover}
+        caption={caption}
+        captionPosition={captionPosition}
+        captionStyle={captionStyle}
+        annotations={annotations}
+        ctx={ctx}
+      >
         {href && !ctx.isEditing ? (
           <a className="qb-media-link" href={href} {...linkTarget(link)}>
             {img}
@@ -709,6 +831,49 @@ export const Avatar = defineBlock({
   },
 });
 
+export const Specs = defineBlock({
+  name: "Specs",
+  label: "Specifications",
+  description: "Technical sheet: label and value rows with an optional title above and a source note below.",
+  category: "elements",
+  icon: "ruler",
+  fields: {
+    title: f.text({ label: "Title", default: "Specifications" }),
+    rows: f.list(
+      {
+        label: f.text({ label: "Label", default: "Capacity" }),
+        value: f.text({ label: "Value", default: "" }),
+      },
+      { label: "Rows", summary: "label", itemLabel: "Row", default: [{ label: "Capacity", value: "" }, { label: "Dimensions", value: "" }] },
+    ),
+    note: f.text({ label: "Note below", multiline: true, description: "Source of the figures, or what is still to confirm." }),
+    values: f.select(
+      [
+        { value: "body", label: "Body text" },
+        { value: "mono", label: "Monospace" },
+      ],
+      { label: "Value font", default: "body", group: "style" },
+    ),
+    columns: f.select(["1", "2"], { label: "Columns on wide screens", default: "1", group: "style" }),
+  },
+  render: ({ title, rows, note, values, columns }) => (
+    <div className="qb-specs" data-values={values} data-columns={columns}>
+      {title ? <p className="qb-specs-title qb-font-accent">{title}</p> : null}
+      <dl>
+        {rows
+          .filter((r) => r.label)
+          .map((r, i) => (
+            <div key={i}>
+              <dt>{r.label}</dt>
+              <dd>{r.value || "–"}</dd>
+            </div>
+          ))}
+      </dl>
+      {note ? <p className="qb-specs-note">{note}</p> : null}
+    </div>
+  ),
+});
+
 export const elementBlocks = [
   Eyebrow,
   Heading,
@@ -722,6 +887,7 @@ export const elementBlocks = [
   Stat,
   Price,
   List,
+  Specs,
   Logo,
   Avatar,
   QuoteBlock,

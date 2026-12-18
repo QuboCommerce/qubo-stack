@@ -1,15 +1,16 @@
 "use client";
 
-import type { BrandAsset, Mode, Theme } from "@qubo/stylekit";
+import { GlyphSchema, type BrandAsset, type Glyph, type Mode, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
-import { ImagePlus, RefreshCw, X } from "lucide-react";
+import { ImagePlus, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { QuickPick } from "@/components/media/quick-pick";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Group } from "./controls";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Group, SliderField, uniqueSlug } from "./controls";
 import type { ThemeUpdate } from "./design-controls";
 import { ThemeScope } from "./preview";
 
@@ -48,6 +49,8 @@ export function BrandPage({ theme, update, site, mode }: { theme: Theme; update:
           ))}
         </div>
       </Group>
+
+      <Glyphs theme={theme} mode={mode} value={brand.glyphs} onChange={(glyphs, key) => setBrand({ glyphs }, key)} />
 
       <Group title={t("voice")} description={t("voiceDescription")}>
         <div className="space-y-1.5">
@@ -200,6 +203,118 @@ function AvoidList({ value, onChange }: { value: string[]; onChange: (v: string[
         placeholder={t("avoidPlaceholder")}
         className="h-8 text-xs"
       />
+    </div>
+  );
+}
+
+/** Reads path data from pasted SVG markup or from one `d` per line. Nothing else is kept. */
+export function parseGlyphSource(src: string): { viewBox?: string; paths: string[] } {
+  if (/<svg|<path/i.test(src)) {
+    const viewBox = /viewBox\s*=\s*["']([^"']+)["']/i.exec(src)?.[1]?.trim().replace(/\s*,\s*|\s+/g, " ");
+    const paths = Array.from(src.matchAll(/<path\b[^>]*?\sd\s*=\s*["']([^"']+)["']/gi), (m) => m[1]!.trim());
+    return { viewBox, paths };
+  }
+  return { paths: src.split("\n").map((l) => l.trim()).filter(Boolean) };
+}
+
+function GlyphSvg({ glyph, className }: { glyph: Pick<Glyph, "viewBox" | "paths" | "style" | "strokeWidth">; className?: string }) {
+  const stroke = glyph.style === "stroke";
+  return (
+    <svg viewBox={glyph.viewBox} className={className} aria-hidden="true" fill={stroke ? "none" : "currentColor"} stroke={stroke ? "currentColor" : "none"} strokeWidth={glyph.strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      {glyph.paths.map((d, i) => <path key={i} d={d} />)}
+    </svg>
+  );
+}
+
+function Glyphs({ theme, mode, value, onChange }: { theme: Theme; mode: Mode; value: Glyph[]; onChange: (v: Glyph[], key?: string) => void }) {
+  const t = useTranslations("studio.theme.brand.glyphs");
+  const [open, setOpen] = useState<string | null>(null);
+  const current = value.find((g) => g.id === open);
+  const set = (g: Glyph, key?: string) => onChange(value.map((x) => (x.id === g.id ? g : x)), key);
+  return (
+    <Group
+      title={t("title")}
+      description={t("description")}
+      action={
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 gap-1 text-xs"
+          onClick={() => {
+            const id = uniqueSlug("glyph", value.map((g) => g.id));
+            onChange([...value, GlyphSchema.parse({ id, name: t("new"), paths: ["M12 4v16", "M4 12h16"] })]);
+            setOpen(id);
+          }}
+        >
+          <Plus className="size-3.5" /> {t("add")}
+        </Button>
+      }
+    >
+      {value.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t("empty")}</p>
+      ) : (
+        <ThemeScope theme={theme} mode={mode}>
+          <ul className="grid grid-cols-4 gap-1.5">
+            {value.map((g) => (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === g.id ? null : g.id)}
+                  title={g.name}
+                  aria-pressed={open === g.id}
+                  className={cn("flex aspect-square w-full items-center justify-center rounded-md ring-1 ring-border transition-colors hover:ring-foreground/40", open === g.id && "ring-2 ring-primary")}
+                  style={{ background: "var(--qb-background)", color: "var(--qb-heading)" }}
+                >
+                  <GlyphSvg glyph={g} className="size-7" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ThemeScope>
+      )}
+      {current && <GlyphEditor key={current.id} glyph={current} onChange={set} onDelete={() => { onChange(value.filter((g) => g.id !== current.id)); setOpen(null); }} />}
+    </Group>
+  );
+}
+
+function GlyphEditor({ glyph, onChange, onDelete }: { glyph: Glyph; onChange: (g: Glyph, key?: string) => void; onDelete: () => void }) {
+  const t = useTranslations("studio.theme.brand.glyphs");
+  const [source, setSource] = useState(glyph.paths.join("\n"));
+  const [error, setError] = useState(false);
+  const apply = (src: string) => {
+    setSource(src);
+    const { viewBox, paths } = parseGlyphSource(src);
+    const next = GlyphSchema.safeParse({ ...glyph, ...(viewBox ? { viewBox } : {}), paths });
+    setError(!next.success);
+    if (next.success) onChange(next.data, `glyph-${glyph.id}-paths`);
+  };
+  return (
+    <div className="mt-3 space-y-3 rounded-md border p-3">
+      <div className="flex items-center gap-2">
+        <Input value={glyph.name} onChange={(e) => onChange({ ...glyph, name: e.target.value || glyph.name }, `glyph-${glyph.id}-name`)} className="h-8 flex-1 text-xs" aria-label={t("name")} />
+        <Button size="icon" variant="ghost" className="size-8 text-muted-foreground" onClick={onDelete} aria-label={t("remove")}>
+          <Trash2 className="size-3.5" />
+        </Button>
+      </div>
+      <p className="font-mono text-[11px] text-muted-foreground">glyph:{glyph.id}</p>
+      <ToggleGroup type="single" variant="outline" size="sm" value={glyph.style} onValueChange={(v) => v && onChange({ ...glyph, style: v as Glyph["style"] })} className="w-full">
+        <ToggleGroupItem value="stroke" className="flex-1 text-xs">{t("stroke")}</ToggleGroupItem>
+        <ToggleGroupItem value="fill" className="flex-1 text-xs">{t("fill")}</ToggleGroupItem>
+      </ToggleGroup>
+      {glyph.style === "stroke" && (
+        <SliderField label={t("weight")} value={glyph.strokeWidth} min={0.25} max={4} step={0.25} format={(v) => v.toFixed(2)} onChange={(strokeWidth) => onChange({ ...glyph, strokeWidth }, `glyph-${glyph.id}-weight`)} />
+      )}
+      <div className="space-y-1.5">
+        <label htmlFor={`glyph-${glyph.id}`} className="text-[13px] font-medium">{t("paths")}</label>
+        <Textarea
+          id={`glyph-${glyph.id}`}
+          value={source}
+          onChange={(e) => apply(e.target.value)}
+          spellCheck={false}
+          className={cn("min-h-24 font-mono text-[11px]", error && "border-destructive")}
+        />
+        <p className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>{error ? t("invalid") : t("pathsHint", { viewBox: glyph.viewBox })}</p>
+      </div>
     </div>
   );
 }

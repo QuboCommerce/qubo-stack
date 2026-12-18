@@ -24,6 +24,7 @@ import {
 } from "../index";
 import { QuboRender } from "../render";
 import { ThemeRoot } from "../theme";
+import { IconGlyph } from "../library/icons";
 import { createEditorConfig } from "../editor";
 import { hmFroidHomeFixture, sampleImages, sampleProducts, withSampleMedia } from "../fixtures";
 
@@ -368,6 +369,37 @@ describe("media modifiers", () => {
     expect(render("Image", { image, caption: "Fresh" })).toContain('<figcaption class="qb-muted">Fresh');
   });
 
+  it("pins annotations on the frame with a legend for narrow containers, and plates captions", () => {
+    const annotations = [
+      { label: "Rails 600 x 400", x: 30, y: 40, side: "auto" },
+      { label: "Badge", x: 80, y: 10, side: "auto" },
+    ];
+    const out = render("Image", { image, annotations });
+    expect(out).toContain("data-annotated");
+    expect(out).toMatch(/qb-media-frame[^]*<ol class="qb-annotations"[^]*data-side="right" style="--qb-pin-x:30%[^]*data-side="left"/);
+    expect(out).toMatch(/<ol class="qb-annotation-legend"[^]*Rails 600 x 400[^]*Badge/);
+    expect(render("Image", { image })).not.toContain("qb-annotations");
+    expect(render("Image", { image, caption: "Ambiance", captionPosition: "overlay", captionStyle: "plate" })).toMatch(/qb-figure-overlay[^>]*data-style="plate"/);
+  });
+
+  it("renders brand glyphs through a theme variable and keeps built-in icons", () => {
+    const glyph = renderToString(<IconGlyph name="glyph:tray" size={32} />);
+    expect(glyph).toContain('class="qb-glyph"');
+    expect(glyph).toContain("--qb-glyph:var(--qb-glyph-tray)");
+    expect(glyph).toContain("--qb-glyph-size:32px");
+    expect(renderToString(<IconGlyph name='glyph:x");}<' />)).toContain("var(--qb-glyph-x)");
+    expect(renderToString(<IconGlyph name="snowflake" />)).toContain("<svg");
+  });
+
+  it("renders spec rows and skips rows without a label", () => {
+    const out = render("Specs", { title: "Baker 800", rows: [{ label: "Volume", value: "612 L" }, { label: "", value: "x" }, { label: "Temp", value: "" }], note: "Source: fiche", values: "mono" });
+    expect(out).toMatch(/class="qb-specs" data-values="mono"/);
+    expect(out).toMatch(/<dt>Volume<\/dt><dd>612 L<\/dd>/);
+    expect(out).toMatch(/<dt>Temp<\/dt><dd>–<\/dd>/);
+    expect(out.match(/<dt>/g)).toHaveLength(2);
+    expect(out).toContain("Source: fiche");
+  });
+
   it("marks ambient videos for the runtime and shares the frame", () => {
     const out = render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mask: "squircle", reveal: "fade" });
     expect(out).toContain("data-ambient");
@@ -399,6 +431,15 @@ describe("page settings", () => {
     const own = html({ effect: hmFroidTheme.effects.presets[1]!.id });
     expect(own).toContain(`data-effect="${hmFroidTheme.effects.presets[1]!.id}"`);
     expect(own).not.toContain("data-effect-schedule=\"");
+  });
+
+  it("renders the intro only on storefront pages of a theme that enables it", () => {
+    const intro = { ...theme, motion: { ...theme.motion, intro: { ...theme.motion.intro, enabled: true, exit: "doors" as const, seam: true } } };
+    const with_ = renderToString(<ThemeRoot theme={intro} intro>x</ThemeRoot>);
+    expect(with_).toMatch(/<script>[^<]*qb-intro[^<]*<\/script><div class="qb-intro"[^>]*data-exit="doors"/);
+    expect(with_).toContain("qb-intro-seam");
+    expect(renderToString(<ThemeRoot theme={intro}>x</ThemeRoot>)).not.toContain('class="qb-intro"');
+    expect(renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>)).not.toContain('class="qb-intro"');
   });
 
   it("opts a page out of the theme's native crossfade when it picks its own", () => {

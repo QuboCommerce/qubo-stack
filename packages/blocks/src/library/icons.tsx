@@ -8,7 +8,7 @@ import {
   Beef, ChefHat, Croissant, FileText, Camera, Calculator, Dot, Refrigerator, Utensils, Scale, CookingPot, Store, Microwave,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import { lineIcons } from "./icons-line";
 
 /**
@@ -36,7 +36,21 @@ export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = 
 
 export const iconNames = Object.keys(iconSet);
 
+/** Prefix for the theme's own icons (`theme.brand.glyphs`), drawn from CSS variables. */
+export const GLYPH_PREFIX = "glyph:";
+
 export function IconGlyph({ name, ...props }: { name: string } & LucideProps) {
+  if (name.startsWith(GLYPH_PREFIX)) {
+    const id = name.slice(GLYPH_PREFIX.length).replace(/[^a-z0-9-]/g, "");
+    const size = props.size ?? 24;
+    return (
+      <span
+        aria-hidden="true"
+        className={props.className ? `qb-glyph ${props.className}` : "qb-glyph"}
+        style={{ "--qb-glyph": `var(--qb-glyph-${id})`, "--qb-glyph-size": typeof size === "number" ? `${size}px` : size, ...props.style } as CSSProperties}
+      />
+    );
+  }
   const Glyph = iconSet[name];
   if (!Glyph) return null;
   return <Glyph aria-hidden="true" {...props} />;
