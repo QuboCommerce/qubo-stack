@@ -201,6 +201,19 @@ export const blockCss = /* css */ `
 .qb-card[data-look="surface"] { background: var(--qb-surface); color: var(--qb-on-surface); }
 .qb-card[data-look="outline"] { border: var(--qb-border-width, 1px) solid var(--qb-border); }
 .qb-card[data-look="plain"] { border-radius: 0; overflow: visible; }
+/* corner: the brand's corner triangle drawn across the card. The 50% line of a
+   "to top right" gradient runs from the top-left to the bottom-right corner on
+   any box, so the diagonal and the tinted upper triangle follow the card's shape. */
+.qb-card[data-look="corner"] {
+  --qb-card-tint: color-mix(in oklch, var(--qb-accent) 9%, transparent);
+  --qb-card-tint: oklch(from var(--qb-accent) 0.6 max(c, 0.11) h / 0.11);
+  border: var(--qb-border-width, 1px) solid var(--qb-border); border-radius: 2px; isolation: isolate;
+}
+.qb-card[data-look="corner"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--qb-border) calc(50% - 0.4px) calc(50% + 0.4px), var(--qb-card-tint) calc(50% + 1px));
+}
+.qb-card[data-look="corner"] :is(.qb-card-figure, .qb-media-frame) { background: radial-gradient(closest-side in oklab, var(--qb-glow, transparent), transparent); }
 .qb-card-figure { overflow: hidden; }
 .qb-card[data-look="plain"] .qb-card-figure { border-radius: var(--qb-radius-lg); }
 .qb-card-media { display: block; width: 100%; object-fit: cover; aspect-ratio: var(--qb-media-aspect, auto); transition: scale var(--qb-duration-slow) var(--qb-ease); }
@@ -212,6 +225,21 @@ export const blockCss = /* css */ `
   .qb-card[data-linked][data-hover="zoom"]:is(:hover, :focus-within) .qb-card-media { scale: 1.05; }
 }
 .qb-card[data-linked][data-hover="border"]:is(:hover, :focus-within) { box-shadow: inset 0 0 0 2px var(--qb-primary); }
+.qb-image[data-zoom] { cursor: zoom-in; }
+.qb-image[data-zoom]:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
+.qb-zoom {
+  position: fixed; inset: 0; padding: 0; margin: 0; border: 0; background: none;
+  width: 100%; height: 100%; max-width: none; max-height: none; place-items: center; cursor: zoom-out;
+}
+.qb-zoom[open] { display: grid; }
+.qb-zoom::backdrop { background: rgb(2 6 23 / 0.78); }
+.qb-zoom-image {
+  width: min(88vw, calc(80dvh * var(--qb-ratio, 1)), 44rem); height: auto; aspect-ratio: var(--qb-ratio, auto); object-fit: contain;
+  background: radial-gradient(closest-side, var(--qb-glow, transparent), transparent); cursor: default;
+}
+html:has(.qb-zoom[open]) { overflow: hidden; }
+::view-transition-group(qb-zoom) { animation-duration: var(--qb-duration-slow, 420ms); animation-timing-function: var(--qb-ease, ease); }
+::view-transition-old(qb-zoom), ::view-transition-new(qb-zoom) { height: 100%; object-fit: contain; }
 .qb-card-link:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; border-radius: inherit; }
 
 /* ---- section building blocks -------------------------------------------- */

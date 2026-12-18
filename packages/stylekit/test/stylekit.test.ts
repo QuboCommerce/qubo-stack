@@ -205,7 +205,8 @@ describe("compile", () => {
     const { css } = compileTheme(builtInThemes.wooster);
     expect(builtInThemes.wooster.defaultMode).toBe("system");
     expect(css).toMatch(/\[data-mode="dark"\] \[data-scheme="paper"\][^}]*--qb-tone: dark;[^}]*--qb-on-dark: block;[^}]*--qb-blend-plate: color-mix/);
-    expect(css).toMatch(/\[data-theme="wooster"\] \[data-scheme="paper"\][^}]*--qb-tone: light;[^}]*--qb-blend-plate: transparent/);
+    expect(css).toMatch(/\[data-theme="wooster"\] \[data-scheme="paper"\][^}]*--qb-tone: light;[^}]*--qb-blend-plate: transparent[^}]*--qb-glow: color-mix\(in oklab, #fff 85%/);
+    expect(css).toMatch(/\[data-mode="dark"\] \[data-scheme="paper"\][^}]*--qb-glow: color-mix\(in oklab, var\(--qb-heading\) 18%/);
     expect(defineTheme(minimal).defaultMode).toBe("system");
   });
 
