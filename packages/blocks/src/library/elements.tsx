@@ -398,11 +398,13 @@ export const Image = defineBlock({
       { label: "Overlay caption style", default: "scrim", group: "style" },
     ),
     link: f.link({ label: "Link", default: { kind: "url", value: "" } }),
+    zoom: f.toggle({ label: "Enlarge on tap", group: "style", description: "Opens the picture large over a darkened page; a tap outside closes it. Ignored when the image links somewhere." }),
     ...annotationFields,
     priority: f.toggle({ label: "Load first (above the fold)", group: "advanced" }),
   },
-  render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, priority }, ctx) => {
+  render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority }, ctx) => {
     const media = resolveMedia(image, ctx.metadata);
+    const href = resolveLink(link, ctx.metadata);
     if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} />;
     const img = (
       // eslint-disable-next-line @next/next/no-img-element
@@ -415,10 +417,10 @@ export const Image = defineBlock({
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         data-blend={blend !== "normal" ? blend : undefined}
+        data-zoom={zoom && !href ? true : undefined}
         style={{ objectFit: fit, objectPosition: media.objectPosition }}
       />
     );
-    const href = resolveLink(link, ctx.metadata);
     return (
       <MediaFigure
         fx={{ mask, maskImage, reveal, parallax }}
@@ -703,7 +705,15 @@ export const Card = defineBlock({
       ],
     }),
     link: f.link({ label: "Card link", default: { kind: "url", value: "" } }),
-    look: f.select(["surface", "outline", "plain"], { label: "Look", default: "surface", group: "style" }),
+    look: f.select(
+      [
+        { value: "surface", label: "Surface" },
+        { value: "outline", label: "Outline" },
+        { value: "plain", label: "Plain" },
+        { value: "corner", label: "Corner (hairline diagonal, tinted upper triangle)" },
+      ],
+      { label: "Look", default: "surface", group: "style" },
+    ),
     padding: f.step("space", { label: "Padding", default: "md", max: "xl" }),
     hover: f.select(
       [

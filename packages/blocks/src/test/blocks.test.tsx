@@ -393,6 +393,12 @@ describe("media modifiers", () => {
     expect(render("Image", { image })).not.toContain("data-blend");
   });
 
+  it("marks an image for tap-to-enlarge only when it does not link elsewhere", () => {
+    expect(render("Image", { image, zoom: true })).toMatch(/<img class="qb-image"[^>]*data-zoom="true"/);
+    expect(render("Image", { image, zoom: true, link: { kind: "url", value: "https://example.com" } })).not.toContain("data-zoom");
+    expect(render("Image", { image })).not.toContain("data-zoom");
+  });
+
   it("renders brand glyphs through a theme variable and keeps built-in icons", () => {
     const glyph = renderToString(<IconGlyph name="glyph:tray" size={32} />);
     expect(glyph).toContain('class="qb-glyph"');

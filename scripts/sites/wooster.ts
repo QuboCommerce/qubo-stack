@@ -75,6 +75,10 @@ const files = {
   oneDoor: ["wooster-armoire-refrigeree-une-porte.jpg", join(ATTACH, "wooster-cabinet-1door-700l.jpg"), "Armoire réfrigérée Wooster à une porte pleine en inox"],
   bc311: ["wooster-cellule-refroidissement-rapide-bc311.jpg", join(ATTACH, "wooster-blast-chiller-bc311.jpg"), "Cellule de refroidissement rapide Wooster BC311"],
   bc1011: ["wooster-cellule-refroidissement-rapide-bc1011.jpg", join(ATTACH, "wooster-blast-chiller-bc1011.jpg"), "Cellule de refroidissement rapide Wooster BC1011"],
+  oneDoorCut: ["wooster-armoire-refrigeree-une-porte-detouree.webp", join(SCRATCH, "cutout/wooster-cabinet-1door-700l.webp"), "Armoire réfrigérée Wooster à une porte pleine en inox"],
+  twoDoorCut: ["wooster-armoire-refrigeree-deux-portes-detouree.webp", join(SCRATCH, "cutout/wooster-cabinet-2door-1200l.webp"), "Armoire réfrigérée Wooster à deux portes pleines en inox"],
+  bc311Cut: ["wooster-cellule-refroidissement-rapide-bc311-detouree.webp", join(SCRATCH, "cutout/wooster-blast-chiller-bc311.webp"), "Cellule de refroidissement rapide Wooster BC311"],
+  bc1011Cut: ["wooster-cellule-refroidissement-rapide-bc1011-detouree.webp", join(SCRATCH, "cutout/wooster-blast-chiller-bc1011.webp"), "Cellule de refroidissement rapide Wooster BC1011"],
   bakerInside: ["wooster-baker-800-interieur-glissieres-600x400.jpg", join(ATTACH, "wooster-baker-800-interior.jpg"), "Intérieur de l'armoire Baker 800 avec glissières pour plaques 600\u00a0×\u00a0400"],
   pass: ["wooster-ambiance-passe-cuisine.webp", join(SCRATCH, "gen/passe-cuisine-gastronomique.webp"), "Assiettes de langoustines dressées sur le passe en inox, armoires réfrigérées en arrière-plan"],
   pastry: ["wooster-ambiance-laboratoire-patisserie.webp", join(SCRATCH, "gen/laboratoire-patisserie-entremets.webp"), "Entremets sur plaque dans un laboratoire de pâtisserie"],
@@ -221,24 +225,24 @@ function homeDoc(kit: Kit): DocumentData {
   const card = (m: Media | undefined, g: string, title: string, body: string) =>
     node("Card", {
       image: null,
-      look: "outline",
-      padding: "md",
+      look: "corner",
+      padding: "sm",
       hover: "none",
-      content: [image(m, { fit: "contain", aspect: "4/5", blend: "multiply" }), glyph(g, { size: "md" }), heading(title, { level: "h3", size: "2" }), text(`<p>${body}</p>`, { tone: "muted" })],
+      content: [image(m, { fit: "contain", aspect: "4/5", zoom: true }), glyph(g, { size: "md" }), heading(title, { level: "h3", size: "2" }), text(`<p>${body}</p>`, { tone: "muted" })],
     });
 
   const range = section("Section", {
     content: [
       eyebrow("La gamme"),
-      heading("Cinq modèles, de la ligne de service au laboratoire", { size: "4", font: "display" }),
+      heading("Quatre modèles pour la cuisine, un cinquième pour la pâtisserie", { size: "4", font: "display" }),
       node("Grid", {
-        columns: { base: 1, md: 2, lg: 4 },
+        columns: { base: 2, md: 2, lg: 4 },
         gap: "md",
         items: [
-          card(kit.oneDoor, "corner-badge", "Armoire une porte", "Pour une ligne de service ou une réserve où la place compte."),
-          card(kit.twoDoor, "two-doors", "Armoire deux portes", "Deux portes pleines pour la cuisine qui stocke pour toute la journée."),
-          card(kit.bc311, "blast", "Cellule BC311", "Refroidissement rapide au format compact, sous un plan de travail ou à côté du four."),
-          card(kit.bc1011, "frost", "Cellule BC1011", "Le grand format de refroidissement rapide, pour les productions du laboratoire."),
+          card(kit.oneDoorCut, "corner-badge", "Armoire une porte", "Pour une ligne de service ou une réserve où la place compte."),
+          card(kit.twoDoorCut, "two-doors", "Armoire deux portes", "Deux portes pleines pour la cuisine qui stocke pour toute la journée."),
+          card(kit.bc311Cut, "blast", "Cellule BC311", "Refroidissement rapide au format compact, sous un plan de travail ou à côté du four."),
+          card(kit.bc1011Cut, "frost", "Cellule BC1011", "Le grand format de refroidissement rapide, pour les productions du laboratoire."),
         ],
       }),
       text("<p>Le Baker 800, l'armoire pâtissière, est présenté juste en dessous. Capacités et températures de chaque modèle sur demande.</p>", { tone: "muted", size: "-1" }),

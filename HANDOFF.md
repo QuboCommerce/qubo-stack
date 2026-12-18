@@ -1073,6 +1073,26 @@ Open: wooster.be DNS, vector logo, NL copy, temperatures per model, privacy text
   covers those), and plays it on arrival and reload. Wooster uses all three, `defaultMode: system`,
   an intro on `paper` and the doors transition on `stone`. Gradients allow at most 6 stops.
 
+### 62. Corner cards, tap to enlarge and cut-out packshots (2026-12-19)
+
+- Card `look: "corner"` draws the Wooster corner triangle across any card: a hairline border
+  with a 2px radius, a hairline diagonal from the top-left to the bottom-right corner and a
+  tinted upper triangle, both from one `::before` gradient (`to top right` puts the 50% line on
+  that diagonal for every box size). The tint is the accent hue lifted to a light, saturated
+  blue (`oklch(from var(--qb-accent) 0.6 max(c, 0.11) h / 0.11)`, `color-mix` fallback).
+- `compileTheme` adds a tone variable, `--qb-glow`: near white on light schemes, the heading
+  colour at 18% in the background on dark ones, mixed in oklab (oklch swings the hue between a
+  warm paper and a navy). Corner cards put it as a radial glow behind their image.
+- Image `zoom` ("Enlarge on tap", ignored on linked images) renders `data-zoom`.
+  `runtime/zoom.ts` opens a modal `<dialog class="qb-zoom">` in the theme host. The picture
+  morphs into it with a view transition (plain swap without support or under reduced motion),
+  starts from the file already on screen and then upgrades through the srcset. A click outside
+  the picture or Escape closes it. The Gallery block keeps its own popover `.qb-lightbox`.
+- Variant WebPs keep alpha, so a transparent cut-out works on light and dark grounds without
+  `blend: multiply`. Wooster's range uses cut-outs (`*-detouree.webp`, made by flood filling
+  the white from the edges), corner cards, two columns on mobile and zoom. The hero and the
+  BC311 detail still use the original photos. Its intro no longer draws the seam.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

@@ -248,7 +248,7 @@ export const woosterTheme = defineTheme({
       icon: "auto",
       iconScale: 1.3,
       grow: 1.12,
-      seam: true,
+      seam: false,
       exit: "doors",
       hold: 1100,
       duration: 720,

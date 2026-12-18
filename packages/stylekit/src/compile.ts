@@ -105,6 +105,8 @@ function effectDeclarations(e: Effect): string[] {
  * knowing the palette: `--qb-on-light` / `--qb-on-dark` are `display` values
  * (show art made for that tone, hide the other) and `--qb-blend-plate` is the
  * light plate white-keyed packshots multiply against on dark grounds.
+ * `--qb-glow` is the centre of the soft light set behind cut-out packshots:
+ * near white on light grounds, a raised tint of the ground on dark ones.
  */
 function toneDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
   const bg = resolveRoleColor(theme, scheme, mode, "background");
@@ -114,6 +116,7 @@ function toneDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
     `--${CSS_PREFIX}-on-light: ${dark ? "none" : "block"};`,
     `--${CSS_PREFIX}-on-dark: ${dark ? "block" : "none"};`,
     `--${CSS_PREFIX}-blend-plate: ${dark ? `color-mix(in oklch, var(${roleVar("heading")}) 86%, var(${roleVar("background")}))` : "transparent"};`,
+    `--${CSS_PREFIX}-glow: ${dark ? `color-mix(in oklab, var(${roleVar("heading")}) 18%, var(${roleVar("background")}))` : `color-mix(in oklab, #fff 85%, var(${roleVar("background")}))`};`,
   ];
 }
 
