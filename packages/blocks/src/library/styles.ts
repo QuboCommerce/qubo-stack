@@ -20,8 +20,9 @@ export const blockCss = /* css */ `
 /* Section kits bring their own element rules; :not(:where()) keeps these resets out without adding specificity. */
 [data-theme] img:not(:where([data-kit] *)), [data-theme] video:not(:where([data-kit] *)) { max-width: 100%; display: block; }
 [data-theme] :where(h1, h2, h3, h4, p, figure, blockquote, ul, ol):not(:where([data-kit] *)) { margin: 0; }
-/* Long compound words (Dutch, German) in large headings break instead of widening the page. */
-[data-theme] :where(h1, h2, h3, h4):not(:where([data-kit] *)) { overflow-wrap: break-word; hyphens: auto; }
+/* Long compound words (Dutch, German) in large headings break instead of widening the page.
+   Words under 12 letters wrap whole: "réfrigé-rées" reads worse than one more line. */
+[data-theme] :where(h1, h2, h3, h4):not(:where([data-kit] *)) { overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 12 5 5; }
 
 /* ---- layout ------------------------------------------------------------ */
 .qb-stack { display: flex; flex-direction: var(--qb-dir, column); min-width: 0; }
@@ -79,6 +80,8 @@ export const blockCss = /* css */ `
 .qb-image, .qb-video { display: block; width: 100%; height: auto; }
 .qb-video, .qb-embed { width: 100%; border: 0; object-fit: cover; }
 .qb-media-frame { position: relative; overflow: hidden; border-radius: var(--qb-frame-radius, 0); isolation: isolate; }
+.qb-image[data-blend="multiply"] { mix-blend-mode: multiply; }
+.qb-media-frame:has(> .qb-image[data-blend], > .qb-media-link > .qb-image[data-blend]) { isolation: auto; }
 .qb-media-frame[data-ratio] :is(.qb-image, .qb-video) { height: 100%; }
 .qb-media-frame[data-ratio] > .qb-media-link { display: block; height: 100%; }
 .qb-media-frame :is(.qb-image, .qb-video) { scale: calc(var(--qb-px-scale, 1) * var(--qb-hover-scale, 1)); transition: scale var(--qb-duration-slow) var(--qb-ease), filter var(--qb-duration-slow) var(--qb-ease); }
@@ -145,7 +148,7 @@ export const blockCss = /* css */ `
   .qb-media-frame { --qb-hover-scale: 1 !important; translate: none !important; }
   .qb-media-frame::after { display: none; }
 }
-.qb-icon { display: inline-grid; place-items: center; line-height: 1; flex: none; }
+.qb-icon { display: inline-grid; place-items: center; width: fit-content; line-height: 1; flex: none; }
 .qb-icon[data-size="sm"] { font-size: var(--qb-step-0); }
 .qb-icon[data-size="md"] { font-size: var(--qb-step-2); }
 .qb-icon[data-size="lg"] { font-size: var(--qb-step-4); }

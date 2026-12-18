@@ -245,19 +245,19 @@ ${["display", "heading", "body", "accent", "mono"]
 }
 
 /* ---- first-visit intro (theme.motion.intro, rendered inside the theme root) */
-.${p}-intro {
+.${p}-intro-screen {
   --${p}-intro-out: calc(var(--${p}-intro-hold) + var(--${p}-intro-duration));
   position: fixed; inset: 0; z-index: 2147482000; display: grid; place-items: center; pointer-events: none;
   animation: ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards;
 }
-html[data-qb-intro-seen] .${p}-intro:not([data-contained]) { display: none; }
-.${p}-intro[data-contained] { position: absolute; z-index: 5; container-type: size; --${p}-intro-w: 100cqw; }
+html[data-qb-intro-seen] .${p}-intro-screen:not([data-contained]) { display: none; }
+.${p}-intro-screen[data-contained] { position: absolute; z-index: 5; container-type: size; --${p}-intro-w: 100cqw; }
 .${p}-intro-door { position: absolute; inset: 0; overflow: hidden; }
 .${p}-intro-paint { position: absolute; inset: 0; width: var(--${p}-intro-w, 100vw); background-color: var(--${p}-background); }
-.${p}-intro[data-exit="doors"] .${p}-intro-door[data-side="start"] { right: 50%; }
-.${p}-intro[data-exit="doors"] .${p}-intro-door[data-side="end"] { left: 50%; }
-.${p}-intro[data-exit="doors"] .${p}-intro-door[data-side="end"] .${p}-intro-paint { left: auto; right: 0; }
-.${p}-intro:not([data-exit="doors"]) .${p}-intro-door[data-side="end"] { display: none; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="start"] { right: 50%; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="end"] { left: 50%; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="end"] .${p}-intro-paint { left: auto; right: 0; }
+.${p}-intro-screen:not([data-exit="doors"]) .${p}-intro-door[data-side="end"] { display: none; }
 .${p}-intro-brand {
   position: relative; width: calc(200px * var(--${p}-intro-scale, 1)); max-width: 70%; color: var(--${p}-heading);
   animation:
@@ -271,10 +271,10 @@ html[data-qb-intro-seen] .${p}-intro:not([data-contained]) { display: none; }
     ${p}-intro-seam calc(var(--${p}-intro-hold) * 0.5) var(--${p}-intro-ease) calc(var(--${p}-intro-hold) * 0.35) both,
     ${p}-intro-fade-out calc(var(--${p}-intro-duration) * 0.5) ease-out var(--${p}-intro-hold) forwards;
 }
-.${p}-intro[data-exit="fade"] { animation: ${p}-intro-fade-out var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards, ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards; }
-.${p}-intro[data-exit="lift"] { animation: ${p}-intro-lift var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards, ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards; }
-.${p}-intro[data-exit="doors"] .${p}-intro-door { animation: ${p}-intro-door-start var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards; }
-.${p}-intro[data-exit="doors"] .${p}-intro-door[data-side="end"] { animation-name: ${p}-intro-door-end; }
+.${p}-intro-screen[data-exit="fade"] { animation: ${p}-intro-fade-out var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards, ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards; }
+.${p}-intro-screen[data-exit="lift"] { animation: ${p}-intro-lift var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards, ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door { animation: ${p}-intro-door-start var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="end"] { animation-name: ${p}-intro-door-end; }
 @keyframes ${p}-intro-brand-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes ${p}-intro-fade-out { to { opacity: 0; } }
 @keyframes ${p}-intro-seam { from { transform: scaleY(0); } }
@@ -284,7 +284,7 @@ html[data-qb-intro-seen] .${p}-intro:not([data-contained]) { display: none; }
 @keyframes ${p}-intro-done { to { visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .${p}-intro { display: none; }
+  .${p}-intro-screen { display: none; }
   [data-entrance] { animation: none !important; }
   .${p}-button { transition: none; }
   [data-decor-animate] > .${p}-decor-mark, [data-decor-animate] { animation: none !important; }

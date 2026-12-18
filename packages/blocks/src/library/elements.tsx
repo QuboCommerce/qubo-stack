@@ -369,6 +369,13 @@ export const Image = defineBlock({
     image: f.media({ label: "Image" }),
     aspect: f.select(aspectOptions.map((o) => o), { label: "Aspect ratio", default: "auto", group: "style" }),
     fit: f.select(["cover", "contain"], { label: "Fit", default: "cover", group: "style" }),
+    blend: f.select(
+      [
+        { value: "normal", label: "Normal" },
+        { value: "multiply", label: "Blend white away" },
+      ],
+      { label: "Blend", default: "normal", group: "style", description: "For product photos on a white background shown on a light surface: the white takes the colour of the surface." },
+    ),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
     ...mediaFx,
     hover: f.select(
@@ -394,7 +401,7 @@ export const Image = defineBlock({
     ...annotationFields,
     priority: f.toggle({ label: "Load first (above the fold)", group: "advanced" }),
   },
-  render: ({ image, aspect, fit, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, priority }, ctx) => {
+  render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, priority }, ctx) => {
     const media = resolveMedia(image, ctx.metadata);
     if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} />;
     const img = (
@@ -407,6 +414,7 @@ export const Image = defineBlock({
         height={media.height}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
+        data-blend={blend !== "normal" ? blend : undefined}
         style={{ objectFit: fit, objectPosition: media.objectPosition }}
       />
     );

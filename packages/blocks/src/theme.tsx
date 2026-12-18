@@ -80,7 +80,7 @@ export function Intro({ theme, contained = false }: { theme: Theme; contained?: 
   return (
     <>
       {contained ? null : <script dangerouslySetInnerHTML={{ __html: introScript(i.frequency, i.hold + i.duration) }} />}
-      <div className="qb-intro" data-contained={contained || undefined} data-scheme={i.scheme || theme.defaultScheme} data-exit={i.exit} style={style} aria-hidden="true">
+      <div className="qb-intro-screen" data-contained={contained || undefined} data-scheme={i.scheme || theme.defaultScheme} data-exit={i.exit} style={style} aria-hidden="true">
         <div className="qb-intro-door" data-side="start">{paint}</div>
         <div className="qb-intro-door" data-side="end">{paint}</div>
         {i.seam ? <span className="qb-intro-seam" /> : null}

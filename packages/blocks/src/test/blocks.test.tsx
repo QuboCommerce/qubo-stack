@@ -1,4 +1,4 @@
-import { builtInThemes, hmFroidTheme } from "@qubo/stylekit";
+import { baseCss, builtInThemes, hmFroidTheme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -382,6 +382,11 @@ describe("media modifiers", () => {
     expect(render("Image", { image, caption: "Ambiance", captionPosition: "overlay", captionStyle: "plate" })).toMatch(/qb-figure-overlay[^>]*data-style="plate"/);
   });
 
+  it("blends a packshot's white away only when asked", () => {
+    expect(render("Image", { image, fit: "contain", blend: "multiply" })).toMatch(/<img class="qb-image"[^>]*data-blend="multiply"/);
+    expect(render("Image", { image })).not.toContain("data-blend");
+  });
+
   it("renders brand glyphs through a theme variable and keeps built-in icons", () => {
     const glyph = renderToString(<IconGlyph name="glyph:tray" size={32} />);
     expect(glyph).toContain('class="qb-glyph"');
@@ -436,10 +441,14 @@ describe("page settings", () => {
   it("renders the intro only on storefront pages of a theme that enables it", () => {
     const intro = { ...theme, motion: { ...theme.motion, intro: { ...theme.motion.intro, enabled: true, exit: "doors" as const, seam: true } } };
     const with_ = renderToString(<ThemeRoot theme={intro} intro>x</ThemeRoot>);
-    expect(with_).toMatch(/<script>[^<]*qb-intro[^<]*<\/script><div class="qb-intro"[^>]*data-exit="doors"/);
+    expect(with_).toMatch(/<script>[^<]*qb-intro[^<]*<\/script><div class="qb-intro-screen"[^>]*data-exit="doors"/);
     expect(with_).toContain("qb-intro-seam");
-    expect(renderToString(<ThemeRoot theme={intro}>x</ThemeRoot>)).not.toContain('class="qb-intro"');
-    expect(renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>)).not.toContain('class="qb-intro"');
+    expect(renderToString(<ThemeRoot theme={intro}>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
+    expect(renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
+  });
+
+  it("keeps the intro screen CSS off section header intros", () => {
+    expect(baseCss).not.toMatch(/\.qb-intro[\s\[{:]/);
   });
 
   it("opts a page out of the theme's native crossfade when it picks its own", () => {
