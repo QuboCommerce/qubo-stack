@@ -320,7 +320,9 @@ export type NavMove = (typeof navMoves)[number];
  */
 export const introExits = ["fade", "lift", "doors"] as const;
 export type IntroExit = (typeof introExits)[number];
-export const introIcons = ["logo", "logoInverse", "mark"] as const;
+/** `auto` shows the logo on light schemes and the inverse logo on dark ones. */
+export const introIcons = ["auto", "logo", "logoInverse", "mark"] as const;
+export const introFrequencies = ["session", "visit", "load"] as const;
 
 export const IntroSchema = z.object({
   enabled: z.boolean().default(false),
@@ -331,6 +333,8 @@ export const IntroSchema = z.object({
   icon: z.enum(introIcons).default("logo"),
   /** Logo width relative to 200px. */
   iconScale: z.number().min(0.25).max(4).default(1),
+  /** Scale the brand eases out to while the intro plays; 1 = still. */
+  grow: z.number().min(1).max(1.5).default(1),
   /** A hairline in the accent colour draws through the centre before the exit. */
   seam: z.boolean().default(false),
   exit: z.enum(introExits).default("fade"),
@@ -339,8 +343,11 @@ export const IntroSchema = z.object({
   duration: ms(3000, 600),
   /** Empty = the theme easing. */
   easing: z.string().default(""),
-  /** `session` plays once per browser session, `visit` on every full page load. */
-  frequency: z.enum(["session", "visit"]).default("session"),
+  /**
+   * `session` plays once per browser session, `visit` on every full page load,
+   * `load` on arrival and on reload but not after a link inside the site or back/forward.
+   */
+  frequency: z.enum(introFrequencies).default("session"),
 });
 export type Intro = z.infer<typeof IntroSchema>;
 

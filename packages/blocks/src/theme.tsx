@@ -58,9 +58,13 @@ function PageEffect({ theme, page }: { theme: Theme; page?: PageSettings }) {
  * session gets `data-qb-intro-seen` on <html> before first paint, which hides
  * it. After it plays, the attribute is set so client navigations never replay it.
  */
-export function introScript(frequency: "session" | "visit", totalMs: number): string {
+export function introScript(frequency: "session" | "visit" | "load", totalMs: number): string {
   const remember = frequency === "session";
-  return `(function(){var h=document.documentElement,k="qb-intro";try{if(${remember}&&sessionStorage.getItem(k)){h.setAttribute("data-qb-intro-seen","");return}${remember ? 'sessionStorage.setItem(k,"1")' : ""}}catch(e){}setTimeout(function(){h.setAttribute("data-qb-intro-seen","")},${totalMs + 100})})();`;
+  const skip =
+    frequency === "load"
+      ? 'var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0],t=n&&n.type,r=document.referrer,s=false;try{s=!!r&&new URL(r).origin===location.origin}catch(e){}if(t==="back_forward"||(t!=="reload"&&s)){h.setAttribute("data-qb-intro-seen","");return}'
+      : "";
+  return `(function(){var h=document.documentElement,k="qb-intro";try{${skip}if(${remember}&&sessionStorage.getItem(k)){h.setAttribute("data-qb-intro-seen","");return}${remember ? 'sessionStorage.setItem(k,"1")' : ""}}catch(e){}setTimeout(function(){h.setAttribute("data-qb-intro-seen","")},${totalMs + 100})})();`;
 }
 
 /** First-visit brand intro (theme.motion.intro). Storefront only: the editor never passes `intro`. */
@@ -71,11 +75,13 @@ export function Intro({ theme, contained = false }: { theme: Theme; contained?: 
   const b = theme.brand;
   const src =
     i.icon === "mark" ? b.mark?.url || b.logo?.url : i.icon === "logoInverse" ? b.logoInverse?.url || b.logo?.url : b.logo?.url || b.mark?.url;
+  const onDark = i.icon === "auto" ? b.logoInverse?.url : undefined;
   const style = {
     "--qb-intro-hold": `${i.hold}ms`,
     "--qb-intro-duration": `${i.duration}ms`,
     "--qb-intro-ease": i.easing || theme.motion.easing,
     "--qb-intro-scale": String(i.iconScale),
+    "--qb-intro-grow": String(i.grow),
   } as CSSProperties;
   const paint = <div className="qb-intro-paint" data-gradient={i.gradient || undefined} />;
   return (
@@ -87,7 +93,9 @@ export function Intro({ theme, contained = false }: { theme: Theme; contained?: 
         {i.seam ? <span className="qb-intro-seam" /> : null}
         <div className="qb-intro-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {src ? <img src={src} alt="" /> : null}
+          {src ? <img src={src} alt="" data-on={onDark ? "light" : undefined} /> : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {onDark ? <img src={onDark} alt="" data-on="dark" /> : null}
         </div>
       </div>
     </>

@@ -1066,6 +1066,12 @@ Open: wooster.be DNS, vector logo, NL copy, temperatures per model, privacy text
 - Wooster runs `dual` with `defaultMode: light`: in dark, paper becomes navy, the navy band
   becomes the one light band, `deep` stays navy. The site uses the `doors` transition from `deep`.
   Changing the main mode later is the Studio toggle, no data change.
+- Intro follow-up: `intro.icon: "auto"` renders the logo and the inverse logo with `data-on`, so
+  the cover follows the mode through the tone variables; `intro.grow` eases the brand's `scale`
+  over the whole intro; `intro.frequency: "load"` skips the intro when the navigation entry is
+  `back_forward` or a non-reload navigation with a same-origin referrer (the overlay transition
+  covers those), and plays it on arrival and reload. Wooster uses all three, `defaultMode: system`,
+  an intro on `paper` and the doors transition on `stone`. Gradients allow at most 6 stops.
 
 ## Roadmap
 
