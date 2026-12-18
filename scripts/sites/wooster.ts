@@ -195,9 +195,8 @@ function homeDoc(kit: Kit): DocumentData {
           buttons(button("Demander un devis", home("devis")), button("Voir la gamme", home("gamme"), "ghost")),
         ],
         right: [
-          image(kit.twoDoor, {
+          image(kit.twoDoorCut, {
             fit: "contain",
-            blend: "multiply",
             priority: true,
             caption: "Armoire deux portes",
             captionPosition: "overlay",
@@ -311,7 +310,7 @@ function homeDoc(kit: Kit): DocumentData {
             "Les cellules BC311 et BC1011 servent aux cuisines qui préparent à l'avance : sauces, fonds, crèmes, plats en barquette.",
           ),
         ],
-        right: [image(kit.bc311, { radius: "md", caption: "Cellule BC311", captionPosition: "overlay", captionStyle: "plate" })],
+        right: [image(kit.bc311Cut, { fit: "contain", zoom: true, caption: "Cellule BC311", captionPosition: "overlay", captionStyle: "plate" })],
       }),
     ],
     align: "left",
