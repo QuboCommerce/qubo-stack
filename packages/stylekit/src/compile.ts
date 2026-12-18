@@ -122,11 +122,13 @@ export type CompileOptions = {
 /**
  * Google Fonts stylesheet for the theme's `google` fonts, requesting only the
  * weights its type roles use (plus 400/700 for body copy and <strong>), or
- * every declared weight when the theme turns on a section kit.
+ * every declared weight when the theme turns on a section kit. Fonts no role
+ * uses are the theme's library of alternates and are not downloaded.
  * Returns null when the theme uses no Google fonts.
  */
 export function googleFontsUrl(theme: Theme): string | null {
-  const google = theme.typeset.fonts.filter((f) => f.source === "google");
+  const used = new Set(Object.values(theme.typeset.roles).map((r) => r.font));
+  const google = theme.typeset.fonts.filter((f) => f.source === "google" && used.has(f.id));
   if (!google.length) return null;
   const families = google.map((font) => {
     const available = font.weights;

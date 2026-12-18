@@ -136,6 +136,29 @@ describe("compile", () => {
     expect(url).toBe("https://fonts.googleapis.com/css2?family=DM+Serif+Display:wght@400&display=swap");
   });
 
+  it("skips library fonts that no role uses", () => {
+    const url = googleFontsUrl(
+      defineTheme({
+        ...minimal,
+        kits: [{ id: "chapters" }],
+        typeset: {
+          fonts: [
+            { id: "dela", family: "Dela Gothic One", source: "google", weights: [400] },
+            { id: "tilt", family: "Tilt Warp", source: "google", weights: [400] },
+          ],
+          roles: {
+            display: { font: "dela", weight: 400 },
+            heading: { font: "dela", weight: 400 },
+            body: { font: "dela", weight: 400 },
+            accent: { font: "dela", weight: 400 },
+            mono: { font: "dela", weight: 400 },
+          },
+        },
+      }),
+    );
+    expect(url).toBe("https://fonts.googleapis.com/css2?family=Dela+Gothic+One:wght@400&display=swap");
+  });
+
   it("loads every declared weight when the theme turns on a kit", () => {
     const url = googleFontsUrl(
       defineTheme({
