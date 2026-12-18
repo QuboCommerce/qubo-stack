@@ -1,9 +1,13 @@
-import { builtInGradients, defineTheme } from "../schema";
+import { builtInGradients, builtInTransitions, defineTheme } from "../schema";
 
 /**
  * Wooster "Maison": a quiet editorial still life. Paper and stone bands, navy
  * type, mono caption plates and packshots on white panels. Navy is the only
  * strong colour; cyan is a seam, never text. HM Froid's cobalt never appears.
+ *
+ * Night mode turns the page over: paper becomes navy, navy type becomes a
+ * softened paper, and the navy details band becomes the one light band.
+ * The footer stays deep navy in both.
  *
  * The font list doubles as a library: Tilt Warp and Red Hat Text are the
  * chosen alternates and stay unloaded until a role points at them.
@@ -12,7 +16,8 @@ export const woosterTheme = defineTheme({
   id: "wooster",
   name: "Wooster Maison",
   description: "Paper and stone with navy type and a single cyan seam. Heavy poster display, editorial titles, square-shouldered panels.",
-  modeStrategy: "light",
+  modeStrategy: "dual",
+  defaultMode: "light",
   palette: [
     { id: "navy", name: "Navy", group: "brand", locked: true, value: "#071A52", description: "Type, buttons and the details band. The brand colour." },
     { id: "deep", name: "Deep navy", group: "brand", value: "#03082B", description: "Footer and the darkest end of the navy band." },
@@ -50,6 +55,25 @@ export const woosterTheme = defineTheme({
         link: "navy",
         focusRing: "navy",
       },
+      dark: {
+        background: "navy",
+        backgroundAlt: "badge",
+        text: { token: "paper", mix: { alpha: 0.88 } },
+        textMuted: { token: "steel", mix: { alpha: 0.64 } },
+        heading: "paper",
+        primary: "paper",
+        onPrimary: "navy",
+        secondary: "badge",
+        onSecondary: "paper",
+        surface: "badge",
+        onSurface: "paper",
+        accent: "cyan",
+        onAccent: "deep",
+        accentText: { token: "steel", mix: { alpha: 0.64 } },
+        border: { token: "seam", mix: { alpha: 0.7 } },
+        link: "paper",
+        focusRing: "cyan",
+      },
     },
     {
       id: "stone",
@@ -74,6 +98,25 @@ export const woosterTheme = defineTheme({
         link: "navy",
         focusRing: "navy",
       },
+      dark: {
+        background: { token: "navy", mix: { lightness: 0.035 } },
+        backgroundAlt: "navy",
+        text: { token: "paper", mix: { alpha: 0.88 } },
+        textMuted: { token: "steel", mix: { alpha: 0.64 } },
+        heading: "paper",
+        primary: "paper",
+        onPrimary: "navy",
+        secondary: "badge",
+        onSecondary: "paper",
+        surface: "badge",
+        onSurface: "paper",
+        accent: "cyan",
+        onAccent: "deep",
+        accentText: { token: "steel", mix: { alpha: 0.64 } },
+        border: { token: "seam", mix: { alpha: 0.7 } },
+        link: "paper",
+        focusRing: "cyan",
+      },
     },
     {
       id: "navy",
@@ -97,6 +140,25 @@ export const woosterTheme = defineTheme({
         border: "seam",
         link: "white",
         focusRing: "cyan",
+      },
+      dark: {
+        background: { token: "paper", mix: { lightness: -0.05 } },
+        backgroundAlt: "stone",
+        text: "navy",
+        textMuted: "muted",
+        heading: "navy",
+        primary: "navy",
+        onPrimary: "paper",
+        secondary: "stone",
+        onSecondary: "navy",
+        surface: "paper",
+        onSurface: "navy",
+        accent: "navy",
+        onAccent: "paper",
+        accentText: "muted",
+        border: "steel",
+        link: "navy",
+        focusRing: "navy",
       },
     },
     {
@@ -162,6 +224,23 @@ export const woosterTheme = defineTheme({
     durationBase: 420,
     durationSlow: 620,
     easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+    transition: "doors",
+    transitions: [
+      ...builtInTransitions,
+      {
+        id: "doors",
+        name: "Doors",
+        background: "solid",
+        color: { role: "background", alpha: 1 },
+        scheme: "deep",
+        move: "doors",
+        icon: "none",
+        durationIn: 380,
+        durationOut: 520,
+        minVisible: 140,
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+      },
+    ],
     intro: {
       enabled: true,
       scheme: "deep",

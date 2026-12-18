@@ -145,7 +145,7 @@ export function TransitionsPage({ theme, update, mode }: { theme: Theme; update:
             const id = uniqueSlug("transition", mo.transitions.map((t) => t.id));
             setList((l) => [
               ...l,
-              { id, name: tr("new"), background: "solid", color: { role: "primary", alpha: 1 }, blur: 12, move: "fade", icon: "mark", iconScale: 1, iconRotation: 0, iconMotion: "pulse", durationIn: 300, durationOut: 400, minVisible: 300, easing: "" },
+              { id, name: tr("new"), background: "solid", color: { role: "primary", alpha: 1 }, scheme: "", blur: 12, move: "fade", icon: "mark", iconScale: 1, iconRotation: 0, iconMotion: "pulse", durationIn: 300, durationOut: 400, minVisible: 300, easing: "" },
             ]);
             setOpen(id);
           }}
@@ -282,6 +282,15 @@ function TransitionEditor({
           {transitionBackgrounds.map((b) => <ToggleGroupItem key={b} value={b} className="flex-1 text-xs">{tr(`backgrounds.${b}`)}</ToggleGroupItem>)}
         </ToggleGroup>
         <PaintField theme={theme} mode={mode} label={tr("colour")} value={t.color} onChange={(color) => set({ color }, "color")} />
+        <Field label={tr("coverScheme")} inline>
+          <Select value={t.scheme || THEME} onValueChange={(v) => set({ scheme: v === THEME ? "" : v })}>
+            <SelectTrigger size="sm" className="h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={THEME} className="text-xs">{tr("coverPageScheme")}</SelectItem>
+              {theme.schemes.map((s) => <SelectItem key={s.id} value={s.id} className="text-xs">{s.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
         {t.background === "translucent" && <SliderField label={tr("blur")} value={t.blur} min={0} max={40} format={(v) => `${v}px`} onChange={(blur) => set({ blur }, "blur")} />}
         <Field label={tr("movement")} inline>
           <Select value={t.move} onValueChange={(v) => set({ move: v as Transition["move"] })}>

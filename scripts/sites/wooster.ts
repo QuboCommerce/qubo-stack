@@ -69,8 +69,8 @@ const ambiance = (m: Media | undefined, aspect = "4/5") => image(m, { aspect, ca
 
 /** Library filename (what search engines see), file on disk, alt text. */
 const files = {
-  logo: ["wooster-logo.png", join(SCRATCH, "wooster-logo.png"), "Wooster"],
-  logoInverse: ["wooster-logo-blanc.png", join(SCRATCH, "wooster-logo-inverse.png"), "Wooster"],
+  logo: ["wooster-logo.svg", join(SCRATCH, "svg/wooster-logo.svg"), "Wooster"],
+  logoInverse: ["wooster-logo-blanc.svg", join(SCRATCH, "svg/wooster-logo-inverse.svg"), "Wooster"],
   twoDoor: ["wooster-armoire-refrigeree-deux-portes.jpg", join(ATTACH, "wooster-cabinet-2door-1200l.jpg"), "Armoire réfrigérée Wooster à deux portes pleines en inox"],
   oneDoor: ["wooster-armoire-refrigeree-une-porte.jpg", join(ATTACH, "wooster-cabinet-1door-700l.jpg"), "Armoire réfrigérée Wooster à une porte pleine en inox"],
   bc311: ["wooster-cellule-refroidissement-rapide-bc311.jpg", join(ATTACH, "wooster-blast-chiller-bc311.jpg"), "Cellule de refroidissement rapide Wooster BC311"],
@@ -117,6 +117,7 @@ function headerDoc(kit: Kit): DocumentData {
     content: [
       section("SiteHeader", {
         logo: kit.logo,
+        logoDark: kit.logoInverse,
         name: "Wooster",
         links: [
           { label: "La gamme", link: home("gamme") },
@@ -127,6 +128,8 @@ function headerDoc(kit: Kit): DocumentData {
         showSearch: false,
         showAccount: false,
         showCart: false,
+        modeSwitch: true,
+        modeLabel: "Passer en mode clair ou sombre",
         ctaLabel: "Demander un devis",
         ctaLink: home("devis"),
       }),
@@ -432,7 +435,7 @@ async function main() {
       brand: { ...woosterTheme.brand, logo: kit.logo, logoInverse: kit.logoInverse, ogImage: kit.pass },
     };
     await saveThemeDraft(scope, { id: t.id, data, baseVersion: current.draftVersion });
-    await publishTheme(scope, { id: t.id, label: "Wooster: paper, stone, navy" });
+    await publishTheme(scope, { id: t.id, label: "Wooster: paper, stone, navy, night" });
     console.log("  published theme");
   }
 

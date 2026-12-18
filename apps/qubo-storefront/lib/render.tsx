@@ -317,6 +317,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     links,
     theme: sf.theme,
     intro: true,
+    rememberMode: true,
     data: blockData,
   };
   return (

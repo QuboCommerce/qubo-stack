@@ -81,7 +81,7 @@ export const blockCss = /* css */ `
 .qb-video, .qb-embed { width: 100%; border: 0; object-fit: cover; }
 .qb-media-frame { position: relative; overflow: hidden; border-radius: var(--qb-frame-radius, 0); isolation: isolate; }
 .qb-image[data-blend="multiply"] { mix-blend-mode: multiply; }
-.qb-media-frame:has(> .qb-image[data-blend], > .qb-media-link > .qb-image[data-blend]) { isolation: auto; }
+.qb-media-frame:has(> .qb-image[data-blend], > .qb-media-link > .qb-image[data-blend]) { isolation: auto; background-color: var(--qb-blend-plate, transparent); }
 .qb-media-frame[data-ratio] :is(.qb-image, .qb-video) { height: 100%; }
 .qb-media-frame[data-ratio] > .qb-media-link { display: block; height: 100%; }
 .qb-media-frame :is(.qb-image, .qb-video) { scale: calc(var(--qb-px-scale, 1) * var(--qb-hover-scale, 1)); transition: scale var(--qb-duration-slow) var(--qb-ease), filter var(--qb-duration-slow) var(--qb-ease); }
@@ -501,6 +501,10 @@ a.qb-chat-file:hover { text-decoration: underline; }
 .qb-site-header { position: relative; display: flex; align-items: center; gap: var(--qb-gap-lg); min-height: 3rem; }
 .qb-site-brand { display: inline-flex; align-items: center; color: var(--qb-heading); text-decoration: none; font-family: var(--qb-font-heading, inherit); font-size: var(--qb-step-1); font-weight: 700; letter-spacing: 0.02em; flex-shrink: 0; }
 .qb-site-brand img { display: block; height: 2.5rem; width: auto; }
+.qb-site-brand img[data-on="light"] { display: var(--qb-on-light, block); }
+.qb-site-brand img[data-on="dark"] { display: var(--qb-on-dark, none); }
+.qb-site-mode [data-on="light"] { display: var(--qb-on-light, block); }
+.qb-site-mode [data-on="dark"] { display: var(--qb-on-dark, none); }
 .qb-site-nav { flex: 1; min-width: 0; }
 .qb-site-nav-list { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: var(--qb-gap-xs) var(--qb-gap-md); list-style: none; margin: 0; padding: 0; }
 .qb-site-nav-list a, .qb-site-dropdown > summary { color: inherit; text-decoration: none; font-weight: 500; cursor: pointer; }

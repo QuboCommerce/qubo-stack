@@ -2,6 +2,7 @@ import { formatOklch, parseColor } from "./color";
 import {
   activeModes,
   normalizeRef,
+  resolveRoleColor,
   resolveRoleRef,
   roleMapFor,
   type NormalizedRef,
@@ -99,16 +100,33 @@ function effectDeclarations(e: Effect): string[] {
   ];
 }
 
-function roleDeclarations(scheme: Scheme, mode: Mode): string[] {
+/**
+ * Surface tone of a scheme in a mode, as switches blocks can read without
+ * knowing the palette: `--qb-on-light` / `--qb-on-dark` are `display` values
+ * (show art made for that tone, hide the other) and `--qb-blend-plate` is the
+ * light plate white-keyed packshots multiply against on dark grounds.
+ */
+function toneDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
+  const bg = resolveRoleColor(theme, scheme, mode, "background");
+  const dark = bg ? bg.l < 0.55 : mode === "dark";
+  return [
+    `--${CSS_PREFIX}-tone: ${dark ? "dark" : "light"};`,
+    `--${CSS_PREFIX}-on-light: ${dark ? "none" : "block"};`,
+    `--${CSS_PREFIX}-on-dark: ${dark ? "block" : "none"};`,
+    `--${CSS_PREFIX}-blend-plate: ${dark ? `color-mix(in oklch, var(${roleVar("heading")}) 86%, var(${roleVar("background")}))` : "transparent"};`,
+  ];
+}
+
+function roleDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
   const map = roleMapFor(scheme, mode);
   if (!map) return [];
-  return roles.map((role) => {
+  return [...roles.map((role) => {
     const r = resolveRoleRef(map, role, mode);
     const value = r.ref
       ? refExpression(r.ref)
       : colorExpression(`var(${roleVar(r.fallback!.role)})`, r.fallback!.mix);
     return `${roleVar(role)}: ${value};`;
-  });
+  }), ...toneDeclarations(theme, scheme, mode)];
 }
 
 const block = (selector: string, decls: string[], indent = "") =>
@@ -299,14 +317,15 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
 
   const [firstMode] = activeModes(theme);
   for (const scheme of theme.schemes) {
-    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(scheme, firstMode!), ...paint]));
+    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(theme, scheme, firstMode!), ...paint]));
   }
 
   if (theme.modeStrategy === "dual") {
     const dark = theme.schemes
       .filter((s) => s.dark)
-      .map((s) => ({ id: s.id, decls: roleDeclarations(s, "dark") }));
+      .map((s) => ({ id: s.id, decls: roleDeclarations(theme, s, "dark") }));
     for (const s of dark) parts.push(block(schemeSel(s.id, "dark"), s.decls));
+    parts.push(block(`${t}[data-mode="light"]`, ["color-scheme: light;"]), block(`${t}[data-mode="dark"]`, ["color-scheme: dark;"]));
     const system = dark.map((s) => block(schemeSel(s.id, "system"), s.decls, "  ")).join("\n");
     if (system) parts.push(`@media (prefers-color-scheme: dark) {\n${system}\n}`);
   }

@@ -1,4 +1,5 @@
 import { baseCss, compileTheme, googleFontsUrl, type CompileOptions, type Theme } from "@qubo/stylekit";
+import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
 import type { RenderMetadata } from "./core";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
@@ -95,16 +96,26 @@ export function Intro({ theme, contained = false }: { theme: Theme; contained?: 
 
 export type ThemeMode = "light" | "dark" | "system";
 
+/**
+ * Inline script, first child of the theme root: swaps `data-mode` for the
+ * visitor's stored choice before first paint. Pages are full document loads,
+ * so this runs on every page.
+ */
+export function modeScript(): string {
+  return `(function(){try{var m=localStorage.getItem(${JSON.stringify(MODE_KEY)});if(m==="light"||m==="dark")document.currentScript.parentElement.setAttribute("data-mode",m)}catch(e){}})();`;
+}
+
 /** Scopes a subtree to a theme: `data-theme` + page scheme + mode. */
 export function ThemeRoot({
   theme,
   scheme,
-  mode = "system",
+  mode,
   children,
   styles = true,
   className,
   page,
   intro = false,
+  rememberMode = false,
 }: {
   theme: Theme | undefined;
   scheme?: string;
@@ -116,9 +127,12 @@ export function ThemeRoot({
   page?: PageSettings;
   /** Render the theme's first-visit intro (storefront pages only). */
   intro?: boolean;
+  /** Apply the visitor's stored light/dark choice (storefront). */
+  rememberMode?: boolean;
 }) {
   if (!theme) return <>{children}</>;
-  const effectiveMode = theme.modeStrategy === "dual" ? mode : theme.modeStrategy;
+  const dual = theme.modeStrategy === "dual";
+  const effectiveMode = dual ? (mode ?? theme.defaultMode ?? "system") : theme.modeStrategy;
   return (
     <div
       data-theme={theme.id}
@@ -127,7 +141,9 @@ export function ThemeRoot({
       data-button-style={theme.defaultButton}
       className={className}
       style={{ minHeight: "100%" }}
+      suppressHydrationWarning={dual && rememberMode}
     >
+      {dual && rememberMode ? <script dangerouslySetInnerHTML={{ __html: modeScript() }} /> : null}
       {styles ? <ThemeStyles theme={theme} /> : null}
       {intro ? <Intro theme={theme} /> : null}
       {/* Later @view-transition rules win: this page opts out of the theme's crossfade. */}
@@ -142,7 +158,7 @@ type RootProps = { children: ReactNode; puck?: { metadata?: RenderMetadata } } &
 
 export const themedRoot = {
   render: ({ children, puck, ...props }: RootProps) => (
-    <ThemeRoot theme={puck?.metadata?.theme} mode={puck?.metadata?.mode} page={pageSettings(props)} intro={puck?.metadata?.intro}>
+    <ThemeRoot theme={puck?.metadata?.theme} mode={puck?.metadata?.mode} page={pageSettings(props)} intro={puck?.metadata?.intro} rememberMode={puck?.metadata?.rememberMode}>
       {children}
     </ThemeRoot>
   ),
