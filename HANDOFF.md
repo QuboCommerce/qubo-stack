@@ -1048,6 +1048,25 @@ dev site needs its `Host()` added. Scripts only revalidate the storefront when
 `QUBO_REVALIDATE_URL` and `QUBO_REVALIDATE_SECRET` are set (take them from `qd env admin`).
 Open: wooster.be DNS, vector logo, NL copy, temperatures per model, privacy text confirmation.
 
+### 61. Night mode for dual themes, and transition colours from a scheme (2026-12-19)
+
+- `theme.defaultMode` (`system` | `light` | `dark`, default `system`) picks the mode a dual
+  theme opens in. Studio: Light and dark, Main mode. Before this the storefront never passed a
+  mode, so dual themes always followed the OS.
+- Visitors switch with the SiteHeader `modeSwitch` button (`data-qb-mode-toggle`, runtime
+  `runtime/mode.ts`). The pick lives in `localStorage` `qb-mode`; `ThemeRoot rememberMode`
+  (storefront only, via render metadata) adds an inline script that sets `data-mode` before
+  paint, so reloads and later pages never flash the other mode.
+- `compileTheme` emits per scheme tone variables: `--qb-tone`, `--qb-on-light` /
+  `--qb-on-dark` (show or hide `data-on` elements such as the dark logo and the switch icons),
+  and `--qb-blend-plate`. A scheme counts as dark when its background has oklch L below 0.55.
+  On dark schemes, `blend: multiply` images sit on a light plate so white packshots stay clean.
+- SiteHeader and SiteFooter take `logoDark`. Transitions take `scheme` so the cover keeps one
+  colour in both modes, and a `doors` move (two leaves meeting in the middle).
+- Wooster runs `dual` with `defaultMode: light`: in dark, paper becomes navy, the navy band
+  becomes the one light band, `deep` stays navy. The site uses the `doors` transition from `deep`.
+  Changing the main mode later is the Studio toggle, no data change.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

@@ -228,6 +228,9 @@
             "hint": "Un seul style, conçu sur fond sombre."
           }
         },
+        "startTitle": "Mode principal",
+        "startDescription": "Ce qu'un nouveau visiteur voit en premier. Le visiteur peut changer avec le bouton de l'en-tête, son choix est retenu.",
+        "start": {"system": "Suivre l'appareil", "light": "Clair", "dark": "Sombre"},
         "pageDefault": "Page par défaut",
         "mode": {
           "light": "clair",
@@ -714,12 +717,15 @@
           "translucent": "Dépoli",
           "radial": "Halo"
         },
+        "coverScheme": "Couleurs de",
+        "coverPageScheme": "Schéma de la page",
         "moves": {
           "fade": "Fondu",
           "slide-up": "Glissement vers le haut",
           "slide-down": "Glissement vers le bas",
           "wipe": "Balayage",
-          "circle": "Cercle"
+          "circle": "Cercle",
+          "doors": "Portes"
         },
         "totalMs": "{ms} ms",
         "inUse": "Utilisée",

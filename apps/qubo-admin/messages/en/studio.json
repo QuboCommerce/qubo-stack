@@ -228,6 +228,9 @@
             "hint": "One look, designed on a dark canvas."
           }
         },
+        "startTitle": "Main mode",
+        "startDescription": "What a first-time visitor sees. Visitors can switch with the header's mode button; their choice is remembered.",
+        "start": {"system": "Follow the device", "light": "Light", "dark": "Dark"},
         "pageDefault": "Page default",
         "mode": {
           "light": "light",
@@ -714,12 +717,15 @@
           "translucent": "Frosted",
           "radial": "Glow"
         },
+        "coverScheme": "Colours from",
+        "coverPageScheme": "Page scheme",
         "moves": {
           "fade": "Fade",
           "slide-up": "Slide up",
           "slide-down": "Slide down",
           "wipe": "Wipe",
-          "circle": "Circle"
+          "circle": "Circle",
+          "doors": "Doors"
         },
         "totalMs": "{ms} ms",
         "inUse": "In use",

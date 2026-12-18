@@ -127,6 +127,9 @@ export type Scheme = z.infer<typeof SchemeSchema>;
 export const modeStrategies = ["dual", "light", "dark"] as const;
 export type ModeStrategy = (typeof modeStrategies)[number];
 export type Mode = "light" | "dark";
+/** What a dual theme shows first: one of its modes, or whatever the visitor's OS prefers. */
+export const defaultModes = ["system", "light", "dark"] as const;
+export type DefaultMode = (typeof defaultModes)[number];
 
 // ------------------------------------------------------------- typography ---
 
@@ -273,7 +276,7 @@ const ms = (max: number, d: number) => z.number().int().min(0).max(max).default(
  * the next page has painted and `minVisible` has passed, then uncovers.
  */
 export const transitionBackgrounds = ["solid", "translucent", "radial"] as const;
-export const transitionMoves = ["fade", "slide-up", "slide-down", "wipe", "circle"] as const;
+export const transitionMoves = ["fade", "slide-up", "slide-down", "wipe", "circle", "doors"] as const;
 export const transitionIcons = ["none", "mark", "logo"] as const;
 export const iconMotions = ["none", "pulse", "rotate", "line", "dots"] as const;
 
@@ -282,6 +285,8 @@ export const TransitionSchema = z.object({
   name: z.string().min(1),
   background: z.enum(transitionBackgrounds).default("solid"),
   color: PaintSchema.default({ role: "background", alpha: 1 }),
+  /** Scheme the colour is read from; "" = the page's scheme (so it follows light and dark). */
+  scheme: z.string().default(""),
   /** Backdrop blur for `translucent`, px. */
   blur: z.number().min(0).max(40).default(12),
   move: z.enum(transitionMoves).default("fade"),
@@ -542,6 +547,8 @@ export const ThemeSchema = z.object({
   name: z.string().min(1),
   description: z.string().default(""),
   modeStrategy: z.enum(modeStrategies).default("light"),
+  /** Dual themes only: the mode a first-time visitor sees. A visitor's own choice (header toggle) wins. */
+  defaultMode: z.enum(defaultModes).default("system"),
   palette: z.array(PaletteTokenSchema).min(1),
   schemes: z.array(SchemeSchema).min(1),
   /** Scheme applied to the page body when a section doesn't pick one. */

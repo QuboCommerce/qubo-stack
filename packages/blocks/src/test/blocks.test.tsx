@@ -1,4 +1,4 @@
-import { baseCss, builtInThemes, hmFroidTheme } from "@qubo/stylekit";
+import { baseCss, builtInThemes, hmFroidTheme, woosterTheme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -327,6 +327,12 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain("Combi and pizza");
   });
 
+  it("offers the light/dark switch only on dual themes", () => {
+    expect(html({ modeSwitch: true }, woosterTheme)).toContain("data-qb-mode-toggle");
+    expect(html({ modeSwitch: true })).not.toContain("data-qb-mode-toggle");
+    expect(html({}, woosterTheme)).not.toContain("data-qb-mode-toggle");
+  });
+
   it("fills the layout defaults for headers saved before patterns existed", () => {
     const { pattern: _p, menu: _m, side: _s, ...old } = header.defaults as Record<string, unknown>;
     const out = renderToString(header.component({ ...old, id: "SiteHeader-o", links, puck: { metadata: {} } }) as never);
@@ -445,6 +451,16 @@ describe("page settings", () => {
     expect(with_).toContain("qb-intro-seam");
     expect(renderToString(<ThemeRoot theme={intro}>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
     expect(renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
+  });
+
+  it("starts dual themes in their main mode and remembers the visitor's pick only on request", () => {
+    const night = woosterTheme;
+    const plain = renderToString(<ThemeRoot theme={night}>x</ThemeRoot>);
+    expect(plain).toContain('data-mode="light"');
+    expect(plain).not.toContain("qb-mode");
+    expect(renderToString(<ThemeRoot theme={{ ...night, defaultMode: "dark" }}>x</ThemeRoot>)).toContain('data-mode="dark"');
+    expect(renderToString(<ThemeRoot theme={night} rememberMode>x</ThemeRoot>)).toMatch(/data-mode="light"[^>]*><script>[^<]*qb-mode/);
+    expect(renderToString(<ThemeRoot theme={hmFroidTheme} rememberMode>x</ThemeRoot>)).not.toContain("qb-mode");
   });
 
   it("keeps the intro screen CSS off section header intros", () => {

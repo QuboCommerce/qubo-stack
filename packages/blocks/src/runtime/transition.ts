@@ -24,6 +24,11 @@ function framesFor(move: Transition["move"], origin: string): Frames {
         cover: [{ clipPath: `circle(0% at ${origin})` }, { clipPath: `circle(150% at ${origin})` }],
         uncover: [{ clipPath: `circle(150% at ${origin})` }, { clipPath: `circle(0% at ${origin})` }],
       };
+    case "doors": {
+      // Two leaves in one polygon: [0, a] and [100 - a, 100]. Open at a = 0, shut at a = 50.
+      const leaves = (a: number) => `polygon(0 0, ${a}% 0, ${a}% 100%, ${100 - a}% 100%, ${100 - a}% 0, 100% 0, 100% 100%, 0 100%)`;
+      return { cover: [{ clipPath: leaves(0) }, { clipPath: leaves(50) }], uncover: [{ clipPath: leaves(50) }, { clipPath: leaves(0) }] };
+    }
     default:
       return { cover: [{ opacity: 0 }, { opacity: 1 }], uncover: [{ opacity: 1 }, { opacity: 0 }] };
   }
@@ -69,6 +74,7 @@ function buildOverlay(doc: Document, t: Transition, o: TransitionOptions): HTMLE
   el.dataset.transition = t.id;
   el.dataset.transitionBg = t.background;
   el.dataset.scope = o.scope ?? "fixed";
+  if (t.scheme) el.dataset.scheme = t.scheme;
   el.setAttribute("aria-hidden", "true");
   el.style.setProperty("--qb-transition-color", paintExpression(t.color));
   el.style.setProperty("--qb-transition-ink", `var(${roleVar(ink[t.color.role] ?? "text")})`);

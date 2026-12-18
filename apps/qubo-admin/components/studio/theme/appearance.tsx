@@ -1,6 +1,6 @@
 "use client";
 
-import { collapseMode, entrancePresets, expandToDual, type Mode, type ModeStrategy, type Theme } from "@qubo/stylekit";
+import { collapseMode, defaultModes, entrancePresets, expandToDual, type DefaultMode, type Mode, type ModeStrategy, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { Check, Moon, Sun, SunMoon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -67,6 +67,28 @@ export function AppearancePage({ theme, update, undo, setMode }: { theme: Theme;
           })}
         </div>
       </Group>
+      {theme.modeStrategy === "dual" ? (
+        <Group title={t("startTitle")} description={t("startDescription")}>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            value={theme.defaultMode}
+            onValueChange={(v) => {
+              if (!v) return;
+              update((th) => ({ ...th, defaultMode: v as DefaultMode }));
+              if (v !== "system") setMode(v as Mode);
+            }}
+            className="w-full"
+          >
+            {defaultModes.map((m) => (
+              <ToggleGroupItem key={m} value={m} className="flex-1 text-xs">
+                {t(`start.${m}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </Group>
+      ) : null}
       <Group title={t("pageDefault")}>
         <div className={cn("grid gap-2", theme.modeStrategy === "dual" && "grid-cols-2")}>
           {(theme.modeStrategy === "dual" ? (["light", "dark"] as const) : [theme.modeStrategy]).map((m) => (

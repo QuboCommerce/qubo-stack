@@ -16,13 +16,20 @@ function NavLink({ label, link, ctx, className }: { label: string; link: LinkVal
   );
 }
 
-function Brand({ logo, name, ctx }: { logo: Parameters<typeof resolveMedia>[0]; name: string; ctx: BlockContext }) {
+function Brand({ logo, logoDark, name, ctx }: { logo: Parameters<typeof resolveMedia>[0]; logoDark?: Parameters<typeof resolveMedia>[0]; name: string; ctx: BlockContext }) {
   const media = resolveMedia(logo, ctx.metadata);
+  const dark = media ? resolveMedia(logoDark ?? null, ctx.metadata) : null;
   return (
     <a className="qb-site-brand" href={ctx.isEditing ? undefined : localHref("/", ctx.metadata)} aria-label={name}>
       {media ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img {...imgSource(media.src, "320px", media.width)} alt={media.alt || name} />
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...imgSource(media.src, "320px", media.width)} alt={media.alt || name} data-on={dark ? "light" : undefined} />
+          {dark ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img {...imgSource(dark.src, "320px", dark.width)} alt={dark.alt || media.alt || name} data-on="dark" />
+          ) : null}
+        </>
       ) : (
         <span>{name}</span>
       )}
@@ -168,6 +175,7 @@ export const SiteHeader = defineSection({
   chrome: { width: "wide", spacingTop: "xs", spacingBottom: "xs", entrance: "none" },
   fields: {
     logo: f.media({ label: "Logo" }),
+    logoDark: f.media({ label: "Logo on dark backgrounds", description: "Optional. Replaces the logo when the section sits on a dark scheme or the visitor uses dark mode." }),
     name: f.text({ label: "Site name (shown without a logo)", default: "My store", inline: false }),
     links: f.list(navItem, { label: "Navigation", summary: "label", itemLabel: "Menu item", default: [{}] }),
     pattern: f.select(
@@ -207,11 +215,17 @@ export const SiteHeader = defineSection({
       default: true,
       description: "Shows the site's published languages as links. Hidden while the site has one language.",
     }),
+    modeSwitch: f.toggle({
+      label: "Light and dark switch",
+      default: false,
+      description: "A sun and moon button. Shown only when the theme has both modes; the visitor's choice is remembered.",
+    }),
+    modeLabel: f.text({ label: "Switch label (screen readers)", default: "Light or dark", inline: false }),
     ctaLabel: f.text({ label: "Button label" }),
     ctaLink: f.link({ label: "Button link" }),
   },
   render: (
-    { logo, name, links, pattern, menu, side, megaColumns, stacked, sticky, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, ctaLabel, ctaLink },
+    { logo, logoDark, name, links, pattern, menu, side, megaColumns, stacked, sticky, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink },
     ctx,
   ) => {
     const locales = ctx.metadata.locales ?? [];
@@ -249,7 +263,7 @@ export const SiteHeader = defineSection({
         data-collapse={inline ? "auto" : "always"}
         style={{ "--qb-mega-cols": megaColumns } as CSSProperties}
       >
-        <Brand logo={logo} name={siteName} ctx={ctx} />
+        <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
         {inline ? (
           <nav className="qb-site-nav" aria-label="Main">
             <DesktopList links={items} mega={pattern === "bar-mega"} name={`${menuId}-dd`} ctx={ctx} />
@@ -286,6 +300,12 @@ export const SiteHeader = defineSection({
             </a>
           ) : null}
           {switcher}
+          {modeSwitch && ctx.metadata.theme?.modeStrategy === "dual" ? (
+            <button type="button" className="qb-site-icon qb-site-mode" data-qb-mode-toggle="" aria-label={textOf(modeLabel) || "Light or dark"}>
+              <IconGlyph name="moon" size="1.2em" data-on="light" />
+              <IconGlyph name="sun" size="1.2em" data-on="dark" />
+            </button>
+          ) : null}
           {cta}
           <button type="button" className="qb-site-icon qb-site-menu-toggle" popoverTarget={menuId} aria-label="Menu">
             <IconGlyph name="menu" size="1.4em" />
@@ -301,7 +321,7 @@ export const SiteHeader = defineSection({
           data-exit={nav?.exit ?? "fade"}
         >
           <div className="qb-site-menu-top">
-            <Brand logo={logo} name={siteName} ctx={ctx} />
+            <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
             <button type="button" className="qb-site-icon" popoverTarget={menuId} popoverTargetAction="hide" aria-label="Close menu">
               <IconGlyph name="x" size="1.4em" />
             </button>
@@ -327,6 +347,7 @@ export const SiteFooter = defineSection({
   chrome: { width: "wide", spacingTop: "lg", spacingBottom: "md", entrance: "none" },
   fields: {
     logo: f.media({ label: "Logo" }),
+    logoDark: f.media({ label: "Logo on dark backgrounds", description: "Optional. Replaces the logo when the section sits on a dark scheme or the visitor uses dark mode." }),
     name: f.text({ label: "Site name", default: "My store", inline: false }),
     blurb: f.text({ label: "Short description", multiline: true, default: "" }),
     columns: f.list(
@@ -344,14 +365,14 @@ export const SiteFooter = defineSection({
     address: f.text({ label: "Address", multiline: true }),
     legal: f.text({ label: "Legal line ({year} and {site} are filled in)", default: "© {year} {site}. All rights reserved.", inline: false }),
   },
-  render: ({ logo, name, blurb, columns, email, phone, address, legal }, ctx) => {
+  render: ({ logo, logoDark, name, blurb, columns, email, phone, address, legal }, ctx) => {
     const siteName = textOf(name) || ctx.metadata.site?.name || "";
     const contact = email || phone || address;
     return (
       <footer className="qb-site-footer">
         <div className="qb-site-footer-grid">
           <div className="qb-site-footer-brand">
-            <Brand logo={logo} name={siteName} ctx={ctx} />
+            <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
             {blurb ? <p className="qb-small qb-muted">{blurb}</p> : null}
           </div>
           {columns.map((col, i) => (
