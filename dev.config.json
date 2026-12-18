@@ -72,7 +72,7 @@
         "localhost"
       ],
       "portSlot": 2,
-      "health": "/",
+      "health": "/api/health",
       "host": "hm-froid.dev.by-ali.dev",
       "$comment": "Serves every site as <slug>.dev.by-ali.dev (PLATFORM_BASE_DOMAIN); `host` is the one qd probes and prints. --hostname localhost (not {bind}): Next dev builds proxy URLs as localhost:<port>, and host-based rewrites only stay internal when the bind hostname matches. localhost resolves to 127.0.0.1, so it stays loopback-only.",
       "env": {
