@@ -230,7 +230,11 @@
         },
         "startTitle": "Main mode",
         "startDescription": "What a first-time visitor sees. Visitors can switch with the header's mode button; their choice is remembered.",
-        "start": {"system": "Follow the device", "light": "Light", "dark": "Dark"},
+        "start": {
+          "system": "Follow the device",
+          "light": "Light",
+          "dark": "Dark"
+        },
         "pageDefault": "Page default",
         "mode": {
           "light": "light",
@@ -793,6 +797,7 @@
           "noGradient": "None",
           "icon": "Brand",
           "icons": {
+            "auto": "Auto",
             "logo": "Logo",
             "logoInverse": "Logo on dark",
             "mark": "Mark"
@@ -807,8 +812,10 @@
           "frequency": "Plays",
           "frequencies": {
             "session": "Once per visit",
-            "visit": "Every page load"
-          }
+            "visit": "Every page load",
+            "load": "On arrival and reload"
+          },
+          "grow": "Grow"
         }
       },
       "schemes": {

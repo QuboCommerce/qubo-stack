@@ -230,7 +230,11 @@
         },
         "startTitle": "Mode principal",
         "startDescription": "Ce qu'un nouveau visiteur voit en premier. Le visiteur peut changer avec le bouton de l'en-tête, son choix est retenu.",
-        "start": {"system": "Suivre l'appareil", "light": "Clair", "dark": "Sombre"},
+        "start": {
+          "system": "Suivre l'appareil",
+          "light": "Clair",
+          "dark": "Sombre"
+        },
         "pageDefault": "Page par défaut",
         "mode": {
           "light": "clair",
@@ -793,6 +797,7 @@
           "noGradient": "Aucun",
           "icon": "Marque",
           "icons": {
+            "auto": "Auto",
             "logo": "Logo",
             "logoInverse": "Logo sur fond sombre",
             "mark": "Symbole"
@@ -807,8 +812,10 @@
           "frequency": "Affichage",
           "frequencies": {
             "session": "Une fois par visite",
-            "visit": "À chaque page"
-          }
+            "visit": "À chaque page",
+            "load": "À l'arrivée et au rechargement"
+          },
+          "grow": "Agrandir"
         }
       },
       "schemes": {

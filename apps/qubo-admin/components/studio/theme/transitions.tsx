@@ -5,6 +5,7 @@ import { previewTransition, resolveEasing } from "@qubo/blocks/runtime";
 import {
   iconMotions,
   introExits,
+  introFrequencies,
   introIcons,
   navMoves,
   transitionBackgrounds,
@@ -211,6 +212,7 @@ function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setM
           </ToggleGroup>
         </Field>
         <SliderField label={tr("size")} value={i.iconScale} min={0.25} max={4} step={0.05} format={(v) => `×${v.toFixed(2)}`} onChange={(iconScale) => set({ iconScale }, "intro-scale")} />
+        <SliderField label={tr("grow")} value={i.grow} min={1} max={1.5} step={0.01} format={(v) => `×${v.toFixed(2)}`} onChange={(grow) => set({ grow }, "intro-grow")} />
         <Field label={tr("seam")} hint={tr("seamHint")} inline>
           <Switch checked={i.seam} onCheckedChange={(seam) => set({ seam })} />
         </Field>
@@ -219,7 +221,7 @@ function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setM
         <EasingField label={tr("easing")} value={i.easing} onChange={(easing) => set({ easing })} />
         <Field label={tr("frequency")}>
           <ToggleGroup type="single" variant="outline" size="sm" value={i.frequency} onValueChange={(v) => v && set({ frequency: v as typeof i.frequency })} className="w-full">
-            {(["session", "visit"] as const).map((x) => <ToggleGroupItem key={x} value={x} className="flex-1 text-xs">{tr(`frequencies.${x}`)}</ToggleGroupItem>)}
+            {introFrequencies.map((x) => <ToggleGroupItem key={x} value={x} className="flex-1 text-xs">{tr(`frequencies.${x}`)}</ToggleGroupItem>)}
           </ToggleGroup>
         </Field>
       </div>

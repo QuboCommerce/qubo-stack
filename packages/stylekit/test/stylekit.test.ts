@@ -203,7 +203,7 @@ describe("compile", () => {
 
   it("emits tone variables so dark schemes can swap logos and plate packshots", () => {
     const { css } = compileTheme(builtInThemes.wooster);
-    expect(builtInThemes.wooster.defaultMode).toBe("light");
+    expect(builtInThemes.wooster.defaultMode).toBe("system");
     expect(css).toMatch(/\[data-mode="dark"\] \[data-scheme="paper"\][^}]*--qb-tone: dark;[^}]*--qb-on-dark: block;[^}]*--qb-blend-plate: color-mix/);
     expect(css).toMatch(/\[data-theme="wooster"\] \[data-scheme="paper"\][^}]*--qb-tone: light;[^}]*--qb-blend-plate: transparent/);
     expect(defineTheme(minimal).defaultMode).toBe("system");

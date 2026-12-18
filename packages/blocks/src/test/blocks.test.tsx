@@ -23,7 +23,7 @@ import {
   type SlotNode,
 } from "../index";
 import { QuboRender } from "../render";
-import { ThemeRoot } from "../theme";
+import { introScript, ThemeRoot } from "../theme";
 import { IconGlyph } from "../library/icons";
 import { createEditorConfig } from "../editor";
 import { hmFroidHomeFixture, sampleImages, sampleProducts, withSampleMedia } from "../fixtures";
@@ -453,13 +453,38 @@ describe("page settings", () => {
     expect(renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
   });
 
+  it("skips the load intro after an in-site link but replays it on reload, and swaps the logo per mode", () => {
+    const run = (type: string, referrer: string) => {
+      const attrs: Record<string, string> = {};
+      const g = {
+        document: { documentElement: { setAttribute: (k: string) => (attrs[k] = "") }, referrer },
+        performance: { getEntriesByType: () => [{ type }] },
+        location: { origin: "https://w.test" },
+        sessionStorage: { getItem: () => null, setItem: () => undefined },
+        setTimeout: () => 0,
+        URL,
+      };
+      new Function(...Object.keys(g), introScript("load", 1000))(...Object.values(g));
+      return "data-qb-intro-seen" in attrs;
+    };
+    expect(run("navigate", "https://w.test/")).toBe(true);
+    expect(run("back_forward", "")).toBe(true);
+    expect(run("reload", "https://w.test/a")).toBe(false);
+    expect(run("navigate", "https://google.com/")).toBe(false);
+    expect(run("navigate", "")).toBe(false);
+    const theme = { ...woosterTheme, brand: { ...woosterTheme.brand, logo: { url: "/l.svg" }, logoInverse: { url: "/d.svg" } } } as typeof woosterTheme;
+    const out = renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>);
+    expect(out).toMatch(/src="\/l.svg"[^>]*data-on="light"/);
+    expect(out).toMatch(/src="\/d.svg"[^>]*data-on="dark"/);
+  });
+
   it("starts dual themes in their main mode and remembers the visitor's pick only on request", () => {
     const night = woosterTheme;
     const plain = renderToString(<ThemeRoot theme={night}>x</ThemeRoot>);
-    expect(plain).toContain('data-mode="light"');
+    expect(plain).toContain('data-mode="system"');
     expect(plain).not.toContain("qb-mode");
     expect(renderToString(<ThemeRoot theme={{ ...night, defaultMode: "dark" }}>x</ThemeRoot>)).toContain('data-mode="dark"');
-    expect(renderToString(<ThemeRoot theme={night} rememberMode>x</ThemeRoot>)).toMatch(/data-mode="light"[^>]*><script>[^<]*qb-mode/);
+    expect(renderToString(<ThemeRoot theme={night} rememberMode>x</ThemeRoot>)).toMatch(/data-mode="system"[^>]*><script>[^<]*qb-mode/);
     expect(renderToString(<ThemeRoot theme={hmFroidTheme} rememberMode>x</ThemeRoot>)).not.toContain("qb-mode");
   });
 
