@@ -1020,6 +1020,34 @@ and external URLs through. HM product cards went from about 2.4 MB to 123 KB per
 Dev: `STORAGE_DIR` in `.env` must point at this checkout's `.private/media`; prod media can be
 copied read-only with `docker exec qubo-storefront tar -C /data/media -cf - media` over ssh.
 
+### 60. Wooster: a brand site from blocks, and the toolset it needed (2026-12-18)
+
+Wooster (horeca fridges that HM Froid distributes) is a third site in Mostapha's organization,
+built by `scripts/sites/wooster.ts` (idempotent: finds the site by slug, dedupes media by file
+name, publishes theme, header, footer, home and `/confidentialite`). Theme
+`packages/stylekit/src/themes/wooster.ts`. Every gap became a general feature:
+
+- **Intro** (`theme.motion.intro`): a first-visit screen with the logo, exit `fade`, `lift` or
+  `doors`, optional seam and gradient. `ThemeRoot intro` renders it only on storefront pages; an
+  inline script sets `html[data-qb-intro-seen]` (per session when `remember`) so later views and
+  reduced motion skip it. The root class is `qb-intro-screen`: `qb-intro` already belongs to the
+  section header intro paragraph, and reusing it hid every header intro (a test now guards it).
+- **Glyphs** (`theme.glyphs`): line icons as SVG paths, exposed as `--qb-glyph-<id>` masks and
+  picked in any icon field as `glyph:<id>`. Studio has Intro and Glyph editors in the theme panel.
+- **Image**: `annotations` (numbered pins; a legend replaces labels when the frame is narrow),
+  caption style `plate`, and `blend: multiply` for white-background packshots on tinted surfaces
+  (the frame drops its `isolation` so the blend reaches the section). New **Specs** block.
+- `.qb-icon` is `width: fit-content` so it follows the stack's alignment instead of centring.
+- Headings keep `hyphens: auto` with `hyphenate-limit-chars: 12 5 5`: only long words split.
+- `googleFontsUrl` skips library fonts no role uses.
+
+Operational notes: a new site is invisible until its first Publish (`published_at`, one-way,
+`apps/qubo-admin/lib/site-ownership.ts`); on dev it was set by SQL, on prod someone presses
+Publish. The dev edge (`~/infra/edge/dynamic/dev.yml`) lists site hosts explicitly, so each new
+dev site needs its `Host()` added. Scripts only revalidate the storefront when
+`QUBO_REVALIDATE_URL` and `QUBO_REVALIDATE_SECRET` are set (take them from `qd env admin`).
+Open: wooster.be DNS, vector logo, NL copy, temperatures per model, privacy text confirmation.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

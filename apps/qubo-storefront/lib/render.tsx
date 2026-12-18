@@ -316,6 +316,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     locales: sf.locales.length > 1 ? localeLinks(sf, path, view.paths) : undefined,
     links,
     theme: sf.theme,
+    intro: true,
     data: blockData,
   };
   return (

@@ -49,7 +49,7 @@ describe("schema", () => {
   });
 
   it("parses every built-in theme", () => {
-    expect(Object.keys(builtInThemes).sort()).toEqual(["hm-froid", "lume", "smossie", "tailg"]);
+    expect(Object.keys(builtInThemes).sort()).toEqual(["hm-froid", "lume", "smossie", "tailg", "wooster"]);
   });
 });
 
@@ -134,6 +134,29 @@ describe("compile", () => {
       }),
     );
     expect(url).toBe("https://fonts.googleapis.com/css2?family=DM+Serif+Display:wght@400&display=swap");
+  });
+
+  it("skips library fonts that no role uses", () => {
+    const url = googleFontsUrl(
+      defineTheme({
+        ...minimal,
+        kits: [{ id: "chapters" }],
+        typeset: {
+          fonts: [
+            { id: "dela", family: "Dela Gothic One", source: "google", weights: [400] },
+            { id: "tilt", family: "Tilt Warp", source: "google", weights: [400] },
+          ],
+          roles: {
+            display: { font: "dela", weight: 400 },
+            heading: { font: "dela", weight: 400 },
+            body: { font: "dela", weight: 400 },
+            accent: { font: "dela", weight: 400 },
+            mono: { font: "dela", weight: 400 },
+          },
+        },
+      }),
+    );
+    expect(url).toBe("https://fonts.googleapis.com/css2?family=Dela+Gothic+One:wght@400&display=swap");
   });
 
   it("loads every declared weight when the theme turns on a kit", () => {
@@ -250,6 +273,21 @@ describe("design language sections", () => {
     expect(t.motion.transition).toBe("");
     expect(t.motion.transitions.map((x) => x.id)).toEqual(["translucent", "icon", "fullscreen"]);
     expect(t.motion.nav).toMatchObject({ enter: "slide", exit: "fade" });
+  });
+
+  it("keeps the intro off and the glyph list empty for themes saved before them", () => {
+    const t = defineTheme(minimal);
+    expect(t.motion.intro).toMatchObject({ enabled: false, exit: "fade", frequency: "session", hold: 900 });
+    expect(t.brand.glyphs).toEqual([]);
+    expect(compileTheme(t).css).not.toContain("--qb-glyph-");
+  });
+
+  it("compiles brand glyphs to scoped mask urls and rejects markup in path data", () => {
+    const glyph = { id: "tray", name: "Tray", paths: ["M3 7h18v8H3Z"] };
+    const { css } = compileTheme(defineTheme({ ...minimal, brand: { glyphs: [glyph] } }));
+    expect(css).toMatch(/\[data-theme="mini"\] \{[^}]*--qb-glyph-tray: url\("data:image\/svg\+xml,/);
+    expect(css).toContain(encodeURIComponent('d="M3 7h18v8H3Z"').slice(0, 10));
+    expect(() => defineTheme({ ...minimal, brand: { glyphs: [{ ...glyph, paths: ['M0 0"/><script>'] }] } })).toThrow();
   });
 
   it("paints gradients and decor on the element so they follow the section scheme", () => {

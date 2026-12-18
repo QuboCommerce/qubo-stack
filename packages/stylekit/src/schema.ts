@@ -308,6 +308,37 @@ export const builtInTransitions: z.input<typeof TransitionSchema>[] = [
 export const navMoves = ["slide", "fade", "scale", "circle"] as const;
 export type NavMove = (typeof navMoves)[number];
 
+/**
+ * First-visit intro: the brand on a full-screen cover that leaves on its own.
+ * Rendered by the storefront inside the theme root, CSS only; skipped under
+ * reduced motion and when `profile` is "none".
+ */
+export const introExits = ["fade", "lift", "doors"] as const;
+export type IntroExit = (typeof introExits)[number];
+export const introIcons = ["logo", "logoInverse", "mark"] as const;
+
+export const IntroSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** Scheme the cover is painted in; "" = the theme default. */
+  scheme: z.string().default(""),
+  /** Gradient preset id from `surfaces.gradients` over the scheme background; "" = none. */
+  gradient: z.string().default(""),
+  icon: z.enum(introIcons).default("logo"),
+  /** Logo width relative to 200px. */
+  iconScale: z.number().min(0.25).max(4).default(1),
+  /** A hairline in the accent colour draws through the centre before the exit. */
+  seam: z.boolean().default(false),
+  exit: z.enum(introExits).default("fade"),
+  /** Time the brand stays on screen before the exit starts. */
+  hold: ms(5000, 900),
+  duration: ms(3000, 600),
+  /** Empty = the theme easing. */
+  easing: z.string().default(""),
+  /** `session` plays once per browser session, `visit` on every full page load. */
+  frequency: z.enum(["session", "visit"]).default("session"),
+});
+export type Intro = z.infer<typeof IntroSchema>;
+
 export const MotionSchema = z.object({
   profile: z.enum(["none", "subtle", "lively"]).default("subtle"),
   durationFast: z.number().min(0).max(2000).default(150),
@@ -330,6 +361,7 @@ export const MotionSchema = z.object({
       durationOut: ms(2000, 220),
     })
     .default({ enter: "slide", exit: "fade", durationIn: 380, durationOut: 220 }),
+  intro: IntroSchema.default(() => IntroSchema.parse({})),
 });
 export type Motion = z.infer<typeof MotionSchema>;
 
@@ -345,6 +377,22 @@ export const BrandAssetSchema = z.object({
 });
 export type BrandAsset = z.infer<typeof BrandAssetSchema>;
 
+/**
+ * A brand icon as SVG path data. Rendered as a CSS mask filled with
+ * `currentColor`, so it recolours per scheme like the built-in icons.
+ */
+export const GlyphSchema = z.object({
+  id: slug,
+  name: z.string().min(1),
+  viewBox: z.string().regex(/^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/).default("0 0 24 24"),
+  /** `d` attributes. Only path data is stored; no markup. */
+  paths: z.array(z.string().regex(/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/)).min(1),
+  /** Stroked outlines (like the built-in icons) or filled shapes. */
+  style: z.enum(["stroke", "fill"]).default("stroke"),
+  strokeWidth: z.number().min(0.25).max(4).default(1.5),
+});
+export type Glyph = z.infer<typeof GlyphSchema>;
+
 export const BrandSchema = z.object({
   /** Full logo for light backgrounds. */
   logo: BrandAssetSchema.nullable().default(null),
@@ -353,6 +401,8 @@ export const BrandSchema = z.object({
   /** Square symbol: transitions, loading states, favicon fallback. */
   mark: BrandAssetSchema.nullable().default(null),
   favicon: BrandAssetSchema.nullable().default(null),
+  /** The brand's own icons, used anywhere an icon is picked as `glyph:<id>`. */
+  glyphs: z.array(GlyphSchema).default([]),
   /** Default social sharing image (1200x630). */
   ogImage: BrandAssetSchema.nullable().default(null),
   /** Guidance for copy, read by people and by the AI. */

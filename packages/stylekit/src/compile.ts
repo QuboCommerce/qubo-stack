@@ -6,7 +6,7 @@ import {
   roleMapFor,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Gradient, Mode, Paint, Role, Scheme, Theme } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Glyph, Gradient, Mode, Paint, Role, Scheme, Theme } from "./schema";
 import { fontRoles, roles } from "./schema";
 
 export const CSS_PREFIX = "qb";
@@ -114,6 +114,17 @@ function roleDeclarations(scheme: Scheme, mode: Mode): string[] {
 const block = (selector: string, decls: string[], indent = "") =>
   decls.length ? `${indent}${selector} {\n${decls.map((d) => `${indent}  ${d}`).join("\n")}\n${indent}}` : "";
 
+/** Standalone SVG for a brand glyph, drawn in black (it is used as a mask). */
+export function glyphSvg(g: Glyph): string {
+  const paint = g.style === "fill" ? `fill="#000"` : `fill="none" stroke="#000" stroke-width="${g.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${g.viewBox}" ${paint}>${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+}
+
+/** CSS `url()` of a glyph as a data URI. */
+export function glyphUrl(g: Glyph): string {
+  return `url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g)).replace(/'/g, "%27")}")`;
+}
+
 export type CompileOptions = {
   /** Resolves a font file `src` (usually an asset id) to a public URL. */
   resolveAssetUrl?: (src: string) => string;
@@ -122,11 +133,13 @@ export type CompileOptions = {
 /**
  * Google Fonts stylesheet for the theme's `google` fonts, requesting only the
  * weights its type roles use (plus 400/700 for body copy and <strong>), or
- * every declared weight when the theme turns on a section kit.
+ * every declared weight when the theme turns on a section kit. Fonts no role
+ * uses are the theme's library of alternates and are not downloaded.
  * Returns null when the theme uses no Google fonts.
  */
 export function googleFontsUrl(theme: Theme): string | null {
-  const google = theme.typeset.fonts.filter((f) => f.source === "google");
+  const used = new Set(Object.values(theme.typeset.roles).map((r) => r.font));
+  const google = theme.typeset.fonts.filter((f) => f.source === "google" && used.has(f.id));
   if (!google.length) return null;
   const families = google.map((font) => {
     const available = font.weights;
@@ -302,6 +315,7 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
     parts.push(block(`${t} [data-button-style="${style.id}"]`, buttonDeclarations(theme, style)));
   }
 
+  if (theme.brand.glyphs.length) parts.push(block(t, theme.brand.glyphs.map((g) => `--${CSS_PREFIX}-glyph-${g.id}: ${glyphUrl(g)};`)));
   for (const g of theme.surfaces.gradients) {
     parts.push(block(`${t} [data-gradient="${g.id}"]`, [`background-image: ${gradientExpression(g)};`]));
   }

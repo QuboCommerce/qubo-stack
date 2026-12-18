@@ -354,7 +354,22 @@
         "altText": "{label} alt text",
         "avoid": "Words to avoid",
         "removeWord": "Remove {word}",
-        "avoidPlaceholder": "cutting-edge, seamless, unlock"
+        "avoidPlaceholder": "cutting-edge, seamless, unlock",
+        "glyphs": {
+          "title": "Glyphs",
+          "description": "The brand's own icons. Pick them anywhere an icon is chosen; they take the colour of the text around them.",
+          "add": "Add",
+          "new": "New glyph",
+          "empty": "No glyphs yet. Paste an SVG to add the first one.",
+          "name": "Glyph name",
+          "remove": "Remove glyph",
+          "stroke": "Outline",
+          "fill": "Filled",
+          "weight": "Line weight",
+          "paths": "Shape",
+          "pathsHint": "Paste an SVG, or one path per line. Drawn in a {viewBox} box. Only the shape is kept.",
+          "invalid": "This is not valid path data, so the last valid shape is kept."
+        }
       },
       "buttons": {
         "cornersTitle": "Corners & borders",
@@ -753,6 +768,41 @@
           "fade": "Fade",
           "scale": "Zoom",
           "circle": "Circle reveal"
+        },
+        "intro": {
+          "title": "Intro",
+          "description": "A cover with the brand that opens once when a visitor arrives, then gets out of the way. Off under reduced motion.",
+          "motionOff": "Motion is off for this theme, so the intro never plays.",
+          "enabled": "Play on arrival",
+          "enabledHint": "Storefront only, never in the editor.",
+          "exit": "Exit",
+          "exits": {
+            "fade": "Fade",
+            "lift": "Lift",
+            "doors": "Doors"
+          },
+          "scheme": "Colours",
+          "pageScheme": "Page scheme",
+          "gradient": "Gradient",
+          "noGradient": "None",
+          "icon": "Brand",
+          "icons": {
+            "logo": "Logo",
+            "logoInverse": "Logo on dark",
+            "mark": "Mark"
+          },
+          "iconMissing": "Add a logo in the Brand tab first.",
+          "size": "Size",
+          "seam": "Seam",
+          "seamHint": "A thin accent line draws through the middle before the exit.",
+          "hold": "Brand on screen",
+          "duration": "Exit",
+          "easing": "Easing",
+          "frequency": "Plays",
+          "frequencies": {
+            "session": "Once per visit",
+            "visit": "Every page load"
+          }
         }
       },
       "schemes": {
