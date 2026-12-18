@@ -1075,23 +1075,24 @@ Open: wooster.be DNS, vector logo, NL copy, temperatures per model, privacy text
 
 ### 62. Corner cards, tap to enlarge and cut-out packshots (2026-12-19)
 
-- Card `look: "corner"` draws the Wooster corner triangle across any card: a hairline border
-  with a 2px radius, a hairline diagonal from the top-left to the bottom-right corner and a
-  tinted upper triangle, both from one `::before` gradient (`to top right` puts the 50% line on
-  that diagonal for every box size). The tint is the accent hue lifted to a light, saturated
+- Card `look: "corner"` draws the Wooster corner triangle in the top-right of any card: a
+  hairline border with a 2px radius, a hairline diagonal and a tinted triangle, from one
+  `::before` gradient on a square as wide as the card. Both legs equal the card width and the
+  diagonal stays at 45 degrees whatever the card height. The tint is the accent hue lifted to a light, saturated
   blue (`oklch(from var(--qb-accent) 0.6 max(c, 0.11) h / 0.11)`, `color-mix` fallback).
 - `compileTheme` adds a tone variable, `--qb-glow`: near white on light schemes, the heading
   colour at 18% in the background on dark ones, mixed in oklab (oklch swings the hue between a
   warm paper and a navy). Corner cards put it as a radial glow behind their image.
 - Image `zoom` ("Enlarge on tap", ignored on linked images) renders `data-zoom`.
-  `runtime/zoom.ts` opens a modal `<dialog class="qb-zoom">` in the theme host. The picture
+  `runtime/zoom.ts` opens a modal `<dialog class="qb-zoom">` inside the image's scheme, the
+  picture on a padded panel of the scheme background at 50% with a hairline border. The picture
   morphs into it with a view transition (plain swap without support or under reduced motion),
-  starts from the file already on screen and then upgrades through the srcset. A click outside
-  the picture or Escape closes it. The Gallery block keeps its own popover `.qb-lightbox`.
+  starts from the file already on screen and then upgrades through the srcset. Any tap (the
+  picture included) or Escape closes it, so there is no close button. The Gallery block keeps its own popover `.qb-lightbox`.
 - Variant WebPs keep alpha, so a transparent cut-out works on light and dark grounds without
   `blend: multiply`. Wooster's range uses cut-outs (`*-detouree.webp`, made by flood filling
   the white from the edges), corner cards, two columns on mobile and zoom. The hero and the
-  BC311 detail still use the original photos. Its intro no longer draws the seam.
+  BC311 detail use the cut-outs too, without `blend` (the BC311 one also zooms). Its intro no longer draws the seam.
 
 ## Roadmap
 

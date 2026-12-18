@@ -2,7 +2,7 @@
  * Images marked `data-zoom` open large in a modal `<dialog>` over a darkened
  * page. The picture morphs from its place on the page into the dialog with a
  * view transition (a plain swap without support or under reduced motion). A
- * tap outside the picture, Escape or the back gesture of the dialog closes it.
+ * tap anywhere (the picture included), Escape or the back gesture closes it.
  */
 const NAME = "qb-zoom";
 
@@ -65,14 +65,13 @@ export function startZoom(doc: Document): () => void {
     big.src = img.currentSrc || img.src;
     if (img.naturalWidth && img.naturalHeight) big.style.setProperty("--qb-ratio", String(img.naturalWidth / img.naturalHeight));
     d.append(big);
-    d.addEventListener("click", (e) => {
-      if (e.target !== big) close();
-    });
+    d.addEventListener("click", close);
     d.addEventListener("cancel", (e) => {
       e.preventDefault();
       close();
     });
-    host.append(d);
+    // Inside the image's scheme so the panel and glow take its colours.
+    (img.closest<HTMLElement>("[data-scheme]") ?? host).append(d);
     await big.decode().catch(() => {});
     if (dialog !== d) return;
     img.style.viewTransitionName = NAME;

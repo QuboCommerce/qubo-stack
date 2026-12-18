@@ -201,16 +201,16 @@ export const blockCss = /* css */ `
 .qb-card[data-look="surface"] { background: var(--qb-surface); color: var(--qb-on-surface); }
 .qb-card[data-look="outline"] { border: var(--qb-border-width, 1px) solid var(--qb-border); }
 .qb-card[data-look="plain"] { border-radius: 0; overflow: visible; }
-/* corner: the brand's corner triangle drawn across the card. The 50% line of a
-   "to top right" gradient runs from the top-left to the bottom-right corner on
-   any box, so the diagonal and the tinted upper triangle follow the card's shape. */
+/* corner: the brand's corner triangle in the top-right of the card. A square as
+   wide as the card holds it, so both legs equal the card's width and the diagonal
+   runs at 45 degrees whatever the card's height; the card clips the overflow. */
 .qb-card[data-look="corner"] {
   --qb-card-tint: color-mix(in oklch, var(--qb-accent) 9%, transparent);
   --qb-card-tint: oklch(from var(--qb-accent) 0.6 max(c, 0.11) h / 0.11);
   border: var(--qb-border-width, 1px) solid var(--qb-border); border-radius: 2px; isolation: isolate;
 }
 .qb-card[data-look="corner"]::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  content: ""; position: absolute; top: 0; right: 0; width: 100%; aspect-ratio: 1; z-index: -1; pointer-events: none;
   background: linear-gradient(to top right, transparent calc(50% - 1px), var(--qb-border) calc(50% - 0.4px) calc(50% + 0.4px), var(--qb-card-tint) calc(50% + 1px));
 }
 .qb-card[data-look="corner"] :is(.qb-card-figure, .qb-media-frame) { background: radial-gradient(closest-side in oklab, var(--qb-glow, transparent), transparent); }
@@ -234,8 +234,14 @@ export const blockCss = /* css */ `
 .qb-zoom[open] { display: grid; }
 .qb-zoom::backdrop { background: rgb(2 6 23 / 0.78); }
 .qb-zoom-image {
-  width: min(88vw, calc(80dvh * var(--qb-ratio, 1)), 44rem); height: auto; aspect-ratio: var(--qb-ratio, auto); object-fit: contain;
-  background: radial-gradient(closest-side, var(--qb-glow, transparent), transparent); cursor: default;
+  --qb-zoom-pad: clamp(0.75rem, 3vw, 1.5rem);
+  box-sizing: content-box; padding: var(--qb-zoom-pad); border-radius: 2px;
+  width: min(calc(88vw - 2 * var(--qb-zoom-pad)), calc((80dvh - 2 * var(--qb-zoom-pad)) * var(--qb-ratio, 1)), 44rem);
+  height: auto; aspect-ratio: var(--qb-ratio, auto); object-fit: contain;
+  background:
+    radial-gradient(closest-side in oklab, var(--qb-glow, transparent), transparent) content-box,
+    color-mix(in oklab, var(--qb-background, #fff) 50%, transparent);
+  border: 1px solid color-mix(in oklab, var(--qb-border, #fff) 50%, transparent);
 }
 html:has(.qb-zoom[open]) { overflow: hidden; }
 ::view-transition-group(qb-zoom) { animation-duration: var(--qb-duration-slow, 420ms); animation-timing-function: var(--qb-ease, ease); }
