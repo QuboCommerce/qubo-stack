@@ -25,11 +25,13 @@ import {
 
 const adminSubdomain = () => (process.env.ADMIN_SUBDOMAIN?.trim() || "qubo").toLowerCase();
 
-let resolver: Resolver | null = null;
+/**
+ * A fresh resolver per check: c-ares keeps a query cache per resolver (up to the record's TTL,
+ * misses included), so a long-lived one kept reporting the old records for an hour after a change.
+ */
 function dns() {
-  if (resolver) return resolver;
   // Public resolvers, not the box's own: a local cache or split-horizon DNS would lie about what visitors see.
-  resolver = new Resolver({ timeout: 3000, tries: 2 });
+  const resolver = new Resolver({ timeout: 3000, tries: 2 });
   // `||`, not `??`: compose passes an unset variable as "", which would leave no servers (ENOSERVER).
   const servers = (process.env.QUBO_DNS_SERVERS?.trim() || "1.1.1.1,8.8.8.8").split(",").map((s) => s.trim()).filter(Boolean);
   resolver.setServers(servers);

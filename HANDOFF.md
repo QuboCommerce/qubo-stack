@@ -1129,6 +1129,8 @@ settings can't change. The storefront was never affected and still isn't.
   `wooster.be` waiting on DNS at Easyhost. TailG's `published_at` was cleared (no orders).
   `QUBO_DNS_SERVERS` was removed from the prod `.env` as #44 asked: OVH's servers refused
   every non-OVH zone, so wooster.be and tailg.be could never verify.
+  Then it still saw the old Easyhost records: the API's long-lived `Resolver` keeps a c-ares
+  query cache (misses too, up to the TTL). `dns()` now builds a fresh resolver per check.
 
 ## Roadmap
 
