@@ -78,7 +78,8 @@
     },
     "publishErrors": {
       "forbidden": "Only owners and admins can publish.",
-      "generic": "Something went wrong. Your changes are still in the editor."
+      "generic": "Something went wrong. Your changes are still in the editor.",
+      "readOnly": "This site is read-only because your plan doesn't cover it. Nothing was saved."
     },
     "ai": {
       "forbidden": "Only owners and admins can change AI settings.",

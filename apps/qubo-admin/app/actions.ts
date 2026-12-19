@@ -38,7 +38,7 @@ export async function toggleProductArchive(formData: FormData) {
 }
 
 export async function updateOrderStatus(formData: FormData) {
-  const { siteId, site, user: currentUser } = await requireSiteFromForm(formData);
+  const { siteId, site, user: currentUser } = await requireSiteFromForm(formData, "ops");
   const id = idSchema.parse(formData.get("id"));
   const status = orderStatusSchema.parse(formData.get("status"));
 

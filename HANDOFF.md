@@ -1094,6 +1094,36 @@ Open: wooster.be DNS, vector logo, NL copy, temperatures per model, privacy text
   the white from the edges), corner cards, two columns on mobile and zoom. The hero and the
   BC311 detail use the cut-outs too, without `blend` (the BC311 one also zooms). Its intro no longer draws the seam.
 
+
+### 63. Beyond the plan means read-only, never closed (2026-12-19)
+
+A site outside the instance's plan used to redirect every admin page to `/locked`, which
+read as "pay or lose access" and was also shown for TailG, whose real reason was that it
+isn't migrated yet. Now such a site opens normally with a read-only banner. Staff can browse
+everything, handle orders and stock and answer the inbox; pages, catalogue, media and
+settings can't change. The storefront was never affected and still isn't.
+
+- Admin: `requireSite(slug, scope)` holds the guard, because every page and server action
+  passes through it. Server actions (`next-action` header) in the default `"content"` scope
+  are refused on a read-only site; `"ops"` (orders, inventory, inbox replies) and `"read"`
+  (loaders, searches) pass. The refusal is a `redirect` to `/locked` whose message is the
+  translated sentence, so actions that catch errors show the sentence instead of
+  NEXT_REDIRECT. Write route handlers call `readOnlyResponse` (JSON 402). The Studio opens
+  as a follower (Puck permissions off) and cannot publish.
+- API: `assertSiteEditable(actor, site, "read" | "write")`; Studio GETs and stats are reads.
+- Bypass (`bypassFor` in `@qubo/portal-client`, `Access.bypass`): dev (`QUBO_DEV=1`) has no
+  commercial limits, unless `QUBO_COMMERCIAL_LOCKS=1` to test them; logins in
+  `QUBO_OPERATOR_EMAILS` (the instance operator) bypass on prod, so support can always fix
+  a site. A role was not enough: both prod accounts have platform role ADMIN.
+- The seniority rule is unchanged: the oldest orgs and sites stay inside the plan.
+- Free stays at one site. The sting is that extra sites can be looked at but not changed;
+  nothing is hidden or deleted.
+- Unbuilt stays unbuilt: a site that isn't ready is a draft (unpublished), not a fake plan lock.
+  TailG is a draft on prod until its migration.
+- Known gap: on a read-only site the forms still look editable; the guard refuses on save.
+  Disabling the controls up front is follow-up work. The Portal KB entry `plan-limits` still
+  says "locked in the back office" (qubo-portal repo).
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

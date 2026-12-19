@@ -154,11 +154,16 @@ export type Quota = { used: number; limit: number | null; canCreate: boolean };
 
 /**
  * Who is inside the licence on this instance. Limits are pooled per instance and gate
- * *creation* and *admin access* only; storefronts of locked sites stay online.
+ * *creation* and *admin writes* only; storefronts of locked sites stay online.
  *
  * Seniority decides when there are more orgs/sites than the plan covers (e.g. after a
  * downgrade): the oldest orgs are licensed, then the oldest sites inside licensed orgs.
- * Everything else is locked in the admin until the plan grows or something is removed.
+ * Everything else is "locked", which means read-only in the admin: staff can still open and
+ * browse it, handle orders and answer the inbox, but not change content or settings.
+ *
+ * `bypass` lifts every commercial limit: in dev (`QUBO_DEV=1`, unless `QUBO_COMMERCIAL_LOCKS=1`
+ * to test them) and for instance operators (`QUBO_OPERATOR_EMAILS`, comma separated), so
+ * support can always get in.
  */
 export type Access = {
   entitlements: Entitlements;
@@ -166,13 +171,29 @@ export type Access = {
   sites: Quota;
   lockedOrgIds: Set<string>;
   lockedSiteIds: Set<string>;
+  bypass: AccessBypass;
 };
+
+export type AccessBypass = "dev" | "operator" | null;
+
+/** Why commercial limits don't apply to this viewer, if they don't. */
+export function bypassFor(email?: string | null, env: Record<string, string | undefined> = process.env): AccessBypass {
+  if (env.QUBO_DEV === "1" && env.QUBO_COMMERCIAL_LOCKS !== "1") return "dev";
+  const operators = (env.QUBO_OPERATOR_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (email && operators.includes(email.trim().toLowerCase())) return "operator";
+  return null;
+}
 
 export function accessFor(
   ent: Entitlements,
   orgs: { id: string; createdAt: Date }[],
   sites: { id: string; organizationId: string; createdAt: Date }[],
+  bypass: AccessBypass = null,
 ): Access {
+  if (bypass) {
+    const open: Quota = { used: 0, limit: null, canCreate: true };
+    return { entitlements: ent, orgs: { ...open, used: orgs.length }, sites: { ...open, used: sites.length }, lockedOrgIds: new Set(), lockedSiteIds: new Set(), bypass };
+  }
   const byAge = <T extends { createdAt: Date; id: string }>(a: T, b: T) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id);
   const { orgs: orgLimit, sites: siteLimit } = ent.limits;
 
@@ -194,16 +215,18 @@ export function accessFor(
     sites: { used: sites.length, limit: siteLimit, canCreate: siteLimit === null || sites.length < siteLimit },
     lockedOrgIds,
     lockedSiteIds,
+    bypass: null,
   };
 }
 
-export async function access(): Promise<Access> {
+/** Pass the viewer's email so operators bypass; without it only dev mode does. */
+export async function access(viewer?: { email?: string | null }): Promise<Access> {
   const [ent, orgs, sites] = await Promise.all([
     entitlements(),
     db.select({ id: organization.id, createdAt: organization.createdAt }).from(organization).orderBy(asc(organization.createdAt)),
     db.select({ id: site.id, organizationId: site.organizationId, createdAt: site.createdAt }).from(site).where(isNull(site.deletedAt)).orderBy(asc(site.createdAt)),
   ]);
-  return accessFor(ent, orgs, sites);
+  return accessFor(ent, orgs, sites, bypassFor(viewer?.email));
 }
 
 /** Background loop for the API process: one heartbeat soon after boot, then every HEARTBEAT_INTERVAL_MS. */

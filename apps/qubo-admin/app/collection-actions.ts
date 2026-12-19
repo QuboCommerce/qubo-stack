@@ -234,7 +234,7 @@ export async function deleteCollection(form: FormData) {
 
 /** Products to hand-pick: name or reference, newest match first. */
 export async function searchCollectionProducts(siteSlug: string, query: string) {
-  const { siteId } = await requireSite(siteSlug);
+  const { siteId } = await requireSite(siteSlug, "read");
   const q = String(query ?? "").trim().slice(0, 100);
   if (!q) return [];
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -259,7 +259,7 @@ const productRef = sql<string>`coalesce(${product.sourceSnapshot}->>'Référence
 
 /** Products to target by reference (discount codes): name, reference or SKU. */
 export async function searchProductRefs(siteSlug: string, query: string): Promise<ProductRef[]> {
-  const { siteId } = await requireSite(siteSlug);
+  const { siteId } = await requireSite(siteSlug, "read");
   const q = String(query ?? "").trim().slice(0, 100);
   if (!q) return [];
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -289,7 +289,7 @@ export async function searchProductRefs(siteSlug: string, query: string): Promis
 
 /** Count and first products of an unsaved collection, as the storefront would list them. */
 export async function previewCollection(siteSlug: string, input: unknown) {
-  const { siteId } = await requireSite(siteSlug);
+  const { siteId } = await requireSite(siteSlug, "read");
   const parsed = draftSchema.safeParse(input);
   if (!parsed.success) return { count: 0, items: [] };
   return previewDraft(siteId, toDraft(parsed.data));

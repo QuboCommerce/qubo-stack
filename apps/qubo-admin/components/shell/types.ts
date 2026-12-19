@@ -7,7 +7,7 @@ export type ShellSite = {
   /** Public storefront URL from siteUrl(); null = nowhere to view yet. */
   url: string | null;
   organization: { id: string; name: string };
-  /** Outside the instance's plan; opening it shows /locked. */
+  /** Outside the instance's plan: opens read-only (orders and inbox still work). */
   locked: boolean;
   /** False = draft: only staff and the preview host can see it. */
   published: boolean;
@@ -26,7 +26,7 @@ export type ShellOrg = {
   legalName: string | null;
   companyNumber: string | null;
   role: string;
-  /** Outside the plan: its sites are locked and nothing new can be created in it. */
+  /** Outside the plan: its sites are read-only and nothing new can be created in it. */
   locked: boolean;
 };
 

@@ -1,6 +1,6 @@
 import { uploadAsset, type MediaItem } from "@qubo/storage/media";
 import { storageConfigured, UPLOAD_PROFILES } from "@qubo/storage/server";
-import { requireSite } from "@/lib/admin";
+import { readOnlyResponse, requireSite } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,6 +24,8 @@ export async function POST(req: Request) {
   const slug = form.get("site");
   if (typeof slug !== "string" || !slug) return Response.json({ error: "Missing site." }, { status: 400 });
   const { site, user } = await requireSite(slug);
+  const refused = await readOnlyResponse(site);
+  if (refused) return refused;
   const shared = form.get("scope") === "shared";
   const files = form.getAll("files").filter((f): f is File => f instanceof File);
   if (!files.length) return Response.json({ error: "No files." }, { status: 400 });

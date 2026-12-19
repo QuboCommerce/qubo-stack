@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Bell, ExternalLink, Search } from "lucide-react";
+import { Bell, ExternalLink, Lock, Search } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -108,6 +108,13 @@ export function AdminFrame({ site, sites, orgs, access, user, counts, children }
 
         <main className="min-h-dvh pt-(--qb-top) pb-(--qb-tabbar) md:pl-16 lg:pl-60 3xl:pl-64">
           <div className="@container min-h-[calc(100dvh-var(--qb-top)-var(--qb-tabbar))] bg-background md:rounded-tl-2xl md:border-l md:border-t md:border-sidebar-border">
+            {site.locked && (
+              <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/60 px-4 py-2.5 text-[13px] md:rounded-tl-2xl md:px-6">
+                <Lock className="size-3.5 shrink-0" />
+                <p className="min-w-0 flex-1">{t("readOnly.banner", { site: site.name })}</p>
+                <Link href={`/locked?site=${encodeURIComponent(site.slug)}`} className="font-medium underline underline-offset-4">{t("readOnly.details")}</Link>
+              </div>
+            )}
             {children}
           </div>
         </main>

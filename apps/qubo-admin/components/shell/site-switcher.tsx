@@ -75,14 +75,13 @@ type Tr = ReturnType<typeof useTranslations<"shell">>;
 function SiteCard({ site, current, compact, pathname, currentSlug, onNavigate }: { site: ShellSite; current: boolean; compact: boolean; pathname: string; currentSlug: string; onNavigate: () => void }) {
   const t = useTranslations("shell");
   const Icon = siteTypeIcon[site.type] ?? Store;
-  const href = site.locked ? `/locked?site=${encodeURIComponent(site.slug)}` : switchHref(pathname, currentSlug, site.slug);
+  const href = switchHref(pathname, currentSlug, site.slug);
   return (
     <div
       className={cn(
         "group/card relative flex flex-col rounded-xl border bg-card text-left shadow-xs transition-all duration-200",
         "hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md",
         current && "border-foreground/30 ring-1 ring-foreground/20",
-        site.locked && "opacity-80",
       )}
     >
       <Link href={href} onClick={onNavigate} className="flex flex-1 flex-col rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -102,13 +101,12 @@ function SiteCard({ site, current, compact, pathname, currentSlug, onNavigate }:
           </div>
         </div>
       </Link>
-      {site.locked ? (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-background/55 backdrop-blur-[2px]">
-          <div className="flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-[11px] font-medium shadow-sm">
-            <Lock className="size-3" /> {t("siteSwitcher.upgradeToOpen")}
-          </div>
+      {site.locked && (
+        <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full border bg-background/90 px-2 py-0.5 text-[11px] font-medium shadow-sm">
+          <Lock className="size-3" /> {t("siteSwitcher.readOnly")}
         </div>
-      ) : (
+      )}
+      {(
         <div className="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100">
           {site.url && (
             <Tooltip>
@@ -122,7 +120,7 @@ function SiteCard({ site, current, compact, pathname, currentSlug, onNavigate }:
           )}
         </div>
       )}
-      {!site.locked && site.unread > 0 && (
+      {site.unread > 0 && (
         <Link
           href={`/${site.slug}/inbox`}
           onClick={onNavigate}
