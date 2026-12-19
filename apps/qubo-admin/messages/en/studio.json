@@ -78,7 +78,8 @@
     },
     "publishErrors": {
       "forbidden": "Only owners and admins can publish.",
-      "generic": "Something went wrong. Your changes are still in the editor."
+      "generic": "Something went wrong. Your changes are still in the editor.",
+      "readOnly": "This site is read-only because your plan doesn't cover it. Nothing was saved."
     },
     "ai": {
       "forbidden": "Only owners and admins can change AI settings.",
@@ -228,6 +229,13 @@
             "hint": "One look, designed on a dark canvas."
           }
         },
+        "startTitle": "Main mode",
+        "startDescription": "What a first-time visitor sees. Visitors can switch with the header's mode button; their choice is remembered.",
+        "start": {
+          "system": "Follow the device",
+          "light": "Light",
+          "dark": "Dark"
+        },
         "pageDefault": "Page default",
         "mode": {
           "light": "light",
@@ -354,7 +362,22 @@
         "altText": "{label} alt text",
         "avoid": "Words to avoid",
         "removeWord": "Remove {word}",
-        "avoidPlaceholder": "cutting-edge, seamless, unlock"
+        "avoidPlaceholder": "cutting-edge, seamless, unlock",
+        "glyphs": {
+          "title": "Glyphs",
+          "description": "The brand's own icons. Pick them anywhere an icon is chosen; they take the colour of the text around them.",
+          "add": "Add",
+          "new": "New glyph",
+          "empty": "No glyphs yet. Paste an SVG to add the first one.",
+          "name": "Glyph name",
+          "remove": "Remove glyph",
+          "stroke": "Outline",
+          "fill": "Filled",
+          "weight": "Line weight",
+          "paths": "Shape",
+          "pathsHint": "Paste an SVG, or one path per line. Drawn in a {viewBox} box. Only the shape is kept.",
+          "invalid": "This is not valid path data, so the last valid shape is kept."
+        }
       },
       "buttons": {
         "cornersTitle": "Corners & borders",
@@ -699,12 +722,15 @@
           "translucent": "Frosted",
           "radial": "Glow"
         },
+        "coverScheme": "Colours from",
+        "coverPageScheme": "Page scheme",
         "moves": {
           "fade": "Fade",
           "slide-up": "Slide up",
           "slide-down": "Slide down",
           "wipe": "Wipe",
-          "circle": "Circle"
+          "circle": "Circle",
+          "doors": "Doors"
         },
         "totalMs": "{ms} ms",
         "inUse": "In use",
@@ -753,6 +779,44 @@
           "fade": "Fade",
           "scale": "Zoom",
           "circle": "Circle reveal"
+        },
+        "intro": {
+          "title": "Intro",
+          "description": "A cover with the brand that opens once when a visitor arrives, then gets out of the way. Off under reduced motion.",
+          "motionOff": "Motion is off for this theme, so the intro never plays.",
+          "enabled": "Play on arrival",
+          "enabledHint": "Storefront only, never in the editor.",
+          "exit": "Exit",
+          "exits": {
+            "fade": "Fade",
+            "lift": "Lift",
+            "doors": "Doors"
+          },
+          "scheme": "Colours",
+          "pageScheme": "Page scheme",
+          "gradient": "Gradient",
+          "noGradient": "None",
+          "icon": "Brand",
+          "icons": {
+            "auto": "Auto",
+            "logo": "Logo",
+            "logoInverse": "Logo on dark",
+            "mark": "Mark"
+          },
+          "iconMissing": "Add a logo in the Brand tab first.",
+          "size": "Size",
+          "seam": "Seam",
+          "seamHint": "A thin accent line draws through the middle before the exit.",
+          "hold": "Brand on screen",
+          "duration": "Exit",
+          "easing": "Easing",
+          "frequency": "Plays",
+          "frequencies": {
+            "session": "Once per visit",
+            "visit": "Every page load",
+            "load": "On arrival and reload"
+          },
+          "grow": "Grow"
         }
       },
       "schemes": {

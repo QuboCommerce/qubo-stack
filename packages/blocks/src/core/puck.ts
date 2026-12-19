@@ -4,6 +4,7 @@ import { buttonEmphases, easingPresets, fontRoles } from "@qubo/stylekit";
 import type { Capability } from "./context";
 import { blockCategories, type BlockDefinition, type BlockRegistry } from "./define";
 import { anchorPoints, defaultsOf, linkKinds, type AnyFieldDef, type FieldKind, type FieldMap, type PresetKind } from "./fields";
+import { iconNames } from "../library/icons";
 
 export type FieldAdapterContext = {
   theme?: Theme;
@@ -83,6 +84,15 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
     case "preset":
       return { type: "select", label, options: [...presetEmptyOptions(def.empty).map((o) => opt(o.value, o.label)), ...presetOptions(def.preset, ctx.theme)] };
     case "icon":
+      return {
+        type: "select",
+        label,
+        options: [
+          opt("", "None"),
+          ...(ctx.theme?.brand.glyphs ?? []).map((g) => opt(`glyph:${g.id}`, `${g.name} (brand)`)),
+          ...iconNames.map((n) => opt(n, n)),
+        ],
+      };
     case "anchorId":
       return { type: "text", label };
     case "media":

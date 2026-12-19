@@ -40,6 +40,12 @@ qd down          # close the session
 
 ## Pitfalls
 
+- Health paths must not render a page: the hub polls every 3 s, and polling the storefront's
+  `/` grew Next dev to 25 GB until the kernel OOM-killed it. Web uses `/api/health`.
+- A service window restarts its service 10 s after it exits unless a key is pressed; three
+  exits within 30 s of starting stop that and wait for a human. The screen session name can be
+  set per machine with `session` in `.qubo/dev.local.json`.
+
 - `screen -Q` / `screen -ls` can block forever. Every call has a 5 s timeout; if the hub
   runs old code, kill its PID and send `r` to the hub window.
 - Storefront must run `next dev --hostname localhost`, not `127.0.0.1`: Next builds proxy

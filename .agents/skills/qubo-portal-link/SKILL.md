@@ -7,7 +7,10 @@ description: How a self-hosted Qubo instance links to the Qubo Portal (registrat
 
 Philosophy (decided): a self-hosted instance is **fully usable without the Portal**. The only
 product gate is *more than one site per instance*, which needs a linked account on Growth+.
-Entitlements only gate **creation**; storefronts and existing sites never degrade or lock.
+Entitlements gate **creation** and **content writes**; storefronts never degrade. A site beyond
+the plan is **read-only** in the admin: browse everything, handle orders, stock and inbox, but
+no page, catalogue or settings changes. Dev (`QUBO_DEV=1`, unless `QUBO_COMMERCIAL_LOCKS=1`)
+and operators (`QUBO_OPERATOR_EMAILS`) bypass every limit (`bypassFor`, `Access.bypass`).
 
 ## Pieces
 
@@ -20,7 +23,12 @@ Entitlements only gate **creation**; storefronts and existing sites never degrad
 - API (`packages/api/src/server.ts`) calls `startHeartbeatLoop()` after listen: every 6 h, no-op
   while unlinked, failures are recorded in `portal_link.last_error` and never thrown.
 - Admin: Settings → Organization → **Qubo Portal** (`settings/portal/page.tsx`, `app/portal-actions.ts`,
-  `components/settings/portal-link-form.tsx`). Sites page shows pooled usage and disables "Create site". Sites outside the plan: `requireSite` (admin) redirects to `/locked`, `assertSiteEditable` (API) answers 402 `site_locked`; storefronts are never locked.
+  `components/settings/portal-link-form.tsx`). Sites page shows pooled usage and disables "Create site". Sites outside the plan: `requireSite(slug, scope)` (admin) refuses server actions in the default
+  `"content"` scope (redirect to `/locked`, which explains read-only; caught errors show the
+  translated sentence), `"ops"` (orders, stock, inbox) and `"read"` (loaders) pass; write route
+  handlers use `readOnlyResponse`. `assertSiteEditable(actor, site, "read" | "write")` (API)
+  answers 402 `site_locked` on writes only. Pass the viewer's email to `access()`.
+- Plans in the Portal: a `license` row per Portal organisation (`plan`, `status`); no row = Free.
 
 ## Flow
 

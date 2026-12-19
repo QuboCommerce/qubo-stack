@@ -1,4 +1,4 @@
-import { builtInThemes, hmFroidTheme } from "@qubo/stylekit";
+import { baseCss, builtInThemes, hmFroidTheme, woosterTheme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -23,7 +23,8 @@ import {
   type SlotNode,
 } from "../index";
 import { QuboRender } from "../render";
-import { ThemeRoot } from "../theme";
+import { introScript, ThemeRoot } from "../theme";
+import { IconGlyph } from "../library/icons";
 import { createEditorConfig } from "../editor";
 import { hmFroidHomeFixture, sampleImages, sampleProducts, withSampleMedia } from "../fixtures";
 
@@ -326,6 +327,12 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain("Combi and pizza");
   });
 
+  it("offers the light/dark switch only on dual themes", () => {
+    expect(html({ modeSwitch: true }, woosterTheme)).toContain("data-qb-mode-toggle");
+    expect(html({ modeSwitch: true })).not.toContain("data-qb-mode-toggle");
+    expect(html({}, woosterTheme)).not.toContain("data-qb-mode-toggle");
+  });
+
   it("fills the layout defaults for headers saved before patterns existed", () => {
     const { pattern: _p, menu: _m, side: _s, ...old } = header.defaults as Record<string, unknown>;
     const out = renderToString(header.component({ ...old, id: "SiteHeader-o", links, puck: { metadata: {} } }) as never);
@@ -368,6 +375,48 @@ describe("media modifiers", () => {
     expect(render("Image", { image, caption: "Fresh" })).toContain('<figcaption class="qb-muted">Fresh');
   });
 
+  it("pins annotations on the frame with a legend for narrow containers, and plates captions", () => {
+    const annotations = [
+      { label: "Rails 600 x 400", x: 30, y: 40, side: "auto" },
+      { label: "Badge", x: 80, y: 10, side: "auto" },
+    ];
+    const out = render("Image", { image, annotations });
+    expect(out).toContain("data-annotated");
+    expect(out).toMatch(/qb-media-frame[^]*<ol class="qb-annotations"[^]*data-side="right" style="--qb-pin-x:30%[^]*data-side="left"/);
+    expect(out).toMatch(/<ol class="qb-annotation-legend"[^]*Rails 600 x 400[^]*Badge/);
+    expect(render("Image", { image })).not.toContain("qb-annotations");
+    expect(render("Image", { image, caption: "Ambiance", captionPosition: "overlay", captionStyle: "plate" })).toMatch(/qb-figure-overlay[^>]*data-style="plate"/);
+  });
+
+  it("blends a packshot's white away only when asked", () => {
+    expect(render("Image", { image, fit: "contain", blend: "multiply" })).toMatch(/<img class="qb-image"[^>]*data-blend="multiply"/);
+    expect(render("Image", { image })).not.toContain("data-blend");
+  });
+
+  it("marks an image for tap-to-enlarge only when it does not link elsewhere", () => {
+    expect(render("Image", { image, zoom: true })).toMatch(/<img class="qb-image"[^>]*data-zoom="true"/);
+    expect(render("Image", { image, zoom: true, link: { kind: "url", value: "https://example.com" } })).not.toContain("data-zoom");
+    expect(render("Image", { image })).not.toContain("data-zoom");
+  });
+
+  it("renders brand glyphs through a theme variable and keeps built-in icons", () => {
+    const glyph = renderToString(<IconGlyph name="glyph:tray" size={32} />);
+    expect(glyph).toContain('class="qb-glyph"');
+    expect(glyph).toContain("--qb-glyph:var(--qb-glyph-tray)");
+    expect(glyph).toContain("--qb-glyph-size:32px");
+    expect(renderToString(<IconGlyph name='glyph:x");}<' />)).toContain("var(--qb-glyph-x)");
+    expect(renderToString(<IconGlyph name="snowflake" />)).toContain("<svg");
+  });
+
+  it("renders spec rows and skips rows without a label", () => {
+    const out = render("Specs", { title: "Baker 800", rows: [{ label: "Volume", value: "612 L" }, { label: "", value: "x" }, { label: "Temp", value: "" }], note: "Source: fiche", values: "mono" });
+    expect(out).toMatch(/class="qb-specs" data-values="mono"/);
+    expect(out).toMatch(/<dt>Volume<\/dt><dd>612 L<\/dd>/);
+    expect(out).toMatch(/<dt>Temp<\/dt><dd>–<\/dd>/);
+    expect(out.match(/<dt>/g)).toHaveLength(2);
+    expect(out).toContain("Source: fiche");
+  });
+
   it("marks ambient videos for the runtime and shares the frame", () => {
     const out = render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mask: "squircle", reveal: "fade" });
     expect(out).toContain("data-ambient");
@@ -399,6 +448,54 @@ describe("page settings", () => {
     const own = html({ effect: hmFroidTheme.effects.presets[1]!.id });
     expect(own).toContain(`data-effect="${hmFroidTheme.effects.presets[1]!.id}"`);
     expect(own).not.toContain("data-effect-schedule=\"");
+  });
+
+  it("renders the intro only on storefront pages of a theme that enables it", () => {
+    const intro = { ...theme, motion: { ...theme.motion, intro: { ...theme.motion.intro, enabled: true, exit: "doors" as const, seam: true } } };
+    const with_ = renderToString(<ThemeRoot theme={intro} intro>x</ThemeRoot>);
+    expect(with_).toMatch(/<script>[^<]*qb-intro[^<]*<\/script><div class="qb-intro-screen"[^>]*data-exit="doors"/);
+    expect(with_).toContain("qb-intro-seam");
+    expect(renderToString(<ThemeRoot theme={intro}>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
+    expect(renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>)).not.toContain('class="qb-intro-screen"');
+  });
+
+  it("skips the load intro after an in-site link but replays it on reload, and swaps the logo per mode", () => {
+    const run = (type: string, referrer: string) => {
+      const attrs: Record<string, string> = {};
+      const g = {
+        document: { documentElement: { setAttribute: (k: string) => (attrs[k] = "") }, referrer },
+        performance: { getEntriesByType: () => [{ type }] },
+        location: { origin: "https://w.test" },
+        sessionStorage: { getItem: () => null, setItem: () => undefined },
+        setTimeout: () => 0,
+        URL,
+      };
+      new Function(...Object.keys(g), introScript("load", 1000))(...Object.values(g));
+      return "data-qb-intro-seen" in attrs;
+    };
+    expect(run("navigate", "https://w.test/")).toBe(true);
+    expect(run("back_forward", "")).toBe(true);
+    expect(run("reload", "https://w.test/a")).toBe(false);
+    expect(run("navigate", "https://google.com/")).toBe(false);
+    expect(run("navigate", "")).toBe(false);
+    const theme = { ...woosterTheme, brand: { ...woosterTheme.brand, logo: { url: "/l.svg" }, logoInverse: { url: "/d.svg" } } } as typeof woosterTheme;
+    const out = renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>);
+    expect(out).toMatch(/src="\/l.svg"[^>]*data-on="light"/);
+    expect(out).toMatch(/src="\/d.svg"[^>]*data-on="dark"/);
+  });
+
+  it("starts dual themes in their main mode and remembers the visitor's pick only on request", () => {
+    const night = woosterTheme;
+    const plain = renderToString(<ThemeRoot theme={night}>x</ThemeRoot>);
+    expect(plain).toContain('data-mode="system"');
+    expect(plain).not.toContain("qb-mode");
+    expect(renderToString(<ThemeRoot theme={{ ...night, defaultMode: "dark" }}>x</ThemeRoot>)).toContain('data-mode="dark"');
+    expect(renderToString(<ThemeRoot theme={night} rememberMode>x</ThemeRoot>)).toMatch(/data-mode="system"[^>]*><script>[^<]*qb-mode/);
+    expect(renderToString(<ThemeRoot theme={hmFroidTheme} rememberMode>x</ThemeRoot>)).not.toContain("qb-mode");
+  });
+
+  it("keeps the intro screen CSS off section header intros", () => {
+    expect(baseCss).not.toMatch(/\.qb-intro[\s\[{:]/);
   });
 
   it("opts a page out of the theme's native crossfade when it picks its own", () => {

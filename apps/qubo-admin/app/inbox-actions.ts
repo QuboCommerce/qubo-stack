@@ -17,7 +17,7 @@ import { assignableMembers } from "@/lib/inbox";
 const id = z.uuid();
 
 export async function replyAction(_: ActionState, formData: FormData): Promise<ActionState> {
-  const { site, user } = await requireSiteFromForm(formData);
+  const { site, user } = await requireSiteFromForm(formData, "ops");
   const t = await getTranslations("inbox.errors");
   const address = z.string().trim().max(320);
   const parsed = z
@@ -66,7 +66,7 @@ const patchSchema = z.object({
 
 /** One field at a time from the thread header controls. */
 export async function updateConversationAction(formData: FormData) {
-  const { site, user } = await requireSiteFromForm(formData);
+  const { site, user } = await requireSiteFromForm(formData, "ops");
   const p = patchSchema.parse(Object.fromEntries(formData));
   if (p.assigneeId && p.assigneeId !== "me" && !(await assignableMembers(site.organizationId)).some((m) => m.id === p.assigneeId)) {
     throw new Error((await getTranslations("inbox.errors"))("notMember"));
@@ -83,7 +83,7 @@ export async function updateConversationAction(formData: FormData) {
 
 /** Turns the thread into a numbered ticket (idempotent). */
 export async function escalateAction(formData: FormData): Promise<{ number: number | null }> {
-  const { site, user } = await requireSiteFromForm(formData);
+  const { site, user } = await requireSiteFromForm(formData, "ops");
   const number = await escalate(site.id, id.parse(formData.get("id")), { id: user.id, name: user.name });
   revalidatePath(`/${site.slug}/inbox`, "layout");
   return { number };
@@ -98,7 +98,7 @@ export async function markReadAction(siteSlug: string, conversationId: string) {
 const siteFor = (slug: string) => {
   const fd = new FormData();
   fd.set("site", slug);
-  return requireSiteFromForm(fd);
+  return requireSiteFromForm(fd, "ops");
 };
 
 const bulkSchema = z.object({
@@ -184,7 +184,7 @@ export async function updateFormAction(_: ActionState, formData: FormData): Prom
 export async function keepFileAction(siteSlug: string, fileId: string, keep: boolean) {
   const fd = new FormData();
   fd.set("site", siteSlug);
-  const { site } = await requireSiteFromForm(fd);
+  const { site } = await requireSiteFromForm(fd, "ops");
   const t = await getTranslations("inbox.errors");
   const res = await keepInboxFile(site.id, id.parse(fileId), keep);
   revalidatePath(`/${site.slug}/inbox`, "layout");

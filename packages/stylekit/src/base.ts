@@ -238,7 +238,57 @@ ${["display", "heading", "body", "accent", "mono"]
 @keyframes ${p}-icon-line { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); transform-origin: left; } 61% { transform-origin: right; } 100% { transform: scaleX(0); transform-origin: right; } }
 @keyframes ${p}-icon-dot { 0%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-5px); opacity: 1; } }
 
+/* ---- brand glyphs: icons from theme.brand.glyphs, masked and filled with currentColor */
+.${p}-glyph {
+  display: inline-block; flex: none; width: var(--${p}-glyph-size, 1em); height: var(--${p}-glyph-size, 1em); background: currentColor;
+  -webkit-mask: var(--${p}-glyph) center / contain no-repeat; mask: var(--${p}-glyph) center / contain no-repeat;
+}
+
+/* ---- first-visit intro (theme.motion.intro, rendered inside the theme root) */
+.${p}-intro-screen {
+  --${p}-intro-out: calc(var(--${p}-intro-hold) + var(--${p}-intro-duration));
+  position: fixed; inset: 0; z-index: 2147482000; display: grid; place-items: center; pointer-events: none;
+  animation: ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards;
+}
+html[data-qb-intro-seen] .${p}-intro-screen:not([data-contained]) { display: none; }
+.${p}-intro-screen[data-contained] { position: absolute; z-index: 5; container-type: size; --${p}-intro-w: 100cqw; }
+.${p}-intro-door { position: absolute; inset: 0; overflow: hidden; }
+.${p}-intro-paint { position: absolute; inset: 0; width: var(--${p}-intro-w, 100vw); background-color: var(--${p}-background); }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="start"] { right: 50%; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="end"] { left: 50%; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="end"] .${p}-intro-paint { left: auto; right: 0; }
+.${p}-intro-screen:not([data-exit="doors"]) .${p}-intro-door[data-side="end"] { display: none; }
+.${p}-intro-brand {
+  position: relative; width: calc(200px * var(--${p}-intro-scale, 1)); max-width: 70%; color: var(--${p}-heading);
+  animation:
+    ${p}-intro-brand-in calc(var(--${p}-intro-hold) * 0.55) var(--${p}-intro-ease) both,
+    ${p}-intro-grow calc(var(--${p}-intro-hold) + var(--${p}-intro-duration) * 0.4) cubic-bezier(0.22, 1, 0.36, 1) both,
+    ${p}-intro-fade-out calc(var(--${p}-intro-duration) * 0.4) ease-in var(--${p}-intro-hold) forwards;
+}
+.${p}-intro-brand img { display: block; width: 100%; height: auto; }
+.${p}-intro-brand img[data-on="light"] { display: var(--${p}-on-light, block); }
+.${p}-intro-brand img[data-on="dark"] { display: var(--${p}-on-dark, none); }
+.${p}-intro-seam {
+  position: absolute; top: 0; bottom: 0; left: calc(50% - 0.75px); width: 1.5px; background: var(--${p}-accent); transform-origin: top;
+  animation:
+    ${p}-intro-seam calc(var(--${p}-intro-hold) * 0.5) var(--${p}-intro-ease) calc(var(--${p}-intro-hold) * 0.35) both,
+    ${p}-intro-fade-out calc(var(--${p}-intro-duration) * 0.5) ease-out var(--${p}-intro-hold) forwards;
+}
+.${p}-intro-screen[data-exit="fade"] { animation: ${p}-intro-fade-out var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards, ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards; }
+.${p}-intro-screen[data-exit="lift"] { animation: ${p}-intro-lift var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards, ${p}-intro-done 1ms linear var(--${p}-intro-out) forwards; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door { animation: ${p}-intro-door-start var(--${p}-intro-duration) var(--${p}-intro-ease) var(--${p}-intro-hold) forwards; }
+.${p}-intro-screen[data-exit="doors"] .${p}-intro-door[data-side="end"] { animation-name: ${p}-intro-door-end; }
+@keyframes ${p}-intro-brand-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ${p}-intro-grow { to { scale: var(--${p}-intro-grow, 1); } }
+@keyframes ${p}-intro-fade-out { to { opacity: 0; } }
+@keyframes ${p}-intro-seam { from { transform: scaleY(0); } }
+@keyframes ${p}-intro-lift { to { transform: translate3d(0, -100%, 0); } }
+@keyframes ${p}-intro-door-start { to { transform: translate3d(-101%, 0, 0); } }
+@keyframes ${p}-intro-door-end { to { transform: translate3d(101%, 0, 0); } }
+@keyframes ${p}-intro-done { to { visibility: hidden; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .${p}-intro-screen { display: none; }
   [data-entrance] { animation: none !important; }
   .${p}-button { transition: none; }
   [data-decor-animate] > .${p}-decor-mark, [data-decor-animate] { animation: none !important; }

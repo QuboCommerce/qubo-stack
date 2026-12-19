@@ -2,13 +2,13 @@ import {
   ArrowRight, Award, BadgeCheck, Calendar, Check, CircleCheck, Clock, CreditCard, Download, Droplets, Factory, Fan,
   Flame, Gauge, Gift, Globe, Heart, HeartHandshake, House, Leaf, Lightbulb, Lock, Mail, MapPin, MessageCircle,
   Package, Phone, Plug, Quote, Recycle, Rocket, Ruler, Scissors, Settings, Shield, ShieldCheck, ShoppingBag,
-  ShoppingCart, Smile, Snowflake, Sparkles, Star, Sun, Thermometer, ThumbsUp, Timer, Truck, User, Users, Wind,
+  ShoppingCart, Smile, Snowflake, Sparkles, Star, Sun, Moon, Thermometer, ThumbsUp, Timer, Truck, User, Users, Wind,
   Wrench, Zap, Plus, Minus, X, Navigation, ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight, Instagram, Facebook, Linkedin,
   Youtube, Search, Menu, Bike, BatteryCharging, Flower2, Dumbbell, Sparkle, Building2, Hammer,
   Beef, ChefHat, Croissant, FileText, Camera, Calculator, Dot, Refrigerator, Utensils, Scale, CookingPot, Store, Microwave,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import { lineIcons } from "./icons-line";
 
 /**
@@ -23,7 +23,7 @@ export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = 
   "map-pin": MapPin, "message-circle": MessageCircle, package: Package, phone: Phone, plug: Plug, quote: Quote,
   recycle: Recycle, rocket: Rocket, ruler: Ruler, scissors: Scissors, settings: Settings, shield: Shield,
   "shield-check": ShieldCheck, "shopping-bag": ShoppingBag, "shopping-cart": ShoppingCart, smile: Smile,
-  snowflake: Snowflake, sparkles: Sparkles, star: Star, sun: Sun, thermometer: Thermometer, "thumbs-up": ThumbsUp,
+  snowflake: Snowflake, sparkles: Sparkles, star: Star, sun: Sun, moon: Moon, thermometer: Thermometer, "thumbs-up": ThumbsUp,
   timer: Timer, truck: Truck, user: User, users: Users, wind: Wind, wrench: Wrench, zap: Zap,
   plus: Plus, minus: Minus, x: X, navigation: Navigation, "chevron-down": ChevronDown, "chevron-left": ChevronLeft, "chevron-right": ChevronRight,
   "arrow-up-right": ArrowUpRight, instagram: Instagram, facebook: Facebook, linkedin: Linkedin, youtube: Youtube,
@@ -36,7 +36,21 @@ export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = 
 
 export const iconNames = Object.keys(iconSet);
 
+/** Prefix for the theme's own icons (`theme.brand.glyphs`), drawn from CSS variables. */
+export const GLYPH_PREFIX = "glyph:";
+
 export function IconGlyph({ name, ...props }: { name: string } & LucideProps) {
+  if (name.startsWith(GLYPH_PREFIX)) {
+    const id = name.slice(GLYPH_PREFIX.length).replace(/[^a-z0-9-]/g, "");
+    const size = props.size ?? 24;
+    return (
+      <span
+        aria-hidden="true"
+        className={props.className ? `qb-glyph ${props.className}` : "qb-glyph"}
+        style={{ "--qb-glyph": `var(--qb-glyph-${id})`, "--qb-glyph-size": typeof size === "number" ? `${size}px` : size, ...props.style } as CSSProperties}
+      />
+    );
+  }
   const Glyph = iconSet[name];
   if (!Glyph) return null;
   return <Glyph aria-hidden="true" {...props} />;

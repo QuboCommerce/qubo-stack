@@ -78,7 +78,8 @@
     },
     "publishErrors": {
       "forbidden": "Seuls les propriétaires et les administrateurs peuvent publier.",
-      "generic": "Une erreur est survenue. Vos modifications sont toujours dans l'éditeur."
+      "generic": "Une erreur est survenue. Vos modifications sont toujours dans l'éditeur.",
+      "readOnly": "Ce site est en lecture seule, votre offre ne le couvre pas. Rien n'a été enregistré."
     },
     "ai": {
       "forbidden": "Seuls les propriétaires et les administrateurs peuvent modifier les réglages de l'IA.",
@@ -228,6 +229,13 @@
             "hint": "Un seul style, conçu sur fond sombre."
           }
         },
+        "startTitle": "Mode principal",
+        "startDescription": "Ce qu'un nouveau visiteur voit en premier. Le visiteur peut changer avec le bouton de l'en-tête, son choix est retenu.",
+        "start": {
+          "system": "Suivre l'appareil",
+          "light": "Clair",
+          "dark": "Sombre"
+        },
         "pageDefault": "Page par défaut",
         "mode": {
           "light": "clair",
@@ -354,7 +362,22 @@
         "altText": "Texte alternatif : {label}",
         "avoid": "Mots à éviter",
         "removeWord": "Retirer {word}",
-        "avoidPlaceholder": "révolutionnaire, sans effort, libérez"
+        "avoidPlaceholder": "révolutionnaire, sans effort, libérez",
+        "glyphs": {
+          "title": "Pictos",
+          "description": "Les icônes propres à la marque. Elles se choisissent partout où l'on choisit une icône et prennent la couleur du texte autour.",
+          "add": "Ajouter",
+          "new": "Nouveau picto",
+          "empty": "Pas encore de picto. Collez un SVG pour ajouter le premier.",
+          "name": "Nom du picto",
+          "remove": "Supprimer le picto",
+          "stroke": "Contour",
+          "fill": "Plein",
+          "weight": "Épaisseur",
+          "paths": "Forme",
+          "pathsHint": "Collez un SVG, ou un tracé par ligne. Dessiné dans une boîte {viewBox}. Seule la forme est conservée.",
+          "invalid": "Ce tracé n'est pas valide, la dernière forme valide est conservée."
+        }
       },
       "buttons": {
         "cornersTitle": "Angles et bordures",
@@ -699,12 +722,15 @@
           "translucent": "Dépoli",
           "radial": "Halo"
         },
+        "coverScheme": "Couleurs de",
+        "coverPageScheme": "Schéma de la page",
         "moves": {
           "fade": "Fondu",
           "slide-up": "Glissement vers le haut",
           "slide-down": "Glissement vers le bas",
           "wipe": "Balayage",
-          "circle": "Cercle"
+          "circle": "Cercle",
+          "doors": "Portes"
         },
         "totalMs": "{ms} ms",
         "inUse": "Utilisée",
@@ -753,6 +779,44 @@
           "fade": "Fondu",
           "scale": "Zoom",
           "circle": "Cercle qui s'ouvre"
+        },
+        "intro": {
+          "title": "Intro",
+          "description": "Un écran aux couleurs de la marque qui s'affiche à l'arrivée du visiteur, puis s'efface. Désactivé si le visiteur réduit les animations.",
+          "motionOff": "Les animations sont coupées pour ce thème, l'intro ne s'affiche donc jamais.",
+          "enabled": "Afficher à l'arrivée",
+          "enabledHint": "Sur le site uniquement, jamais dans l'éditeur.",
+          "exit": "Sortie",
+          "exits": {
+            "fade": "Fondu",
+            "lift": "Montée",
+            "doors": "Portes"
+          },
+          "scheme": "Couleurs",
+          "pageScheme": "Schéma de la page",
+          "gradient": "Dégradé",
+          "noGradient": "Aucun",
+          "icon": "Marque",
+          "icons": {
+            "auto": "Auto",
+            "logo": "Logo",
+            "logoInverse": "Logo sur fond sombre",
+            "mark": "Symbole"
+          },
+          "iconMissing": "Ajoutez d'abord un logo dans l'onglet Marque.",
+          "size": "Taille",
+          "seam": "Ligne",
+          "seamHint": "Un fin trait d'accent se dessine au centre avant la sortie.",
+          "hold": "Durée du logo",
+          "duration": "Sortie",
+          "easing": "Courbe",
+          "frequency": "Affichage",
+          "frequencies": {
+            "session": "Une fois par visite",
+            "visit": "À chaque page",
+            "load": "À l'arrivée et au rechargement"
+          },
+          "grow": "Agrandir"
         }
       },
       "schemes": {

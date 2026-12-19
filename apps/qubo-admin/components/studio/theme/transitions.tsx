@@ -1,8 +1,12 @@
 "use client";
 
+import { Intro } from "@qubo/blocks";
 import { previewTransition, resolveEasing } from "@qubo/blocks/runtime";
 import {
   iconMotions,
+  introExits,
+  introFrequencies,
+  introIcons,
   navMoves,
   transitionBackgrounds,
   transitionIcons,
@@ -18,6 +22,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, Group, SliderField, uniqueSlug } from "./controls";
 import { AddButton, DurationField, EasingField, duplicateIn, NameInput, PaintField, PresetRows, roleSwatch, type ThemeUpdate } from "./design-controls";
@@ -100,6 +105,8 @@ export function TransitionsPage({ theme, update, mode }: { theme: Theme; update:
 
   return (
     <div>
+      <IntroGroup theme={theme} mode={mode} setMotion={setMotion} />
+
       <Group
         title={tr("betweenPages")}
         description={off ? tr("motionOff") : tr("betweenPagesHint")}
@@ -139,7 +146,7 @@ export function TransitionsPage({ theme, update, mode }: { theme: Theme; update:
             const id = uniqueSlug("transition", mo.transitions.map((t) => t.id));
             setList((l) => [
               ...l,
-              { id, name: tr("new"), background: "solid", color: { role: "primary", alpha: 1 }, blur: 12, move: "fade", icon: "mark", iconScale: 1, iconRotation: 0, iconMotion: "pulse", durationIn: 300, durationOut: 400, minVisible: 300, easing: "" },
+              { id, name: tr("new"), background: "solid", color: { role: "primary", alpha: 1 }, scheme: "", blur: 12, move: "fade", icon: "mark", iconScale: 1, iconRotation: 0, iconMotion: "pulse", durationIn: 300, durationOut: 400, minVisible: 300, easing: "" },
             ]);
             setOpen(id);
           }}
@@ -148,6 +155,77 @@ export function TransitionsPage({ theme, update, mode }: { theme: Theme; update:
 
       <NavMotion theme={theme} mode={mode} setMotion={setMotion} />
     </div>
+  );
+}
+
+const THEME = "__theme";
+
+function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setMotion: (patch: Partial<Theme["motion"]>, key?: string) => void }) {
+  const tr = useTranslations("studio.theme.transitions.intro");
+  const stage = useRef<HTMLDivElement>(null);
+  const [run, setRun] = useState(0);
+  const i = theme.motion.intro;
+  const set = (patch: Partial<Theme["motion"]["intro"]>, key?: string) => setMotion({ intro: { ...i, ...patch } }, key);
+  const b = theme.brand;
+  const hasIcon = i.icon === "mark" ? !!(b.mark?.url || b.logo?.url) : !!(b.logo?.url || b.logoInverse?.url || b.mark?.url);
+  const play = () => {
+    setRun((n) => n + 1);
+    return new Promise<void>((r) => setTimeout(r, i.hold + i.duration + 100));
+  };
+  return (
+    <Group
+      title={tr("title")}
+      description={theme.motion.profile === "none" ? tr("motionOff") : tr("description")}
+      action={<TestButton onTest={play} />}
+    >
+      <Stage theme={theme} mode={mode} stageRef={stage}>{run > 0 && <Intro key={run} theme={theme} contained />}</Stage>
+      <Field label={tr("enabled")} hint={tr("enabledHint")} inline>
+        <Switch checked={i.enabled} onCheckedChange={(enabled) => set({ enabled })} />
+      </Field>
+      <div className={cn("space-y-3", !i.enabled && "opacity-60")}>
+        <Field label={tr("exit")}>
+          <ToggleGroup type="single" variant="outline" size="sm" value={i.exit} onValueChange={(v) => v && set({ exit: v as typeof i.exit })} className="w-full">
+            {introExits.map((x) => <ToggleGroupItem key={x} value={x} className="flex-1 text-xs">{tr(`exits.${x}`)}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </Field>
+        <Field label={tr("scheme")} inline>
+          <Select value={i.scheme || THEME} onValueChange={(v) => set({ scheme: v === THEME ? "" : v })}>
+            <SelectTrigger size="sm" className="h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={THEME} className="text-xs">{tr("pageScheme")}</SelectItem>
+              {theme.schemes.map((s) => <SelectItem key={s.id} value={s.id} className="text-xs">{s.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label={tr("gradient")} inline>
+          <Select value={i.gradient || THEME} onValueChange={(v) => set({ gradient: v === THEME ? "" : v })}>
+            <SelectTrigger size="sm" className="h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={THEME} className="text-xs">{tr("noGradient")}</SelectItem>
+              {theme.surfaces.gradients.map((g) => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label={tr("icon")} hint={hasIcon ? undefined : tr("iconMissing")}>
+          <ToggleGroup type="single" variant="outline" size="sm" value={i.icon} onValueChange={(v) => v && set({ icon: v as typeof i.icon })} className="w-full">
+            {introIcons.map((x) => <ToggleGroupItem key={x} value={x} className="flex-1 text-xs">{tr(`icons.${x}`)}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </Field>
+        <SliderField label={tr("size")} value={i.iconScale} min={0.25} max={4} step={0.05} format={(v) => `×${v.toFixed(2)}`} onChange={(iconScale) => set({ iconScale }, "intro-scale")} />
+        <SliderField label={tr("grow")} value={i.grow} min={1} max={1.5} step={0.01} format={(v) => `×${v.toFixed(2)}`} onChange={(grow) => set({ grow }, "intro-grow")} />
+        <Field label={tr("seam")} hint={tr("seamHint")} inline>
+          <Switch checked={i.seam} onCheckedChange={(seam) => set({ seam })} />
+        </Field>
+        <DurationField label={tr("hold")} value={i.hold} max={5000} onChange={(hold) => set({ hold }, "intro-hold")} />
+        <DurationField label={tr("duration")} value={i.duration} max={3000} onChange={(duration) => set({ duration }, "intro-duration")} />
+        <EasingField label={tr("easing")} value={i.easing} onChange={(easing) => set({ easing })} />
+        <Field label={tr("frequency")}>
+          <ToggleGroup type="single" variant="outline" size="sm" value={i.frequency} onValueChange={(v) => v && set({ frequency: v as typeof i.frequency })} className="w-full">
+            {introFrequencies.map((x) => <ToggleGroupItem key={x} value={x} className="flex-1 text-xs">{tr(`frequencies.${x}`)}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </Field>
+      </div>
+    </Group>
   );
 }
 
@@ -206,6 +284,15 @@ function TransitionEditor({
           {transitionBackgrounds.map((b) => <ToggleGroupItem key={b} value={b} className="flex-1 text-xs">{tr(`backgrounds.${b}`)}</ToggleGroupItem>)}
         </ToggleGroup>
         <PaintField theme={theme} mode={mode} label={tr("colour")} value={t.color} onChange={(color) => set({ color }, "color")} />
+        <Field label={tr("coverScheme")} inline>
+          <Select value={t.scheme || THEME} onValueChange={(v) => set({ scheme: v === THEME ? "" : v })}>
+            <SelectTrigger size="sm" className="h-8 w-44 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={THEME} className="text-xs">{tr("coverPageScheme")}</SelectItem>
+              {theme.schemes.map((s) => <SelectItem key={s.id} value={s.id} className="text-xs">{s.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
         {t.background === "translucent" && <SliderField label={tr("blur")} value={t.blur} min={0} max={40} format={(v) => `${v}px`} onChange={(blur) => set({ blur }, "blur")} />}
         <Field label={tr("movement")} inline>
           <Select value={t.move} onValueChange={(v) => set({ move: v as Transition["move"] })}>

@@ -6,7 +6,7 @@ import * as studio from "@qubo/studio";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
-import { requireSite } from "@/lib/admin";
+import { requireSite, type WriteScope } from "@/lib/admin";
 import { emitDocumentPublished } from "@/lib/events";
 import { getFormatters } from "@/lib/format-server";
 import { getLocales } from "@/lib/queries";
@@ -40,8 +40,9 @@ export type RevisionItem = {
 
 const canPublish = (role: string) => role === "OWNER" || role === "ADMIN";
 
-async function context(slug: string, needsPublish = false) {
-  const { user, site } = await requireSite(slug);
+async function context(slug: string, needsPublish = false, scope: WriteScope = "content") {
+  const { user, site } = await requireSite(slug, "read");
+  if (site.locked && scope === "content") throw new studio.StudioError("forbidden", (await getTranslations("studio.publishErrors"))("readOnly"));
   if (needsPublish && !canPublish(site.memberRole)) throw new studio.StudioError("forbidden", (await getTranslations("studio.publishErrors"))("forbidden"));
   return { scope: { siteId: site.id, userId: user.id } satisfies studio.Scope, site };
 }
@@ -101,7 +102,7 @@ export async function publishAction(slug: string, input: { documentId: string; b
 /** Reloads the latest server draft (after discard/restore/conflict "use theirs"). */
 export async function loadDraftAction(slug: string, documentId: string) {
   try {
-    const { scope } = await context(slug);
+    const { scope } = await context(slug, false, "read");
     const doc = await studio.getDocument(scope, documentId);
     return { ok: true as const, data: doc.draft, version: doc.draftVersion, hasUnpublishedChanges: doc.hasUnpublishedChanges };
   } catch (e) {
@@ -121,7 +122,7 @@ export async function discardDraftAction(slug: string, documentId: string) {
 
 export async function listRevisionsAction(slug: string, documentId: string): Promise<{ ok: true; revisions: RevisionItem[] } | { ok: false; error: string }> {
   try {
-    const { scope } = await context(slug);
+    const { scope } = await context(slug, false, "read");
     const rows = await studio.listRevisions(scope, documentId, { limit: 50 });
     return {
       ok: true,
@@ -175,7 +176,7 @@ export async function localeTextsAction(
   input: { documentId: string; path: string },
 ): Promise<{ ok: true; locales: LocaleText[] } | { ok: false; error: string }> {
   try {
-    const { scope, site } = await context(slug);
+    const { scope, site } = await context(slug, false, "read");
     const rows = await getLocales(site.id);
     const { localeName } = await getFormatters();
     const multilingual = (site.capabilities ?? []).includes("locales");

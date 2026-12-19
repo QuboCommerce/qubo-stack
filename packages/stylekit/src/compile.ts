@@ -2,11 +2,12 @@ import { formatOklch, parseColor } from "./color";
 import {
   activeModes,
   normalizeRef,
+  resolveRoleColor,
   resolveRoleRef,
   roleMapFor,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Gradient, Mode, Paint, Role, Scheme, Theme } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Glyph, Gradient, Mode, Paint, Role, Scheme, Theme } from "./schema";
 import { fontRoles, roles } from "./schema";
 
 export const CSS_PREFIX = "qb";
@@ -99,20 +100,51 @@ function effectDeclarations(e: Effect): string[] {
   ];
 }
 
-function roleDeclarations(scheme: Scheme, mode: Mode): string[] {
+/**
+ * Surface tone of a scheme in a mode, as switches blocks can read without
+ * knowing the palette: `--qb-on-light` / `--qb-on-dark` are `display` values
+ * (show art made for that tone, hide the other) and `--qb-blend-plate` is the
+ * light plate white-keyed packshots multiply against on dark grounds.
+ * `--qb-glow` is the centre of the soft light set behind cut-out packshots:
+ * near white on light grounds, a raised tint of the ground on dark ones.
+ */
+function toneDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
+  const bg = resolveRoleColor(theme, scheme, mode, "background");
+  const dark = bg ? bg.l < 0.55 : mode === "dark";
+  return [
+    `--${CSS_PREFIX}-tone: ${dark ? "dark" : "light"};`,
+    `--${CSS_PREFIX}-on-light: ${dark ? "none" : "block"};`,
+    `--${CSS_PREFIX}-on-dark: ${dark ? "block" : "none"};`,
+    `--${CSS_PREFIX}-blend-plate: ${dark ? `color-mix(in oklch, var(${roleVar("heading")}) 86%, var(${roleVar("background")}))` : "transparent"};`,
+    `--${CSS_PREFIX}-glow: ${dark ? `color-mix(in oklab, var(${roleVar("heading")}) 18%, var(${roleVar("background")}))` : `color-mix(in oklab, #fff 85%, var(${roleVar("background")}))`};`,
+  ];
+}
+
+function roleDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
   const map = roleMapFor(scheme, mode);
   if (!map) return [];
-  return roles.map((role) => {
+  return [...roles.map((role) => {
     const r = resolveRoleRef(map, role, mode);
     const value = r.ref
       ? refExpression(r.ref)
       : colorExpression(`var(${roleVar(r.fallback!.role)})`, r.fallback!.mix);
     return `${roleVar(role)}: ${value};`;
-  });
+  }), ...toneDeclarations(theme, scheme, mode)];
 }
 
 const block = (selector: string, decls: string[], indent = "") =>
   decls.length ? `${indent}${selector} {\n${decls.map((d) => `${indent}  ${d}`).join("\n")}\n${indent}}` : "";
+
+/** Standalone SVG for a brand glyph, drawn in black (it is used as a mask). */
+export function glyphSvg(g: Glyph): string {
+  const paint = g.style === "fill" ? `fill="#000"` : `fill="none" stroke="#000" stroke-width="${g.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${g.viewBox}" ${paint}>${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+}
+
+/** CSS `url()` of a glyph as a data URI. */
+export function glyphUrl(g: Glyph): string {
+  return `url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g)).replace(/'/g, "%27")}")`;
+}
 
 export type CompileOptions = {
   /** Resolves a font file `src` (usually an asset id) to a public URL. */
@@ -122,11 +154,13 @@ export type CompileOptions = {
 /**
  * Google Fonts stylesheet for the theme's `google` fonts, requesting only the
  * weights its type roles use (plus 400/700 for body copy and <strong>), or
- * every declared weight when the theme turns on a section kit.
+ * every declared weight when the theme turns on a section kit. Fonts no role
+ * uses are the theme's library of alternates and are not downloaded.
  * Returns null when the theme uses no Google fonts.
  */
 export function googleFontsUrl(theme: Theme): string | null {
-  const google = theme.typeset.fonts.filter((f) => f.source === "google");
+  const used = new Set(Object.values(theme.typeset.roles).map((r) => r.font));
+  const google = theme.typeset.fonts.filter((f) => f.source === "google" && used.has(f.id));
   if (!google.length) return null;
   const families = google.map((font) => {
     const available = font.weights;
@@ -286,14 +320,15 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
 
   const [firstMode] = activeModes(theme);
   for (const scheme of theme.schemes) {
-    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(scheme, firstMode!), ...paint]));
+    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(theme, scheme, firstMode!), ...paint]));
   }
 
   if (theme.modeStrategy === "dual") {
     const dark = theme.schemes
       .filter((s) => s.dark)
-      .map((s) => ({ id: s.id, decls: roleDeclarations(s, "dark") }));
+      .map((s) => ({ id: s.id, decls: roleDeclarations(theme, s, "dark") }));
     for (const s of dark) parts.push(block(schemeSel(s.id, "dark"), s.decls));
+    parts.push(block(`${t}[data-mode="light"]`, ["color-scheme: light;"]), block(`${t}[data-mode="dark"]`, ["color-scheme: dark;"]));
     const system = dark.map((s) => block(schemeSel(s.id, "system"), s.decls, "  ")).join("\n");
     if (system) parts.push(`@media (prefers-color-scheme: dark) {\n${system}\n}`);
   }
@@ -302,6 +337,7 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
     parts.push(block(`${t} [data-button-style="${style.id}"]`, buttonDeclarations(theme, style)));
   }
 
+  if (theme.brand.glyphs.length) parts.push(block(t, theme.brand.glyphs.map((g) => `--${CSS_PREFIX}-glyph-${g.id}: ${glyphUrl(g)};`)));
   for (const g of theme.surfaces.gradients) {
     parts.push(block(`${t} [data-gradient="${g.id}"]`, [`background-image: ${gradientExpression(g)};`]));
   }

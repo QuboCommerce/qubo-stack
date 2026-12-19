@@ -26,7 +26,6 @@
       "notInPlan": "Hors de votre offre",
       "published": "Publié",
       "draft": "Brouillon",
-      "upgradeToOpen": "Passez à l'offre supérieure pour l'ouvrir",
       "viewSite": "Voir le site",
       "unreadIn": "{count} non lus dans {name}",
       "findPlaceholder": "Trouver un site ou une organisation",
@@ -45,7 +44,8 @@
       "orgLimitReason": "Votre offre {plan} inclut {limit, plural, one {# organisation} other {# organisations}}.",
       "siteLimitReason": "Votre offre {plan} inclut {limit, plural, one {# site} other {# sites}}.",
       "noOrgToManage": "Vous ne gérez aucune organisation où l'ajouter.",
-      "upgradeHint": "{reason} Ouvrez le portail pour changer d'offre."
+      "upgradeHint": "{reason} Ouvrez le portail pour changer d'offre.",
+      "readOnly": "Lecture seule"
     },
     "create": {
       "cancel": "Annuler",
@@ -98,7 +98,11 @@
       }
     },
     "more": "Plus",
-    "tabBar": "Sections"
+    "tabBar": "Sections",
+    "readOnly": {
+      "banner": "Lecture seule : votre offre ne couvre pas {site}. Vous pouvez tout consulter, traiter les commandes et répondre aux messages, mais pas modifier le site.",
+      "details": "Voir l'offre"
+    }
   },
   "commandMenu": {
     "title": "Recherche",
