@@ -51,7 +51,7 @@ async function ensureItem(tx: Tx, variantId: string) {
 
 /** Compare-and-set: only applies when the stock is still `expected`, else returns the current value. */
 export async function setQuantity(input: { site: string; variantId: string; expected: number; next: number }): Promise<StockResult> {
-  const { site, siteId, user } = await requireSite(input.site);
+  const { site, siteId, user } = await requireSite(input.site, "ops");
   const t = await errors();
   const parsed = z.object({ expected: qty, next: qty }).safeParse(input);
   if (!parsed.success) return { ok: false, error: t("quantity", { max: MAX }) };
@@ -81,7 +81,7 @@ export type AdjustReason = (typeof reasons)[number];
 
 /** Records a delta with a reason. Stock never goes below zero; history keeps what was actually applied. */
 export async function adjustStock(input: { site: string; variantId: string; delta: number; reason: AdjustReason; note?: string }): Promise<StockResult> {
-  const { site, siteId, user } = await requireSite(input.site);
+  const { site, siteId, user } = await requireSite(input.site, "ops");
   const t = await errors();
   const parsed = z
     .object({
@@ -120,7 +120,7 @@ export async function adjustStock(input: { site: string; variantId: string; delt
 export type ItemSettings = { lowStockThreshold: number; tracked: boolean; supplier?: string; storageLocation?: string };
 
 export async function updateItem(input: { site: string; variantId: string } & ItemSettings): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { site, siteId } = await requireSite(input.site);
+  const { site, siteId } = await requireSite(input.site, "ops");
   const t = await errors();
   const parsed = z
     .object({
@@ -153,7 +153,7 @@ export async function updateItem(input: { site: string; variantId: string } & It
 
 /** Sheet data, loaded when an item is opened. */
 export async function loadItem(input: { site: string; variantId: string }): Promise<{ ok: true; item: InventoryDetail } | { ok: false; error: string }> {
-  const { siteId } = await requireSite(input.site);
+  const { siteId } = await requireSite(input.site, "read");
   const t = await errors();
   const item = z.guid().safeParse(input.variantId).success ? await getInventoryDetail(siteId, input.variantId) : null;
   return item ? { ok: true, item } : { ok: false, error: t("notFound") };

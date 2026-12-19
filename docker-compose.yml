@@ -50,6 +50,7 @@ services:
       - RESEND_WEBHOOK_SECRET=${RESEND_WEBHOOK_SECRET:-}
       - PORTAL_URL=${PORTAL_URL:-}
       - QUBO_CHANNEL=${QUBO_CHANNEL:-stable}
+      - QUBO_OPERATOR_EMAILS=${QUBO_OPERATOR_EMAILS:-}
       - PORT=3333
       # Custom domains: DNS checks and the routes the edge polls (GET /v1/edge/traefik).
       - ADMIN_SUBDOMAIN=${ADMIN_SUBDOMAIN:-qubo}
@@ -101,6 +102,8 @@ services:
       - PLATFORM_BASE_DOMAIN=${PLATFORM_BASE_DOMAIN:-}
       - QUBO_SERVER_IP=${QUBO_SERVER_IP:-}
       - QUBO_DNS_SERVERS=${QUBO_DNS_SERVERS:-}
+      # Plan limits never apply to these accounts (support access).
+      - QUBO_OPERATOR_EMAILS=${QUBO_OPERATOR_EMAILS:-}
       # Inbox replies are e-mailed from the admin.
       - RESEND_API_KEY=${RESEND_API_KEY}
       - EMAIL_FROM=${EMAIL_FROM:-}

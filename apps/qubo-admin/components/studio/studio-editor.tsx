@@ -89,6 +89,8 @@ export type StudioEditorProps = {
   themeRecord: ThemeRecord | null;
   audience: "merchant" | "builder";
   canPublish: boolean;
+  /** Site outside the plan: the canvas behaves as a follower, nothing can be changed. */
+  readOnly?: boolean;
   locale: string;
 };
 
@@ -198,7 +200,7 @@ export function StudioEditor(props: StudioEditorProps) {
 
   // One editing tab per document; everyone else follows live (read-only).
   const lease = useStudioLease({ siteId: site.id, documentId: doc.id, onLost: () => void sync.flush() });
-  const following = lease.role === "follower";
+  const following = lease.role === "follower" || !!props.readOnly;
   const followingRef = useRef(following);
   followingRef.current = following;
   const pushRef = useRef<(data: unknown) => void>(() => {});

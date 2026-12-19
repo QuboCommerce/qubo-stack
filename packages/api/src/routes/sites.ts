@@ -18,7 +18,7 @@ export const sites = new Elysia({ prefix: "/sites" })
   })
   .get("/current/stats", async ({ site, actor, status }) => {
     if (!site) return status(400, { error: "site_not_resolved" });
-    const gate = await assertSiteEditable(actor, site);
+    const gate = await assertSiteEditable(actor, site, "read");
     if (gate === "locked") return status(402, { error: "site_locked" });
     if (gate !== "ok") return status(403, { error: "forbidden" });
 

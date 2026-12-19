@@ -3,7 +3,7 @@
 import * as studio from "@qubo/studio";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
-import { requireSite } from "@/lib/admin";
+import { requireSite, type WriteScope } from "@/lib/admin";
 import type { SaveOutcome } from "./studio-actions";
 import { emitThemePublished } from "@/lib/events";
 
@@ -15,8 +15,9 @@ import { emitThemePublished } from "@/lib/events";
 
 const canPublish = (role: string) => role === "OWNER" || role === "ADMIN";
 
-async function context(slug: string, needsPublish = false) {
-  const { user, site } = await requireSite(slug);
+async function context(slug: string, needsPublish = false, scope: WriteScope = "content") {
+  const { user, site } = await requireSite(slug, "read");
+  if (site.locked && scope === "content") throw new studio.StudioError("forbidden", (await getTranslations("studio.publishErrors"))("readOnly"));
   if (needsPublish && !canPublish(site.memberRole)) {
     const t = await getTranslations("onlineStore.errors");
     throw new studio.StudioError("forbidden", t("onlyAdmins"));
@@ -62,7 +63,7 @@ export async function saveThemeDraftAction(
 
 export async function loadThemeAction(slug: string, themeId: string) {
   try {
-    const { scope } = await context(slug);
+    const { scope } = await context(slug, false, "read");
     const t = await studio.getTheme(scope, themeId);
     return { ok: true as const, data: t.draft as unknown, version: t.draftVersion, hasUnpublishedChanges: t.hasUnpublishedChanges };
   } catch (e) {
@@ -88,7 +89,7 @@ export async function publishThemeAction(slug: string, input: { themeId: string;
 /** Discards unpublished theme edits: the draft goes back to the live copy. */
 export async function discardThemeDraftAction(slug: string, themeId: string) {
   try {
-    const { scope } = await context(slug);
+    const { scope } = await context(slug, false, "read");
     const t = await studio.getTheme(scope, themeId);
     if (!t.published) return { ok: false as const, error: (await getTranslations("onlineStore.errors"))("neverPublished") };
     await studio.saveThemeDraft(scope, { id: themeId, data: t.published, baseVersion: t.draftVersion });
@@ -105,7 +106,7 @@ export async function listThemeRevisionsAction(
   themeId: string,
 ): Promise<{ ok: true; revisions: ThemeRevisionItem[] } | { ok: false; error: string }> {
   try {
-    const { scope } = await context(slug);
+    const { scope } = await context(slug, false, "read");
     const rows = await studio.listThemeRevisions(scope, themeId);
     return { ok: true, revisions: rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) };
   } catch (e) {

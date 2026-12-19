@@ -78,7 +78,8 @@
     },
     "publishErrors": {
       "forbidden": "Seuls les propriétaires et les administrateurs peuvent publier.",
-      "generic": "Une erreur est survenue. Vos modifications sont toujours dans l'éditeur."
+      "generic": "Une erreur est survenue. Vos modifications sont toujours dans l'éditeur.",
+      "readOnly": "Ce site est en lecture seule, votre offre ne le couvre pas. Rien n'a été enregistré."
     },
     "ai": {
       "forbidden": "Seuls les propriétaires et les administrateurs peuvent modifier les réglages de l'IA.",

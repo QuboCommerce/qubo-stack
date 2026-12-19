@@ -26,7 +26,6 @@
       "notInPlan": "Not in your plan",
       "published": "Published",
       "draft": "Draft",
-      "upgradeToOpen": "Upgrade to open",
       "viewSite": "View site",
       "unreadIn": "{count} unread in {name}",
       "findPlaceholder": "Find a site or organisation",
@@ -45,7 +44,8 @@
       "orgLimitReason": "Your {plan} plan covers {limit, plural, one {# organisation} other {# organisations}}.",
       "siteLimitReason": "Your {plan} plan covers {limit, plural, one {# site} other {# sites}}.",
       "noOrgToManage": "You don't manage an organisation to put it in.",
-      "upgradeHint": "{reason} Open the portal to upgrade."
+      "upgradeHint": "{reason} Open the portal to upgrade.",
+      "readOnly": "Read-only"
     },
     "create": {
       "cancel": "Cancel",
@@ -98,7 +98,11 @@
       }
     },
     "more": "More",
-    "tabBar": "Sections"
+    "tabBar": "Sections",
+    "readOnly": {
+      "banner": "Read-only: your plan doesn't cover {site}. You can look at everything, handle orders and answer messages, but not change the site.",
+      "details": "See plan"
+    }
   },
   "commandMenu": {
     "title": "Search",

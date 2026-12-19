@@ -29,9 +29,10 @@ const version = (h: string | undefined) => {
 
 export const studioRoutes = new Elysia({ prefix: "/studio" })
   .use(tenancy)
-  .resolve(async ({ site, actor, status }) => {
+  .resolve(async ({ site, actor, status, request }) => {
     if (!site) return status(400, { error: "site_not_resolved" });
-    const gate = await assertSiteEditable(actor, site);
+    const read = request.method === "GET" || request.method === "HEAD";
+    const gate = await assertSiteEditable(actor, site, read ? "read" : "write");
     if (gate === "locked") return status(402, { error: "site_locked" });
     if (gate !== "ok" || !actor) return status(403, { error: "forbidden" });
     return { scope: { siteId: site.id, userId: actor.id } satisfies studio.Scope, siteSlug: site.slug };

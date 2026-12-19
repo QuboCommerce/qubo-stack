@@ -67,7 +67,8 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
           : null
       }
       audience={user.role === "ADMIN" ? "builder" : "merchant"}
-      canPublish={site.memberRole === "OWNER" || site.memberRole === "ADMIN"}
+      canPublish={!site.locked && (site.memberRole === "OWNER" || site.memberRole === "ADMIN")}
+      readOnly={site.locked}
       locale={site.locale}
     />
     </LiveEvents>

@@ -129,16 +129,18 @@ export async function assertSiteAccess(
 
 /**
  * Membership plus licence: sites outside the plan (see `access()` in
- * @qubo/portal-client) stay live on the storefront but can't be edited.
- * Use this for every back-office read or write; `assertSiteAccess` alone only
- * answers "is this person staff here".
+ * @qubo/portal-client) stay live on the storefront and readable in the back office,
+ * but can't be edited. Reads pass `"read"`; writes get "locked" on such a site unless
+ * the actor is an operator or the instance runs in dev mode.
  */
 export async function assertSiteEditable(
   actor: ActorContext | null,
   siteContext: SiteContext,
+  intent: "read" | "write" = "write",
 ): Promise<"ok" | "forbidden" | "locked"> {
   if (!(await assertSiteAccess(actor, siteContext))) return "forbidden";
-  return (await access()).lockedSiteIds.has(siteContext.id) ? "locked" : "ok";
+  if (intent === "read") return "ok";
+  return (await access({ email: actor?.email })).lockedSiteIds.has(siteContext.id) ? "locked" : "ok";
 }
 
 /** Every site the actor can switch between, for the admin site picker. */

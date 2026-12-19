@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FREE_LIMITS } from "@qubo/protocol";
-import { accessFor, type Entitlements } from "../src";
+import { accessFor, bypassFor, type Entitlements } from "../src";
 
 const ent = (orgs: number | null, sites: number | null): Entitlements => ({
   source: "licence", plan: "growth", features: [], limits: { ...FREE_LIMITS, orgs, sites },
@@ -49,5 +49,24 @@ describe("accessFor (pooled limits)", () => {
   it("unlimited", () => {
     const a = accessFor(ent(null, null), orgs, []);
     expect(a.orgs.canCreate && a.sites.canCreate).toBe(true);
+  });
+
+  it("a bypass lifts locks and creation limits", () => {
+    const a = accessFor(ent(1, 1), orgs, [
+      { id: "hm-site", organizationId: "hm", createdAt: d(2) },
+      { id: "tailg-site", organizationId: "tailg", createdAt: d(6) },
+    ], "operator");
+    expect(a.lockedSiteIds.size + a.lockedOrgIds.size).toBe(0);
+    expect(a.sites).toMatchObject({ used: 2, canCreate: true });
+  });
+});
+
+describe("bypassFor", () => {
+  it("dev mode, then operator emails (case and spaces ignored), else none", () => {
+    expect(bypassFor("a@b.c", { QUBO_DEV: "1" })).toBe("dev");
+    expect(bypassFor("a@b.c", { QUBO_DEV: "1", QUBO_COMMERCIAL_LOCKS: "1" })).toBe(null);
+    expect(bypassFor("Ali@Example.com", { QUBO_OPERATOR_EMAILS: "x@y.z, ali@example.com" })).toBe("operator");
+    expect(bypassFor("owner@shop.be", { QUBO_OPERATOR_EMAILS: "ali@example.com" })).toBe(null);
+    expect(bypassFor(undefined, {})).toBe(null);
   });
 });

@@ -16,8 +16,9 @@ export async function generateMetadata() {
 }
 
 /**
- * Where requireSite sends sites outside the instance's plan. Loads nothing from
- * the locked site beyond its name; the storefront keeps serving visitors.
+ * Explains why a site outside the instance's plan is read-only. Linked from the
+ * read-only banner, and where requireSite sends a refused write. The storefront
+ * keeps serving visitors.
  */
 export default async function Locked({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   const { site: slug } = await searchParams;
@@ -65,13 +66,18 @@ export default async function Locked({ searchParams }: { searchParams: Promise<{
             <div><dt className="text-muted-foreground">{t("sites")}</dt><dd className="font-medium">{licence.sites.limit === null ? t("sitesUnlimited", { used: licence.sites.used }) : t("sitesLimited", { used: licence.sites.used, limit: licence.sites.limit })}</dd></div>
           </dl>
 
-          {portalHref && (
-            <Button asChild className="mt-5 w-full">
-              <Link href={portalHref}>
-                {licence.entitlements.source === "unlinked" ? t("linkPortal") : t("upgrade")} <ArrowRight />
-              </Link>
+          <div className="mt-5 grid gap-2">
+            {portalHref && (
+              <Button asChild className="w-full">
+                <Link href={portalHref}>
+                  {licence.entitlements.source === "unlinked" ? t("linkPortal") : t("upgrade")} <ArrowRight />
+                </Link>
+              </Button>
+            )}
+            <Button asChild variant="outline" className="w-full">
+              <Link href={`/${locked.slug}`}>{t("openReadOnly")}</Link>
             </Button>
-          )}
+          </div>
         </section>
 
         {open.length > 0 && (

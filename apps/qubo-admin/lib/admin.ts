@@ -6,6 +6,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { getTranslations } from "next-intl/server";
 import { siteUrl } from "@qubo/shared/site-url";
 import { access } from "@qubo/portal-client";
 import { auth } from "@/lib/auth";
@@ -61,7 +62,7 @@ export const getUserSites = cache(async () => {
     const own = domains.filter((d) => d.siteId === r.id);
     return {
       ...r,
-      /** Outside the instance's plan: storefront stays live, admin is closed (see requireSite). */
+      /** Outside the instance's plan: storefront stays live, admin is read-only (see requireSite). */
       locked: licence.lockedSiteIds.has(r.id),
       /** Primary domain as configured (may be unverified); for display only. */
       domain: own.find((d) => d.isPrimary)?.hostname ?? null,
@@ -73,25 +74,61 @@ export const getUserSites = cache(async () => {
 
 export type AdminSite = Awaited<ReturnType<typeof getUserSites>>[number];
 
-/** Plan usage and locks for this instance, once per request. */
-export const getAccess = cache(() => access());
+/** Plan usage and locks for this instance, once per request; operators and dev mode bypass. */
+export const getAccess = cache(async () => access({ email: (await requireUser()).email }));
 
 /**
- * Resolves the site from the URL segment; 404 if the user isn't a member.
- * Sites outside the plan redirect to /locked before any page data loads; this
- * runs for every page, layout and server action, so the lock can't be bypassed client-side.
+ * What an action does: "content" (the default: pages, catalogue, settings) is refused on a
+ * read-only site; "ops" (orders, stock, inbox) and "read" (loaders, searches) stay open.
  */
-export const requireSite = cache(async (slug: string) => {
+export type WriteScope = "content" | "ops" | "read";
+
+const resolveSite = cache(async (slug: string) => {
   const [currentUser, sites] = await Promise.all([requireUser(), getUserSites()]);
   const current = sites.find((s) => s.slug === slug);
   if (!current) notFound();
-  if (current.locked) redirect(`/locked?site=${encodeURIComponent(current.slug)}`);
   return { user: currentUser, site: current, sites, siteId: current.id };
 });
 
+/**
+ * Resolves the site from the URL segment; 404 if the user isn't a member.
+ *
+ * Sites outside the plan open read-only. This runs for every page, layout and server
+ * action, so the write guard lives here: a server action (`next-action` header) on a
+ * read-only site is sent to /locked unless it declares the "ops" scope (orders, stock,
+ * inbox), which keeps working so the merchant's own customers are never affected.
+ * Route handlers that write call `readOnlyResponse` themselves.
+ */
+export async function requireSite(slug: string, scope: WriteScope = "content") {
+  const resolved = await resolveSite(slug);
+  if (resolved.site.locked && scope === "content" && (await headers()).has("next-action")) await readOnlyRedirect(resolved.site.slug);
+  return resolved;
+}
+
+/** Route handlers that write content answer this instead (their clients expect JSON). */
+export async function readOnlyResponse(site: { locked: boolean }): Promise<Response | null> {
+  if (!site.locked) return null;
+  return Response.json({ error: (await getTranslations("studio.publishErrors"))("readOnly") }, { status: 402 });
+}
+
+/**
+ * Next recognises a redirect by its digest, not its message. Actions that let it
+ * through land on /locked; actions that catch errors and show `e.message` show this
+ * sentence instead of "NEXT_REDIRECT".
+ */
+async function readOnlyRedirect(slug: string): Promise<never> {
+  const message = (await getTranslations("studio.publishErrors"))("readOnly");
+  try {
+    redirect(`/locked?site=${encodeURIComponent(slug)}`);
+  } catch (e) {
+    if (e instanceof Error) e.message = message;
+    throw e;
+  }
+}
+
 /** Server actions receive the site slug from a hidden `site` field. */
-export async function requireSiteFromForm(formData: FormData) {
+export async function requireSiteFromForm(formData: FormData, scope: WriteScope = "content") {
   const slug = formData.get("site");
   if (typeof slug !== "string" || !slug) throw new Error("Missing site.");
-  return requireSite(slug);
+  return requireSite(slug, scope);
 }

@@ -38,7 +38,7 @@ export async function listMediaAction(input: {
   kind?: "image" | "video" | "document";
   before?: string;
 }): Promise<MediaPage> {
-  const { site } = await requireSite(input.site);
+  const { site } = await requireSite(input.site, "read");
   const p = z
     .object({ scope: Scope, lens: Lens.optional(), tag: z.string().max(40).optional(), q: z.string().max(100).optional(), kind: Kind.optional(), before: z.iso.datetime().optional() })
     .parse(input);
@@ -49,7 +49,7 @@ export type MediaFacets = { lenses: MediaLens[]; tags: { tag: string; count: num
 
 /** Lenses this site can show (a module lens only when its capability is on) and the organisation's tags. */
 export async function mediaFacetsAction(input: { site: string }): Promise<MediaFacets> {
-  const { site } = await requireSite(input.site);
+  const { site } = await requireSite(input.site, "read");
   const caps = new Set<string>(site.capabilities);
   const lenses = MEDIA_LENSES.filter((l) => {
     if (l === "products") return caps.has("catalog") || caps.has("commerce");
@@ -62,7 +62,7 @@ export async function mediaFacetsAction(input: { site: string }): Promise<MediaF
 export type ProductCardPage = { cards: (Omit<ProductCard, "images"> & { images: (ProductCard["images"][number] & { src: string })[] })[]; more: boolean };
 
 export async function listProductCardsAction(input: { site: string; q?: string; missing?: boolean; offset?: number }): Promise<ProductCardPage> {
-  const { siteId } = await requireSite(input.site);
+  const { siteId } = await requireSite(input.site, "read");
   const p = z.object({ q: z.string().max(100).optional(), missing: z.boolean().optional(), offset: z.number().int().min(0).max(100_000).optional() }).parse(input);
   const page = await listProductCards({ siteId, ...p });
   return { ...page, cards: page.cards.map((c) => ({ ...c, images: c.images.map((i) => ({ ...i, src: assetUrl(i.url) ?? i.url })) })) };
@@ -71,7 +71,7 @@ export async function listProductCardsAction(input: { site: string; q?: string; 
 export type MediaUsage = { documents: { id: string; title: string | null }[]; products: { id: string; name: string }[] };
 
 export async function mediaUsageAction(input: { site: string; id: string }): Promise<MediaUsage> {
-  const { site } = await requireSite(input.site);
+  const { site } = await requireSite(input.site, "read");
   const id = z.uuid().parse(input.id);
   const [row] = await db.select({ id: asset.id }).from(asset).where(and(eq(asset.id, id), eq(asset.organizationId, site.organizationId)));
   if (!row) return { documents: [], products: [] };
