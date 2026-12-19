@@ -1123,6 +1123,14 @@ settings can't change. The storefront was never affected and still isn't.
 - Known gap: on a read-only site the forms still look editable; the guard refuses on save.
   Disabling the controls up front is follow-up work. The Portal KB entry `plan-limits` still
   says "locked in the back office" (qubo-portal repo).
+- Prod state (2026-12-19): the HM Froid portal account has a Growth `license` row (unbilled,
+  2 orgs, 4 sites); Wooster (slug `wooster`, H&M org) was built on prod with
+  `scripts/sites/wooster.ts` run inside `qubo-elysia` and published, primary domain
+  `wooster.be` waiting on DNS at Easyhost. TailG's `published_at` was cleared (no orders).
+  `QUBO_DNS_SERVERS` was removed from the prod `.env` as #44 asked: OVH's servers refused
+  every non-OVH zone, so wooster.be and tailg.be could never verify.
+  Then it still saw the old Easyhost records: the API's long-lived `Resolver` keeps a c-ares
+  query cache (misses too, up to the TTL). `dns()` now builds a fresh resolver per check.
 
 ## Roadmap
 
