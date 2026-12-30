@@ -1,4 +1,4 @@
-import { defineBlock, f } from "../../core";
+import { defineBlock, f, nodeRoot } from "../../core";
 import { ChatWidget } from "../chat";
 
 const text = (label: string, value: string, multiline = false) => f.text({ label, default: value, inline: false, multiline });
@@ -56,6 +56,7 @@ export const ChatLauncher = defineBlock({
     const editing = ctx.isEditing || !siteId;
     return (
       <ChatWidget
+        root={nodeRoot(ctx)}
         siteId={siteId ?? "preview"}
         preview={editing}
         position={p.position}

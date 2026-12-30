@@ -101,6 +101,7 @@ export function ChatWidget({
   allowFiles = true,
   assistant,
   preview,
+  root,
 }: {
   siteId: string;
   labels: ChatLabels;
@@ -110,6 +111,8 @@ export function ChatWidget({
   assistant?: ChatAssistantProps;
   /** Editor: render open with sample messages and never touch the network. */
   preview?: boolean;
+  /** The node handle of the block this widget is the root of. */
+  root?: { ref?: (element: Element | null) => void; "data-qb-node"?: string };
 }) {
   const [open, setOpen] = useState(Boolean(preview));
   const [thread, setThread] = useState<Thread | null>(preview ? { conversationId: "preview", contact: { name: null, email: null }, messages: sample } : null);
@@ -305,7 +308,7 @@ export function ChatWidget({
   }
 
   return (
-    <div className="qb-chat" data-position={position} data-preview={preview || undefined}>
+    <div {...root} className="qb-chat" data-position={position} data-preview={preview || undefined}>
       {open && (
         <div className="qb-chat-panel" role="dialog" aria-label={labels.title}>
           <header className="qb-chat-head">

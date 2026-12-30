@@ -1,7 +1,14 @@
 import { z } from "zod";
-import type { BlockRegistry } from "./define";
+import type { BlockDefinition, BlockRegistry } from "./define";
 import type { Capability } from "./context";
 import { pageRootSchema } from "./page-fields";
+
+/** Raw CSS is never offered to the AI: its fields are left out of the contract. */
+function withoutCss<S extends { properties?: Record<string, unknown> }>(schema: S, def: BlockDefinition): S {
+  const properties = { ...schema.properties };
+  for (const [key, field] of Object.entries(def.fields)) if (field.kind === "css") delete properties[key];
+  return { ...schema, properties };
+}
 
 /**
  * JSON Schema for every block the site can use — the contract an AI generator
@@ -15,7 +22,7 @@ export function toJsonSchema(registry: BlockRegistry, opts: { capabilities?: rea
     description: def.description,
     properties: {
       type: { const: def.name },
-      props: z.toJSONSchema(def.schema, { io: "input", unrepresentable: "any" }),
+      props: withoutCss(z.toJSONSchema(def.schema, { io: "input", unrepresentable: "any" }), def),
     },
     required: ["type", "props"],
     additionalProperties: false,

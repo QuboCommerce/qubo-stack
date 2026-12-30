@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { z } from "zod";
 import { chromeToResponsive, SectionChrome, sectionChrome, sectionChromeFields, type SectionChromeValue } from "./chrome";
 import type { BlockContext, Capability, RenderMetadata } from "./context";
+import { isTuned } from "./tune";
 import {
   defaultsOf,
   f,
@@ -39,6 +40,7 @@ export type SlotRender = (props?: {
   allow?: string[];
   disallow?: string[];
   as?: React.ElementType;
+  ref?: React.Ref<Element>;
 }) => ReactNode;
 
 type RenderValue<D extends AnyFieldDef> = D extends SlotDef
@@ -97,20 +99,28 @@ export type BlockDefinition<F extends FieldMap = FieldMap> = Omit<BlockInput<F>,
 
 type PuckProps = Record<string, unknown> & {
   id?: string;
-  puck?: { metadata?: RenderMetadata; isEditing?: boolean };
+  puck?: { metadata?: RenderMetadata; isEditing?: boolean; dragRef?: BlockContext["dragRef"] };
 };
+
+/**
+ * Props every node has on top of its block's own fields. Declared once here, not
+ * per block; both are unset until used, so stored documents do not change.
+ */
+export const nodeFields = { tune: f.tune(), css: f.css() };
 
 function contextFrom(props: PuckProps): BlockContext {
   return {
     id: props.id ?? "",
     isEditing: props.puck?.isEditing ?? false,
     metadata: props.puck?.metadata ?? {},
+    dragRef: props.puck?.dragRef ?? null,
+    tuned: isTuned(props.tune) || (typeof props.css === "string" && props.css.trim() !== ""),
   };
 }
 
 function build<F extends FieldMap>(input: BlockInput<F>, kind: BlockKind, wrap?: (props: PuckProps, ctx: BlockContext, inner: ReactNode) => ReactNode): BlockDefinition<F> {
   const version = input.version ?? 1;
-  const { render, ...rest } = input;
+  const { render, ...rest } = { ...input, fields: { ...input.fields, ...nodeFields } as unknown as F };
   const component = (raw: Record<string, unknown>) => {
     // Fill props missing from older documents / partial preset children so
     // render functions can rely on every declared field being present.
@@ -120,7 +130,7 @@ function build<F extends FieldMap>(input: BlockInput<F>, kind: BlockKind, wrap?:
       const step = input.migrate?.[v + 1];
       if (step) upgraded = { ...step(upgraded), puck: raw.puck, id: raw.id };
     }
-    const props = fillDefaults(input.fields, upgraded) as PuckProps;
+    const props = fillDefaults(rest.fields, upgraded) as PuckProps;
     const ctx = contextFrom(props);
     const inner = render(props as unknown as RenderValues<F> & { id: string }, ctx);
     return wrap ? wrap(props, ctx, inner) : inner;
@@ -130,8 +140,8 @@ function build<F extends FieldMap>(input: BlockInput<F>, kind: BlockKind, wrap?:
     kind,
     version,
     presets: input.presets ?? [],
-    schema: objectSchema(input.fields) as unknown as z.ZodType<InferValues<F>>,
-    defaults: { ...defaultsOf(input.fields), _v: version },
+    schema: objectSchema(rest.fields) as unknown as z.ZodType<InferValues<F>>,
+    defaults: { ...defaultsOf(rest.fields), _v: version },
     component,
   };
 }

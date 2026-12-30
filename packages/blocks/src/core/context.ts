@@ -1,4 +1,5 @@
 import type { Theme } from "@qubo/stylekit";
+import { createElement, type ElementType } from "react";
 import type { LinkValue, MediaValue } from "./fields";
 
 export const siteTypes = ["store", "services", "business", "editorial", "custom"] as const;
@@ -71,7 +72,46 @@ export type BlockContext = {
   id: string;
   isEditing: boolean;
   metadata: RenderMetadata;
+  /** The editor's handle on the node's root element. Set in the Studio canvas only. */
+  dragRef?: ((element: Element | null) => void) | null;
+  /** The node has a fine-tune or a CSS box, so its root carries the node attribute on the storefront too. */
+  tuned?: boolean;
 };
+
+/**
+ * The node handle. Spread it on the one element that is the block's layout item
+ * in its parent: the editor selects and drags by it, and the node stylesheet
+ * (fine-tune, CSS box) targets it. On the storefront the attribute is written
+ * only for tuned nodes, so untouched pages keep their markup.
+ */
+export type NodeRoot = { ref?: (element: Element | null) => void; "data-qb-node"?: string };
+
+export function nodeRoot(ctx: BlockContext): NodeRoot {
+  return {
+    ...(ctx.dragRef ? { ref: ctx.dragRef } : {}),
+    ...(ctx.id && (ctx.isEditing || ctx.tuned) ? { "data-qb-node": ctx.id } : {}),
+  };
+}
+
+const slotElements = new Map<string, ElementType>();
+
+/**
+ * `nodeRoot` for a block whose root is a slot. A slot forwards `ref` but drops
+ * unknown attributes, so the attribute rides on the element the slot renders `as`.
+ * One element type per node id, kept so the editor does not remount the slot.
+ */
+export function slotRoot(ctx: BlockContext): { ref?: (element: Element | null) => void; as?: ElementType } {
+  const root = nodeRoot(ctx);
+  const id = root["data-qb-node"];
+  if (!id) return root.ref ? { ref: root.ref } : {};
+  let as = slotElements.get(id);
+  if (!as) {
+    if (slotElements.size > 5000) slotElements.clear();
+    as = (props: Record<string, unknown>) => createElement("div", { ...props, "data-qb-node": id });
+    slotElements.set(id, as);
+  }
+  return { ...(root.ref ? { ref: root.ref } : {}), as };
+}
 
 export type ResolvedMedia = {
   src: string;

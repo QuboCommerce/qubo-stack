@@ -129,6 +129,11 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
         ...(def.max !== undefined ? { max: def.max } : {}),
       } as Field;
     }
+    // The Studio replaces both with its own controls; these keep a bare Puck usable.
+    case "tune":
+      return { type: "custom", label, render: () => null as never } as Field;
+    case "css":
+      return { type: "textarea", label };
     case "group":
       return { type: "object", label, objectFields: toPuckFields(def.fields, "editor", ctx, adapters) };
     case "responsive":
@@ -214,6 +219,8 @@ function componentConfig(def: BlockDefinition, opts: PuckConfigOptions) {
       const locked = (data.props?.section as { locked?: boolean } | undefined)?.locked;
       return locked && fieldCtx.audience !== "builder" ? { delete: false, drag: false, duplicate: false } : {};
     },
+    // No wrapper element in the editor: the block's own root is the layout item, as on the storefront.
+    inline: true,
     render: def.component as (props: Record<string, unknown>) => React.JSX.Element,
   };
 }

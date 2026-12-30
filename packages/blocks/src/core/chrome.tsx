@@ -1,6 +1,6 @@
 import { imgSource } from "./image";
 import type { CSSProperties, ReactNode } from "react";
-import { resolveMedia, type BlockContext } from "./context";
+import { nodeRoot, resolveMedia, type BlockContext } from "./context";
 import { entranceOptions, f, type InferValues } from "./fields";
 import { hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
 
@@ -180,6 +180,7 @@ export function SectionChrome({
 
   return (
     <section
+      {...nodeRoot(ctx)}
       id={v.anchorId || undefined}
       className={["qb-section", responsive.className].filter(Boolean).join(" ")}
       data-block={type}

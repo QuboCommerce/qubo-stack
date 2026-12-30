@@ -1,6 +1,6 @@
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linkTarget, mapResponsive, resolveLink, resolveMedia, responsiveStyle, toResponsive, type Responsive } from "../core";
+import { Decorated, defineBlock, f, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive } from "../core";
 import { IconGlyph, iconNames } from "./icons";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize } from "./shared";
 
@@ -18,8 +18,8 @@ export const Eyebrow = defineBlock({
     look: f.select(["text", "pill"], { label: "Look", default: "text", group: "style" }),
     align: align(),
   },
-  render: ({ text, icon, look, align: a }) => (
-    <p className="qb-eyebrow qb-font-accent" data-look={look} style={{ textAlign: textAlign(a) }}>
+  render: ({ text, icon, look, align: a }, ctx) => (
+    <p {...nodeRoot(ctx)} className="qb-eyebrow qb-font-accent" data-look={look} style={{ textAlign: textAlign(a) }}>
       <span>
         {icon ? <IconGlyph name={icon} size="1em" /> : null}
         {text}
@@ -65,6 +65,7 @@ export const Heading = defineBlock({
     });
     return (
       <Tag
+        {...nodeRoot(ctx)}
         className={cx("qb-heading", `qb-font-${font}`, responsive.className)}
         style={{ ...responsive.style, textWrap: balance ? "balance" : "wrap" }}
       >
@@ -99,7 +100,7 @@ export const Text = defineBlock({
   },
   version: 2,
   migrate: { 2: toResponsive("size", "align") },
-  render: ({ body, size, tone, align: a, measure }) => {
+  render: ({ body, size, tone, align: a, measure }, ctx) => {
     const responsive = responsiveStyle({
       size: mapResponsive(size, typeSize),
       text: mapResponsive(a, textAlign),
@@ -107,6 +108,7 @@ export const Text = defineBlock({
     });
     return (
       <Richtext
+        root={nodeRoot(ctx)}
         value={body}
         className={cx(tone === "muted" && "qb-muted", responsive.className)}
         style={{ ...responsive.style, maxWidth: measure === "full" ? "none" : undefined }}
@@ -136,6 +138,7 @@ export const Button = defineBlock({
     const glyph = icon ? <IconGlyph name={icon} size="1.1em" /> : null;
     return (
       <a
+        {...nodeRoot(ctx)}
         className="qb-button"
         href={ctx.isEditing ? undefined : href}
         data-emphasis={emphasis}
@@ -173,9 +176,9 @@ export const ButtonGroup = defineBlock({
   },
   version: 2,
   migrate: { 2: toResponsive("align") },
-  render: ({ buttons: Buttons, align: a, gap: g, stackOnMobile }) => {
+  render: ({ buttons: Buttons, align: a, gap: g, stackOnMobile }, ctx) => {
     const { className, style } = responsiveStyle({ justify: mapResponsive(a, (v) => (v === "start" ? "flex-start" : v === "end" ? "flex-end" : "center")) });
-    return <Buttons className={cx("qb-button-group", stackOnMobile && "qb-stack-mobile", className)} style={{ ...style, gap: gap(g) }} />;
+    return <Buttons {...slotRoot(ctx)} className={cx("qb-button-group", stackOnMobile && "qb-stack-mobile", className)} style={{ ...style, gap: gap(g) }} />;
   },
 });
 
@@ -226,6 +229,7 @@ function MediaFigure({
   captionStyle,
   annotations,
   ctx,
+  root,
   children,
 }: {
   fx: MediaFxValues;
@@ -237,6 +241,7 @@ function MediaFigure({
   captionStyle?: string;
   annotations?: Annotation[];
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
+  root?: NodeRoot;
   children: ReactNode;
 }) {
   const pins = (annotations ?? []).filter((a) => a.label);
@@ -277,6 +282,7 @@ function MediaFigure({
       onFrame={onFrame}
       after={legend}
       ctx={ctx}
+      root={root}
     >
       {children}
     </MediaFigureBase>
@@ -315,6 +321,7 @@ function MediaFigureBase({
   onFrame,
   after,
   ctx,
+  root,
   children,
 }: {
   fx: MediaFxValues;
@@ -330,6 +337,7 @@ function MediaFigureBase({
   /** Below the frame, before a caption (annotation legend). */
   after?: ReactNode;
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
+  root?: NodeRoot;
   children: ReactNode;
 }) {
   const maskSrc = fx.mask === "custom" ? resolveMedia(fx.maskImage, ctx.metadata)?.src : undefined;
@@ -338,6 +346,7 @@ function MediaFigureBase({
   const overlay = caption && captionPosition === "overlay";
   return (
     <figure
+      {...root}
       className="qb-figure"
       data-annotated={annotated || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
@@ -418,7 +427,7 @@ export const Image = defineBlock({
   render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority }, ctx) => {
     const media = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
-    if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} />;
+    if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const img = (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -445,6 +454,7 @@ export const Image = defineBlock({
         captionStyle={captionStyle}
         annotations={annotations}
         ctx={ctx}
+        root={nodeRoot(ctx)}
       >
         {href && !ctx.isEditing ? (
           <a className="qb-media-link" href={href} {...linkTarget(link)}>
@@ -484,12 +494,12 @@ export const Video = defineBlock({
   migrate: { 2: toResponsive("aspect") },
   render: ({ video, mobileVideo, poster, mode, aspect, radius, mask, maskImage, reveal, parallax, caption }, ctx) => {
     const src = resolveMedia(video, ctx.metadata);
-    if (!src) return <Empty label="Choose a video" ctx={ctx} minHeight={180} />;
+    if (!src) return <Empty label="Choose a video" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const mobile = resolveMedia(mobileVideo, ctx.metadata);
     const posterMedia = resolveMedia(poster, ctx.metadata);
     const ambient = mode === "ambient";
     return (
-      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} caption={caption} ctx={ctx}>
+      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} caption={caption} ctx={ctx} root={nodeRoot(ctx)}>
         <video
           className="qb-video"
           poster={posterMedia?.src}
@@ -523,8 +533,8 @@ export const Icon = defineBlock({
     tone: f.select(["text", "primary", "accent", "muted"], { label: "Color", default: "primary", group: "style" }),
     framed: f.toggle({ label: "Framed", default: true, group: "style" }),
   },
-  render: ({ icon, size, tone, framed }) => (
-    <span className="qb-icon" data-size={size} data-tone={tone} data-framed={framed || undefined}>
+  render: ({ icon, size, tone, framed }, ctx) => (
+    <span {...nodeRoot(ctx)} className="qb-icon" data-size={size} data-tone={tone} data-framed={framed || undefined}>
       <IconGlyph name={icon} size="1em" />
     </span>
   ),
@@ -540,8 +550,8 @@ export const Badge = defineBlock({
     text: f.text({ label: "Text", default: "New", maxLength: 40 }),
     tone: f.select(["primary", "accent", "neutral", "outline"], { label: "Tone", default: "accent", group: "style" }),
   },
-  render: ({ text, tone }) => (
-    <span className="qb-badge qb-font-accent" data-tone={tone}>
+  render: ({ text, tone }, ctx) => (
+    <span {...nodeRoot(ctx)} className="qb-badge qb-font-accent" data-tone={tone}>
       {text}
     </span>
   ),
@@ -558,8 +568,8 @@ export const Stat = defineBlock({
     label: f.text({ label: "Label", default: "Years of experience" }),
     align: align(),
   },
-  render: ({ value, label, align: a }) => (
-    <div className="qb-stat" style={{ textAlign: textAlign(a) }}>
+  render: ({ value, label, align: a }, ctx) => (
+    <div {...nodeRoot(ctx)} className="qb-stat" style={{ textAlign: textAlign(a) }}>
       <div className="qb-stat-value qb-font-display">{value}</div>
       <div className="qb-muted">{label}</div>
     </div>
@@ -588,10 +598,10 @@ export const List = defineBlock({
     marker: f.select(["check", "bullet", "number", "icon"], { label: "Marker", default: "check", group: "style" }),
     gap: f.step("space", { label: "Gap", default: "2xs", max: "md" }),
   },
-  render: ({ items, marker, gap: g }) => {
+  render: ({ items, marker, gap: g }, ctx) => {
     const Tag = marker === "number" ? "ol" : "ul";
     return (
-      <Tag className="qb-list" data-marker={marker} style={{ gap: gap(g) }}>
+      <Tag {...nodeRoot(ctx)} className="qb-list" data-marker={marker} style={{ gap: gap(g) }}>
         {items.map((item, i) => (
           <li key={i}>
             {marker === "check" || (marker === "icon" && item.icon) ? (
@@ -622,7 +632,7 @@ export const QuoteBlock = defineBlock({
   render: ({ quote, author, role, avatar, rating, size }, ctx) => {
     const img = resolveMedia(avatar, ctx.metadata);
     return (
-      <figure className="qb-quote" data-size={size}>
+      <figure {...nodeRoot(ctx)} className="qb-quote" data-size={size}>
         {rating > 0 ? (
           <div className="qb-rating" aria-label={`${rating} out of 5`}>
             {Array.from({ length: 5 }, (_, i) => (
@@ -689,9 +699,10 @@ export const Embed = defineBlock({
   },
   render: ({ url, title, aspect, radius }, ctx) => {
     const src = embedSrc(url);
-    if (!src) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} />;
+    if (!src) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     return (
       <iframe
+        {...nodeRoot(ctx)}
         className="qb-embed"
         src={src}
         title={title}
@@ -744,7 +755,7 @@ export const Card = defineBlock({
     const img = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
     return (
-      <article className="qb-card" data-look={look} data-linked={href ? true : undefined} data-hover={hover !== "none" ? hover : undefined}>
+      <article {...nodeRoot(ctx)} className="qb-card" data-look={look} data-linked={href ? true : undefined} data-hover={hover !== "none" ? hover : undefined}>
         {img ? (
           <div className="qb-card-figure">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -785,7 +796,7 @@ export const Price = defineBlock({
       minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     });
     return (
-      <p className="qb-price" data-size={size}>
+      <p {...nodeRoot(ctx)} className="qb-price" data-size={size}>
         {prefix ? <span className="qb-muted">{prefix} </span> : null}
         <strong className="qb-font-display">{fmt.format(amount)}</strong>
         {compareAt > amount ? <s className="qb-muted">{fmt.format(compareAt)}</s> : null}
@@ -818,7 +829,7 @@ export const Logo = defineBlock({
     );
     const href = resolveLink(link, ctx.metadata);
     return (
-      <a className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href}>
+      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href}>
         {inner}
       </a>
     );
@@ -846,7 +857,7 @@ export const Avatar = defineBlock({
       .slice(0, 2)
       .toUpperCase();
     return (
-      <div className="qb-avatar-block" data-size={size}>
+      <div {...nodeRoot(ctx)} className="qb-avatar-block" data-size={size}>
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="qb-avatar" {...imgSource(img.src, "96px", img.width)} alt={img.alt || name} />
@@ -889,8 +900,8 @@ export const Specs = defineBlock({
     ),
     columns: f.select(["1", "2"], { label: "Columns on wide screens", default: "1", group: "style" }),
   },
-  render: ({ title, rows, note, values, columns }) => (
-    <div className="qb-specs" data-values={values} data-columns={columns}>
+  render: ({ title, rows, note, values, columns }, ctx) => (
+    <div {...nodeRoot(ctx)} className="qb-specs" data-values={values} data-columns={columns}>
       {title ? <p className="qb-specs-title qb-font-accent">{title}</p> : null}
       <dl>
         {rows

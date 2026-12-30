@@ -1,6 +1,7 @@
 import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps } from "@qubo/stylekit";
 import { z } from "zod";
 import type { Responsive } from "./responsive";
+import { CUSTOM_CSS_MAX, sanitizeCss, tuneValueSchema, type TuneValue } from "./tune";
 
 /**
  * Field DSL.
@@ -143,6 +144,12 @@ const presetSources: Record<PresetKind, string> = {
  */
 export type PresetDef = Def<"preset", string, { preset: PresetKind; empty: "none" | "inherit" | "theme" }>;
 
+/** Fine-tune of the node itself: bounded offsets, sizes, margins, order and hiding, per breakpoint. Unset when empty. */
+export type TuneDef = Def<"tune", TuneValue | undefined>;
+
+/** Raw CSS scoped to the node. Builder only; never offered to merchants or to the AI. */
+export type CssDef = Def<"css", string | undefined>;
+
 export type AnyFieldDef =
   | TextDef
   | DecorDef
@@ -167,7 +174,9 @@ export type AnyFieldDef =
   | SlotDef
   | ListDef<any>
   | GroupDef<any>
-  | ResponsiveDef<any>;
+  | ResponsiveDef<any>
+  | TuneDef
+  | CssDef;
 
 export type FieldKind = AnyFieldDef["kind"];
 // An interface (not a type alias) breaks the AnyFieldDef ↔ FieldMap cycle.
@@ -509,6 +518,24 @@ export const f = {
       inner,
     };
   },
+
+  tune(o: Partial<FieldMeta> = {}): TuneDef {
+    const m = meta(o, "Fine-tune");
+    return { kind: "tune", schema: describe(tuneValueSchema.optional(), m), default: undefined, meta: { group: "advanced", audience: "merchant", ...m } };
+  },
+
+  css(o: Partial<FieldMeta> = {}): CssDef {
+    const m = meta(o, "Custom CSS");
+    const s = z
+      .string()
+      .max(CUSTOM_CSS_MAX)
+      .superRefine((text, ctx) => {
+        const check = sanitizeCss(text);
+        if (!check.ok) ctx.addIssue({ code: "custom", message: check.message });
+      })
+      .optional();
+    return { kind: "css", schema: describe(s, m), default: undefined, meta: { group: "advanced", audience: "builder", ...m } };
+  },
 };
 
 // ---------------------------------------------------------------- utils ---
@@ -517,7 +544,8 @@ export const f = {
 export function objectSchema(fields: FieldMap) {
   const shape: Record<string, z.ZodType> = {};
   for (const [key, def] of Object.entries(fields)) {
-    shape[key] = (def.schema as z.ZodType).default(() => structuredClone(def.default) as never);
+    // A field with no default (the node fields) stays out of the document until it is set.
+    shape[key] = def.default === undefined ? (def.schema as z.ZodType) : (def.schema as z.ZodType).default(() => structuredClone(def.default) as never);
   }
   return z.looseObject(shape);
 }

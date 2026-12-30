@@ -207,6 +207,21 @@ export function withIds(node: SlotNode, registry: BlockRegistry): SlotNode {
   return { ...node, props };
 }
 
+// ----------------------------------------------------------- custom css ---
+
+export type CustomCssEntry = { nodeId: string | null; type: string; label: string; bytes: number };
+
+/** Every node with a CSS box, for the Doctor: raw CSS is outside what themes and the assistant can change. */
+export function collectCustomCss(data: DocumentData, registry: BlockRegistry): CustomCssEntry[] {
+  const out: CustomCssEntry[] = [];
+  walkNodes(data, registry, ({ node }) => {
+    const css = node.props?.css;
+    if (typeof css !== "string" || !css.trim()) return;
+    out.push({ nodeId: node.props.id ?? null, type: node.type, label: registry.get(node.type)?.label ?? node.type, bytes: new TextEncoder().encode(css).length });
+  });
+  return out;
+}
+
 // --------------------------------------------------------------- assets ---
 
 export type AssetReference = { assetId: string; nodeId: string; path: string };

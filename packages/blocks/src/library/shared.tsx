@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { mapResponsive, type Anchor, type Responsive } from "../core";
+import { mapResponsive, type Anchor, type NodeRoot, type Responsive } from "../core";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -44,19 +44,21 @@ export const aspectOptions = aspectRatios.map((r) => ({ value: r, label: r === "
 
 export const radiusOptions = ["none", "sm", "md", "lg", "xl", "full"] as const;
 
-export function Empty({ label, ctx, minHeight = 96 }: { label: string; ctx: { isEditing: boolean }; minHeight?: number }) {
+/** `root`: the node handle, when this placeholder stands in for a whole block. */
+export function Empty({ label, ctx, minHeight = 96, root }: { label: string; ctx: { isEditing: boolean }; minHeight?: number; root?: NodeRoot }) {
   if (!ctx.isEditing) return null;
   return (
-    <div className="qb-empty" style={{ minHeight }}>
+    <div {...root} className="qb-empty" style={{ minHeight }}>
       {label}
     </div>
   );
 }
 
-export function Richtext({ value, className, style }: { value: ReactNode; className?: string; style?: CSSProperties }) {
-  if (value === "" || value == null) return null;
+export function Richtext({ value, className, style, root }: { value: ReactNode; className?: string; style?: CSSProperties; root?: NodeRoot }) {
+  // In the editor an empty text still needs its root, or it could not be selected.
+  if ((value === "" || value == null) && !root?.ref) return null;
   return (
-    <div className={cx("qb-prose", className)} style={style}>
+    <div {...root} className={cx("qb-prose", className)} style={style}>
       {value}
     </div>
   );
