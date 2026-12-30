@@ -1,4 +1,4 @@
-import { breakpointNames, perBreakpoint, type Breakpoint } from "./breakpoints";
+import { breakpointNames, breakpoints, perBreakpoint, type Breakpoint } from "./breakpoints";
 import { formatOklch, parseColor } from "./color";
 import {
   activeModes,
@@ -9,7 +9,7 @@ import {
   tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, Theme } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, SurfaceLayer, Theme } from "./schema";
 import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
@@ -66,6 +66,75 @@ export function gradientExpression(g: Gradient): string {
   if (g.kind === "radial") return `radial-gradient(circle at ${g.x}% ${g.y}%, ${stops})`;
   if (g.kind === "conic") return `conic-gradient(from ${g.angle}deg at ${g.x}% ${g.y}%, ${stops})`;
   return `linear-gradient(${g.angle}deg, ${stops})`;
+}
+
+const NOISE_BOX = 800;
+
+function noiseUrl(frequency: number, octaves: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${NOISE_BOX} ${NOISE_BOX}"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="${round(frequency)}" numOctaves="${octaves}" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** Dots spread evenly by the plastic-number sequence: the same preset always draws the same field. */
+function sparkleImage(density: number, size: number): string {
+  return Array.from({ length: density }, (_, i) => {
+    const x = round(((0.5 + (i + 1) * 0.7548776662) % 1) * 100, 1);
+    const y = round(((0.5 + (i + 1) * 0.569840291) % 1) * 100, 1);
+    return `radial-gradient(circle ${round(size * [1, 0.8, 0.5][i % 3]!, 2)}px at ${x}% ${y}%, rgb(255 255 255 / ${round(0.9 - (i % 5) * 0.05, 2)}), transparent)`;
+  }).join(", ");
+}
+
+/** A media URL inside `url("")`, with nothing left that could close the string or the style tag. */
+const cssUrl = (url: string) => `url("${url.replace(/["\\<>\s]/g, (c) => encodeURIComponent(c))}")`;
+
+const artFlip = { none: "", x: "scaleX(-1)", y: "scaleY(-1)", both: "scale(-1)" } as const;
+
+/** Declarations of one surface layer. Like `paintExpression`, only valid on the painted element. */
+function layerDeclarations(theme: Theme, l: SurfaceLayer): string[] {
+  const d: string[] = [];
+  if (l.kind === "gradient") {
+    const g = theme.surfaces.gradients.find((x) => x.id === l.gradient);
+    if (!g) return [];
+    d.push(`background-image: ${gradientExpression(g)};`);
+  } else if (l.kind === "radial") {
+    const size = l.shape === "ellipse" && l.size !== "farthest-corner" ? `${l.size.x}% ${l.size.y}%` : "farthest-corner";
+    // Role colours are oklch, which would blend the stops in oklab; design tools and plain CSS blend in sRGB.
+    const stops = l.stops.map((s) => `${paintExpression(s.paint)} ${s.at}%`).join(", ");
+    d.push(`background-image: radial-gradient(${l.shape} ${size} at ${l.at.x}% ${l.at.y}% in srgb, ${stops});`);
+    if (l.attach === "viewport") d.push("background-attachment: fixed;");
+  } else if (l.kind === "noise") {
+    d.push(`background-image: ${noiseUrl(l.frequency, l.octaves)};`, `background-size: ${l.tile}px;`);
+  } else if (l.kind === "sparkle") {
+    d.push(`background-image: ${sparkleImage(l.density, l.size)};`, `background-size: ${l.tile}px ${l.tile}px;`);
+  } else {
+    const src = l.media?.url || l.mediaWide?.url;
+    if (!src) return [];
+    d.push(
+      `background: ${cssUrl(src)} ${l.position.replace("-", " ")} / ${l.fit === "stretch" ? "100% 100%" : l.fit} no-repeat;`,
+      ...(artFlip[l.flip] ? [`transform: ${artFlip[l.flip]};`] : []),
+    );
+    if (l.clipTo !== "full") {
+      // The clip is flipped along with the art, so it starts from the other side.
+      const top = (l.clipTo === "top") !== (l.flip === "y" || l.flip === "both");
+      d.push(`clip-path: inset(${top ? "0 0 50%" : "50% 0 0"});`);
+    }
+  }
+  if (l.opacity < 1) d.push(`opacity: ${round(l.opacity, 3)};`);
+  if (l.blend !== "normal") d.push(`mix-blend-mode: ${l.blend};`);
+  return d;
+}
+
+function surfaceRules(theme: Theme): string[] {
+  return theme.surfaces.presets.flatMap((s) =>
+    s.layers.flatMap((l, i) => {
+      const selector = `[data-theme="${theme.id}"] [data-surface="${s.id}"][data-layer="${i}"]`;
+      const wide = l.kind === "art" && l.media?.url && l.mediaWide?.url;
+      return [
+        block(selector, layerDeclarations(theme, l)),
+        wide ? `@media (min-width: ${breakpoints.lg}px) { ${selector} { background-image: ${cssUrl(wide)}; } }` : "",
+      ];
+    }),
+  );
 }
 
 function decorDeclarations(d: Decor): string[] {
@@ -395,6 +464,7 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
   for (const g of theme.surfaces.gradients) {
     parts.push(block(`${t} [data-gradient="${g.id}"]`, [`background-image: ${gradientExpression(g)};`]));
   }
+  parts.push(...surfaceRules(theme));
   for (const d of theme.decor) parts.push(block(`${t} [data-decor="${d.id}"]`, decorDeclarations(d)));
   for (const e of theme.effects.presets) parts.push(block(`${t} [data-effect="${e.id}"]`, effectDeclarations(e)));
 

@@ -518,8 +518,114 @@ export const builtInGradients: z.input<typeof GradientSchema>[] = [
   { id: "brushed-lines", name: "Brushed lines", kind: "stripes", angle: 0, size: 3, stops: [{ role: "text", alpha: 0.05, at: 0 }, { role: "text", alpha: 0.05, at: 34 }, { role: "text", alpha: 0, at: 34 }, { role: "text", alpha: 0, at: 100 }] },
 ];
 
+export const blendModes = ["normal", "overlay", "soft-light", "multiply", "screen"] as const;
+export type BlendMode = (typeof blendModes)[number];
+
+/** Where an art layer sits, same names as a block's anchor field. */
+export const surfaceAnchors = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"] as const;
+
+const percent = z.number().min(0).max(100);
+const layerBase = { opacity: z.number().min(0).max(1).default(1), blend: z.enum(blendModes).default("normal") };
+
+/** Stops of a positioned radial: a scheme role at an alpha, so a spotlight recolours with its section. */
+export const RadialStopSchema = z.object({ paint: PaintSchema, at: percent });
+
+export const SurfaceLayerSchema = z.discriminatedUnion("kind", [
+  /** A gradient of the theme, by id. */
+  z.object({ kind: z.literal("gradient"), gradient: z.string().default(""), ...layerBase }),
+  z.object({
+    kind: z.literal("radial"),
+    at: z.object({ x: percent, y: percent }).default({ x: 50, y: 50 }),
+    shape: z.enum(["circle", "ellipse"]).default("circle"),
+    /** Radii in % of the box, for an ellipse. A circle always reaches the farthest corner: its stops set how far it spreads. */
+    size: z.union([z.literal("farthest-corner"), z.object({ x: z.number().min(1).max(200), y: z.number().min(1).max(200) })]).default("farthest-corner"),
+    stops: z.array(RadialStopSchema).min(2).max(6),
+    ...layerBase,
+    /** What `at` and `size` measure. `page` is the full page on the canvas; inside a section it is the section. */
+    attach: z.enum(["section", "page", "viewport"]).default("section"),
+  }),
+  /** Fractal noise. `frequency` counts in a drawing 800 units wide that is scaled to `tile` px. */
+  z.object({ kind: z.literal("noise"), frequency: z.number().min(0.3).max(1.5).default(0.7), octaves: z.number().int().min(1).max(6).default(3), tile: z.number().int().min(64).max(1200).default(300), ...layerBase }),
+  /** White specks. `density` dots per tile, `size` px is the radius of the largest. */
+  z.object({ kind: z.literal("sparkle"), density: z.number().int().min(4).max(24).default(12), size: z.number().min(0.5).max(4).default(1), tile: z.number().int().min(64).max(600).default(200), ...layerBase }),
+  z.object({
+    kind: z.literal("art"),
+    media: BrandAssetSchema.nullable().default(null),
+    /** Replaces `media` from the `lg` breakpoint. */
+    mediaWide: BrandAssetSchema.nullable().default(null),
+    fit: z.enum(["cover", "stretch", "contain"]).default("cover"),
+    position: z.enum(surfaceAnchors).default("center"),
+    flip: z.enum(["none", "x", "y", "both"]).default("none"),
+    ...layerBase,
+    /** Show the art in the top or bottom half only. */
+    clipTo: z.enum(["full", "top", "bottom"]).default("full"),
+  }),
+]);
+export type SurfaceLayer = z.infer<typeof SurfaceLayerSchema>;
+export type SurfaceLayerKind = SurfaceLayer["kind"];
+export const surfaceLayerKinds = ["gradient", "radial", "noise", "sparkle", "art"] as const satisfies readonly SurfaceLayerKind[];
+export const MAX_SURFACE_LAYERS = 6;
+
+/** Layers painted over a background, bottom to top. */
+export const SurfaceSchema = z.object({
+  id: slug,
+  name: z.string().min(1),
+  layers: z.array(SurfaceLayerSchema).max(MAX_SURFACE_LAYERS).default([]),
+});
+export type Surface = z.infer<typeof SurfaceSchema>;
+
+type SurfaceInput = z.input<typeof SurfaceSchema>;
+type LayerInput = SurfaceInput["layers"] extends (infer L)[] | undefined ? L : never;
+
+/** A soft pool of light: one role from `alpha` to nothing at `end` %. */
+const highlight = (role: Role, x: number, y: number, w: number, h: number, alpha: number, end: number, opacity: number): LayerInput => ({
+  kind: "radial",
+  at: { x, y },
+  shape: "ellipse",
+  size: { x: w, y: h },
+  stops: [{ paint: { role, alpha }, at: 0 }, { paint: { role, alpha: 0 }, at: end }],
+  opacity,
+  blend: "soft-light",
+});
+
+export const builtInSurfaces: SurfaceInput[] = [
+  {
+    id: "grain-fine",
+    name: "Fine grain",
+    layers: [
+      { kind: "noise", frequency: 1.5, octaves: 6, tile: 250, opacity: 0.35, blend: "overlay" },
+      highlight("heading", 25, 25, 70, 45, 0.45, 50, 0.3),
+      highlight("heading", 70, 15, 55, 35, 0.35, 45, 0.3),
+      highlight("heading", 45, 75, 45, 30, 0.25, 40, 0.3),
+      highlight("heading", 80, 60, 40, 25, 0.2, 35, 0.3),
+    ],
+  },
+  {
+    id: "grain-sand",
+    name: "Sand grain",
+    layers: [
+      { kind: "noise", frequency: 0.5, octaves: 3, tile: 300, opacity: 0.22, blend: "overlay" },
+      { kind: "sparkle", density: 12, size: 1, tile: 200, opacity: 0.5, blend: "soft-light" },
+      highlight("heading", 30, 25, 60, 40, 0.25, 50, 0.5),
+      highlight("heading", 70, 70, 50, 35, 0.2, 45, 0.5),
+    ],
+  },
+  {
+    // Light from above in the ground's own colour, which soft-light brightens on a light card.
+    id: "grain-card",
+    name: "Card grain",
+    layers: [{ kind: "noise", frequency: 0.3, octaves: 3, tile: 800, opacity: 0.2, blend: "overlay" }, highlight("background", 50, 0, 100, 60, 0.5, 60, 0.25)],
+  },
+  {
+    id: "spotlight",
+    name: "Spotlight",
+    layers: [{ kind: "radial", at: { x: 50, y: 35 }, stops: [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }], attach: "page" }],
+  },
+];
+
 export const SurfacesSchema = z.object({
   gradients: z.array(GradientSchema).default(() => builtInGradients.map((g) => GradientSchema.parse(g))),
+  presets: z.array(SurfaceSchema).default(() => builtInSurfaces.map((s) => SurfaceSchema.parse(s))),
 });
 export type Surfaces = z.infer<typeof SurfacesSchema>;
 

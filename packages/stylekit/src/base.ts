@@ -128,6 +128,11 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-section-bg > img, .${p}-section-bg > video { width: 100%; height: 100%; object-fit: cover; }
 .${p}-section-gradient { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .${p}-section-art { position: absolute; pointer-events: none; z-index: -1; }
+/* One element per layer, each a direct child of the painted box: a wrapper would cut the blend modes off from its background. */
+.${p}-surface-layer { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:where([data-surface-host]) { position: relative; isolation: isolate; }
+/* On the page canvas the layer itself is pinned: fixed backgrounds do not work on iOS. */
+[data-frame] > .${p}-surface-layer[data-attach="viewport"] { position: fixed; background-attachment: scroll; }
 @keyframes ${p}-float { 50% { transform: translateY(-4%) rotate(1.5deg); } }
 @keyframes ${p}-spin { to { rotate: 360deg; } }
 @keyframes ${p}-parallax { from { transform: translateY(18%); } to { transform: translateY(-18%); } }

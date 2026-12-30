@@ -326,6 +326,74 @@ describe("design language sections", () => {
   });
 });
 
+describe("surfaces", () => {
+  const layerCss = (layer: Record<string, unknown>, surfaces: Record<string, unknown> = {}) => {
+    const theme = defineTheme({ ...minimal, surfaces: { presets: [{ id: "s", name: "S", layers: [layer] }], ...surfaces } } as ThemeInput);
+    return compileTheme(theme).css.split("\n\n").filter((r) => r.includes('[data-surface="s"][data-layer="0"]')).join("\n");
+  };
+
+  it("paints a gradient of the theme, and nothing when it is gone", () => {
+    const css = layerCss({ kind: "gradient", gradient: "glow", opacity: 0.4, blend: "screen" });
+    expect(css).toContain("background-image: radial-gradient(circle at 50% 0%, oklch(from var(--qb-primary) l c h / 0.22) 0%");
+    expect(css).toContain("opacity: 0.4;");
+    expect(css).toContain("mix-blend-mode: screen;");
+    expect(layerCss({ kind: "gradient", gradient: "gone" })).toBe("");
+  });
+
+  it("places a radial in the section's own colours", () => {
+    const stops = [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }];
+    const circle = layerCss({ kind: "radial", at: { x: 50, y: 35 }, size: { x: 10, y: 10 }, stops });
+    expect(circle).toContain("radial-gradient(circle farthest-corner at 50% 35% in srgb, oklch(from var(--qb-accent) l c h / 0.5) 0%, oklch(from var(--qb-accent) l c h / 0) 70%)");
+    expect(circle).not.toContain("opacity:");
+    expect(circle).not.toContain("fixed");
+    expect(layerCss({ kind: "radial", shape: "ellipse", size: { x: 60, y: 40 }, attach: "viewport", stops })).toMatch(/ellipse 60% 40% at 50% 50%[^}]*background-attachment: fixed;/);
+  });
+
+  it("draws noise as an inline svg at the tile size", () => {
+    const css = layerCss({ kind: "noise", frequency: 0.5, octaves: 3, tile: 300, opacity: 0.22, blend: "overlay" });
+    const svg = decodeURIComponent(css.match(/url\("data:image\/svg\+xml,([^"]+)"\)/)![1]!);
+    expect(svg).toContain('baseFrequency="0.5" numOctaves="3" stitchTiles="stitch"');
+    expect(css).toContain("background-size: 300px;");
+  });
+
+  it("scatters the same specks every time, as many as asked", () => {
+    const layer = { kind: "sparkle", density: 7, size: 2, tile: 200 };
+    expect(layerCss(layer).match(/radial-gradient\(circle/g)).toHaveLength(7);
+    expect(layerCss(layer)).toBe(layerCss(layer));
+    expect(layerCss(layer)).toContain("background-size: 200px 200px;");
+  });
+
+  it("swaps art from lg, and clips the side that is visible after a flip", () => {
+    const media = { url: "/m/a.svg" };
+    const css = layerCss({ kind: "art", media, mediaWide: { url: "/m/wide.svg" }, fit: "stretch", position: "bottom-right", flip: "both", clipTo: "top" });
+    expect(css).toContain('background: url("/m/a.svg") bottom right / 100% 100% no-repeat;');
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{ [^{]+\{ background-image: url\("\/m\/wide\.svg"\); \} \}/);
+    expect(css).toContain("transform: scale(-1);");
+    expect(css).toContain("clip-path: inset(50% 0 0);");
+    expect(layerCss({ kind: "art", media, clipTo: "top" })).toContain("clip-path: inset(0 0 50%);");
+    expect(layerCss({ kind: "art" })).toBe("");
+  });
+
+  it("keeps a media url inside its string and its style tag", () => {
+    const css = layerCss({ kind: "art", media: { url: '/a".svg</style><script>' } });
+    expect(css).toContain('url("/a%22.svg%3C/style%3E%3Cscript%3E")');
+  });
+
+  it("ships the built-in presets and round trips them through JSON", () => {
+    const theme = defineTheme(minimal);
+    expect(theme.surfaces.presets.map((s) => s.id)).toEqual(["grain-fine", "grain-sand", "grain-card", "spotlight"]);
+    expect(defineTheme(JSON.parse(JSON.stringify(theme)))).toEqual(theme);
+  });
+
+  it("reports missing references in the doctor", () => {
+    const layers = [{ kind: "gradient" as const, gradient: "gone" }, { kind: "art" as const }];
+    const theme = defineTheme({ ...minimal, surfaces: { presets: [{ id: "s", name: "S", layers }] }, frame: { canvasSurface: "nope" } });
+    const checks = diagnoseTheme(theme).findings.map((f) => f.check);
+    expect(checks).toEqual(expect.arrayContaining(["frame.surface", "surface.gradient", "surface.art"]));
+    expect(diagnoseTheme(defineTheme(minimal)).findings.some((f) => f.check.startsWith("surface."))).toBe(false);
+  });
+});
+
 describe("page frame", () => {
   const night = { id: "night", name: "Night", light: { background: "ink", text: "paper", primary: "brand", onPrimary: "paper" } };
   const framed = (frame: ThemeInput["frame"], extra: Partial<ThemeInput> = {}) => defineTheme({ ...minimal, schemes: [...minimal.schemes, night], frame, ...extra });

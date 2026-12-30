@@ -140,9 +140,23 @@ export function diagnoseTheme(theme: Theme): DoctorReport {
     }
   }
 
-  const { canvasScheme, shadow: cardShadow } = theme.frame;
+  const { canvasScheme, canvasSurface, shadow: cardShadow } = theme.frame;
   if (canvasScheme && !theme.schemes.some((s) => s.id === canvasScheme)) {
     findings.push({ check: "frame.scheme", severity: "error", message: `The page canvas uses missing scheme "${canvasScheme}".` });
+  }
+  if (canvasSurface && !theme.surfaces.presets.some((s) => s.id === canvasSurface)) {
+    findings.push({ check: "frame.surface", severity: "error", message: `The page canvas uses missing surface "${canvasSurface}".` });
+  }
+  for (const s of theme.surfaces.presets) {
+    s.layers.forEach((l, i) => {
+      const where = `Surface "${s.name}", layer ${i + 1}`;
+      if (l.kind === "gradient" && !theme.surfaces.gradients.some((g) => g.id === l.gradient)) {
+        findings.push({ check: "surface.gradient", severity: "warning", message: `${where} ${l.gradient ? `uses missing gradient "${l.gradient}"` : "has no gradient"}.` });
+      }
+      if (l.kind === "art" && !l.media?.url && !l.mediaWide?.url) {
+        findings.push({ check: "surface.art", severity: "warning", message: `${where} has no artwork.` });
+      }
+    });
   }
   if (cardShadow && !theme.shape.shadows.some((s) => s.id === cardShadow)) {
     findings.push({ check: "frame.shadow", severity: "error", message: `Section cards use missing shadow "${cardShadow}".` });
