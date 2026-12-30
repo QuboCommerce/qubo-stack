@@ -226,7 +226,7 @@
       },
       "integrations": {
         "label": "Intégrations",
-        "description": "Statistiques, pixels, chat et contenus intégrés."
+        "description": "Clés et comptes pour les avis, les statistiques et la réservation en ligne."
       },
       "storage": {
         "label": "Stockage des médias",
@@ -446,6 +446,63 @@
     "comingSoon": {
       "title": "Bientôt disponible",
       "description": "Les paramètres de {name} sont prévus. Rien à configurer pour l'instant."
+    },
+    "integrations": {
+      "title": "Intégrations",
+      "description": "Comptes chez les services externes que ce site utilise : avis, statistiques, réservation en ligne.",
+      "enabled": "Activée",
+      "enabledHelp": "Désactivée, l'intégration n'est plus utilisée par le site et vos réglages restent enregistrés.",
+      "apiKey": "Clé API",
+      "apiKeyHint": "Stockée chiffrée sur ce serveur et envoyée uniquement à {provider}.",
+      "keySaved": "Enregistrée ({hint}). Laissez vide pour la conserver.",
+      "keyPaste": "Collez votre clé",
+      "addRow": "Ajouter une ligne",
+      "removeRow": "Supprimer la ligne {number}",
+      "saving": "Enregistrement…",
+      "remove": "Supprimer",
+      "confirmRemove": "Supprimer les réglages {name} de ce site ?",
+      "errors": {
+        "forbidden": "Seuls les propriétaires et les administrateurs peuvent modifier les intégrations.",
+        "unknown": "Intégration inconnue.",
+        "keyRequired": "Collez votre clé API {provider}.",
+        "generic": "Une erreur est survenue. Rien n'a été enregistré."
+      },
+      "kinds": {
+        "google_places": {
+          "description": "Affiche vos avis Google. La clé API n'est utilisée que par le serveur.",
+          "fields": {
+            "placeId": {
+              "label": "Identifiant de lieu",
+              "hint": "L'identifiant que Google attribue à votre établissement, par exemple ChIJN1t_tDeuEmsRUsoyG83frY4.",
+              "error": "Saisissez l'identifiant de lieu attribué par Google, pas un lien vers la carte."
+            }
+          }
+        },
+        "ga4": {
+          "description": "Statistiques de visite, un identifiant de mesure par adresse web.",
+          "fields": {
+            "ids": {
+              "label": "Identifiants de mesure",
+              "hint": "Une adresse web comme example.com et son identifiant comme G-ABC1234567.",
+              "error": "Indiquez sur chaque ligne une adresse web et un identifiant de mesure commençant par G-, et n'utilisez chaque adresse qu'une fois.",
+              "columns": {
+                "hostname": "Adresse web",
+                "id": "Identifiant de mesure"
+              }
+            }
+          }
+        },
+        "salonized": {
+          "description": "Réservation en ligne avec votre compte Salonized.",
+          "fields": {
+            "account": {
+              "label": "Nom du compte",
+              "hint": "La première partie de votre adresse de réservation : my-salon dans my-salon.salonized.com.",
+              "error": "Saisissez uniquement le nom du compte, par exemple my-salon."
+            }
+          }
+        }
+      }
     },
     "ai": {
       "title": "IA",

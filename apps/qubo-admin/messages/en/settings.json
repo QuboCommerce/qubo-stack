@@ -226,7 +226,7 @@
       },
       "integrations": {
         "label": "Integrations",
-        "description": "Analytics, pixels, chat and embeds."
+        "description": "Keys and accounts for reviews, statistics and online booking."
       },
       "storage": {
         "label": "Media storage",
@@ -446,6 +446,63 @@
     "comingSoon": {
       "title": "Coming soon",
       "description": "{name} settings are on the roadmap. Nothing to configure yet."
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "Accounts at outside services this site uses, such as reviews, statistics and online booking.",
+      "enabled": "Turned on",
+      "enabledHelp": "When off, the site stops using it and your settings stay saved.",
+      "apiKey": "API key",
+      "apiKeyHint": "Stored encrypted on this server and only sent to {provider}.",
+      "keySaved": "Saved ({hint}). Leave empty to keep it.",
+      "keyPaste": "Paste your key",
+      "addRow": "Add a row",
+      "removeRow": "Remove row {number}",
+      "saving": "Saving…",
+      "remove": "Remove",
+      "confirmRemove": "Remove the {name} settings from this site?",
+      "errors": {
+        "forbidden": "Only owners and admins can change integrations.",
+        "unknown": "Unknown integration.",
+        "keyRequired": "Paste your {provider} API key.",
+        "generic": "Something went wrong. Nothing was saved."
+      },
+      "kinds": {
+        "google_places": {
+          "description": "Shows your Google reviews. The API key is used by the server only.",
+          "fields": {
+            "placeId": {
+              "label": "Place ID",
+              "hint": "The identifier Google gives your business, for example ChIJN1t_tDeuEmsRUsoyG83frY4.",
+              "error": "Enter the place ID Google gives your business, not a link to the map."
+            }
+          }
+        },
+        "ga4": {
+          "description": "Visitor statistics, one measurement ID per web address.",
+          "fields": {
+            "ids": {
+              "label": "Measurement IDs",
+              "hint": "A web address such as example.com and its ID such as G-ABC1234567.",
+              "error": "Fill in a web address and a measurement ID starting with G- on each row, and use each address once.",
+              "columns": {
+                "hostname": "Web address",
+                "id": "Measurement ID"
+              }
+            }
+          }
+        },
+        "salonized": {
+          "description": "Online booking through your Salonized account.",
+          "fields": {
+            "account": {
+              "label": "Account name",
+              "hint": "The first part of your booking address: my-salon in my-salon.salonized.com.",
+              "error": "Enter only the account name, for example my-salon."
+            }
+          }
+        }
+      }
     },
     "ai": {
       "title": "AI",
