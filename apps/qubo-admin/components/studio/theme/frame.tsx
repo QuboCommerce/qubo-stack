@@ -29,6 +29,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BreakpointSteps, useCanvasBreakpoint } from "../breakpoint-steps";
 import { Field, Group, TokenSelect } from "./controls";
 import { ThemeScope } from "./preview";
+import { swatchLayers } from "./surface-presets";
 
 const NONE = "__none";
 const EXACT = "__px";
@@ -140,7 +141,7 @@ function FrameMiniature({ theme, mode }: { theme: Theme; mode: Mode }) {
         <div className="flex">
           <div className="min-w-0 flex-1">
             <ThemeScope theme={theme} mode={mode} scheme={frame.canvasScheme || theme.defaultScheme} className="overflow-hidden" style={{ borderRadius: length(frame.viewportRadius, "radius") }}>
-              <div data-surface-host="">
+              <div data-surface-host="" className={swatchLayers}>
                 <SurfaceLayers theme={theme} surface={frame.canvasSurface} />
                 <Lines className="flex items-center justify-between px-[6%] py-2" widths={["18%", "30%"]} />
                 <div className="px-[6%] py-3">

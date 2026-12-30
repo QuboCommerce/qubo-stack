@@ -112,7 +112,7 @@ const inGallery = sql`exists (select 1 from "product_image" pi where pi."asset_i
 const onPages = (kind: "page" | "layout") =>
   sql`exists (select 1 from "asset_usage" u join "document" d on d."id" = u."document_id" where u."asset_id" = "asset"."id" and ${sql.raw(kind === "page" ? `d."kind" = 'page'` : `d."kind" <> 'page'`)})`;
 const inTheme = sql`exists (select 1 from "theme" t join "site" s on s."id" = t."site_id" where s."organization_id" = "asset"."organization_id"
-  and jsonb_path_exists(jsonb_build_array(t."draft"->'brand', t."published"->'brand'), '$.**.assetId ? (@ == $id)', jsonb_build_object('id', "asset"."id"::text)))`;
+  and jsonb_path_exists(jsonb_build_array(t."draft"->'brand', t."published"->'brand', t."draft"->'surfaces', t."published"->'surfaces'), '$.**.assetId ? (@ == $id)', jsonb_build_object('id', "asset"."id"::text)))`;
 const inPosts = sql`exists (select 1 from "post" po join "site" s on s."id" = po."site_id" where s."organization_id" = "asset"."organization_id"
   and (po."cover_asset_id" = "asset"."id"
     or po."gallery" @> jsonb_build_array(jsonb_build_object('assetId', "asset"."id"::text))

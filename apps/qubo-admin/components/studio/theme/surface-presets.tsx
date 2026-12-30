@@ -34,11 +34,14 @@ type MediaSlot = "media" | "mediaWide";
 const percent = (v: number) => `${v}%`;
 const share = (v: number) => `${Math.round(v * 100)}%`;
 
+/** A layer fixed to the screen would measure the admin window: in a swatch it measures the swatch. */
+export const swatchLayers = "[&>.qb-surface-layer]:bg-scroll!";
+
 /** The surface over a scheme's background, painted by the compiled rules the site uses. */
 export function SurfaceSwatch({ theme, mode, surface, scheme, className, children }: { theme: Theme; mode: Mode; surface: string; scheme?: string; className?: string; children?: ReactNode }) {
   return (
     <ThemeScope theme={theme} mode={mode} scheme={scheme} className={cn("overflow-hidden rounded-md ring-1 ring-border", className)} style={{ background: "var(--qb-background)" }}>
-      <div data-surface-host="" className="size-full">
+      <div data-surface-host="" className={cn("size-full", swatchLayers)}>
         <SurfaceLayers theme={theme} surface={surface} />
         {children}
       </div>
