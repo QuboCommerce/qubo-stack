@@ -7,6 +7,7 @@ import {
   Image,
   Inbox,
   type LucideIcon,
+  Newspaper,
   Paintbrush,
   Settings,
   ShoppingBag,
@@ -94,10 +95,10 @@ const groups: NavGroup[] = [
         icon: FileText,
         children: [
           { key: "entries", href: "/content/entries" },
-          { key: "blogPosts", href: "/content/blog", requires: ["blog"] },
           { key: "menus", href: "/content/menus" },
         ],
       },
+      { key: "blog", href: "/blog", icon: Newspaper, requires: ["blog"] },
       { key: "media", href: "/media", icon: Image },
       {
         key: "promotions",

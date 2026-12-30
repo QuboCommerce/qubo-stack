@@ -13,5 +13,6 @@ import studio from "./studio.json";
 import ui from "./ui.json";
 import inventory from "./inventory.json";
 import collections from "./collections.json";
+import blog from "./blog.json";
 
-export default { ...common, ...nav, ...shell, ...auth, ...dashboard, ...products, ...commerce, ...media, ...promotions, ...settings, ...onlineStore, ...studio, ...ui, ...inventory, ...collections };
+export default { ...common, ...nav, ...shell, ...auth, ...dashboard, ...products, ...commerce, ...media, ...promotions, ...settings, ...onlineStore, ...studio, ...ui, ...inventory, ...collections, ...blog };
