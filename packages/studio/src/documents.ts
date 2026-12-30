@@ -1,7 +1,7 @@
 import { apply, registry, type Command } from "@qubo/blocks";
 import { asset, assetUsage, document, documentRevision, page, site, translation, user } from "@qubo/db/schema";
 import { and, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
-import { assertDraftPolicy, assetIdsOf, prepare, sameContent, stringsOf, translationPath, type DocumentData, type ValidationIssue } from "./content";
+import { assertDraftPolicy, assetIdsOf, prepare, sameDocument, stringsOf, translationPath, upgraded, type DocumentData, type ValidationIssue } from "./content";
 import { db, type Executor, type Scope, type Tx } from "./db";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 
@@ -42,12 +42,12 @@ function view(row: typeof document.$inferSelect): StudioDocument {
     id: row.id,
     siteId: row.siteId,
     kind: row.kind,
-    draft: row.draftData as DocumentData,
+    draft: upgraded(row.draftData as DocumentData),
     draftVersion: row.draftVersion,
-    published: (row.publishedData as DocumentData | null) ?? null,
+    published: row.publishedData ? upgraded(row.publishedData as DocumentData) : null,
     publishedAt: row.publishedAt,
     publishedRevisionId: row.publishedRevisionId,
-    hasUnpublishedChanges: row.publishedData == null || !sameContent(row.draftData, row.publishedData),
+    hasUnpublishedChanges: row.publishedData == null || !sameDocument(row.draftData, row.publishedData),
     updatedAt: row.updatedAt,
     updatedById: row.updatedById,
   };
@@ -109,7 +109,7 @@ async function writeDraft(tx: Tx, scope: Scope, row: DocumentRow, content: Retur
     version: saved!.version,
     updatedAt: saved!.updatedAt,
     issues,
-    hasUnpublishedChanges: row.publishedData == null || !sameContent(data, row.publishedData),
+    hasUnpublishedChanges: row.publishedData == null || !sameDocument(data, row.publishedData),
   };
 }
 
@@ -143,8 +143,8 @@ export async function saveDraft(
 
 /** Overwrites regardless of version — the "keep mine" branch of a conflict. */
 export async function forceSaveDraft(scope: Scope, input: { id: string; data: unknown }) {
-  const current = await load(db, scope, input.id);
-  return saveDraft(scope, { ...input, baseVersion: current.draftVersion });
+  const { draftVersion } = await load(db, scope, input.id);
+  return saveDraft(scope, { ...input, baseVersion: draftVersion });
 }
 
 /** Puts a version from the document's own history back in the draft. It was accepted once, so no policy check. */
