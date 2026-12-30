@@ -319,6 +319,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     intro: true,
     rememberMode: true,
     data: blockData,
+    ...(sf.assistant ? { assistant: sf.assistant } : {}),
   };
   return (
     <>

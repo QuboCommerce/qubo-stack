@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { createRateLimiter, LIMITS } from "@qubo/inbox";
-import { chatFile, chatMessage, chatSeen, chatSend, chatThread, findChat, serveInboxFile, type ChatVisitor, type IncomingFile } from "@qubo/inbox/server";
+import { answerChat, leavesContact, partialOf } from "@qubo/inbox/assistant";
+import { chatAssistant, chatFile, chatMessage, chatSeen, chatSend, chatThread, findChat, serveInboxFile, type ChatVisitor, type IncomingFile } from "@qubo/inbox/server";
 import { CHAT_ATTACHMENTS, UPLOAD_PROFILES } from "@qubo/storage";
 import { getHub } from "@qubo/realtime/server";
 import { verifiedClientIp } from "@qubo/shared/client-ip";
@@ -9,6 +10,7 @@ import { tenancy } from "../plugins/tenancy";
 /** Set by the storefront from its httpOnly `qb_chat` cookie. */
 export const CHAT_TOKEN_HEADER = "x-qubo-chat-token";
 const TOKEN = /^[A-Za-z0-9_-]{32,64}$/;
+const LOCALE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 const HEARTBEAT_MS = 25_000;
 
 const perVisitor = createRateLimiter(LIMITS.chatPerWindow);
@@ -68,7 +70,10 @@ export const chat = new Elysia({ prefix: "/chat" })
     if (!site.capabilities.includes("leads")) return status(404, { error: "not_found" });
     return chatThread(site.id, visitorOf(headers, session));
   })
-  /** JSON `{ body, name?, email?, pagePath? }`, or the same as multipart with up to 3 `files`. */
+  /**
+   * JSON `{ body, name?, email?, pagePath? }`, or the same as multipart with up to 3 `files`.
+   * `assistant: "1"` (with the page's `locale`) lets the site's assistant answer; `person: "1"` asks for a person.
+   */
   .post(
     "/messages",
     async ({ site, session, headers, request, status }) => {
@@ -90,6 +95,20 @@ export const chat = new Elysia({ prefix: "/chat" })
       if (!result.ok) {
         const code = result.error === "no_identity" ? 401 : result.error === "storage_unavailable" ? 503 : 422;
         return status(code, result.error === "bad_file" ? { error: result.error, message: result.message } : { error: result.error });
+      }
+      if (f.assistant === "1") {
+        // Not awaited: the answer arrives over the stream. answerChat never throws.
+        void answerChat(
+          {
+            siteId: site.id,
+            conversationId: result.conversationId,
+            message: result.message,
+            locale: f.locale && LOCALE.test(f.locale) ? f.locale : null,
+            person: f.person === "1",
+            contact: Boolean(f.email?.trim()) || leavesContact(body),
+          },
+          (payload) => getHub().broadcast({ type: "conversation.partial", siteId: site.id, payload }),
+        );
       }
       return result;
     },
@@ -131,8 +150,12 @@ export const chat = new Elysia({ prefix: "/chat" })
           if (e.type === "conversation.message" && e.payload.conversationId === conv.id) {
             const m = await chatMessage(conv.id, e.payload.messageId);
             if (m) send(frame("message", m));
+            // A person answering silences the assistant; the widget has to know at once.
+            if (m?.author === "staff") send(frame("updated", { assistant: await chatAssistant(conv.id) }));
           } else if (e.type === "conversation.updated" && e.payload.conversationId === conv.id) {
-            send(frame("updated", {}));
+            send(frame("updated", { assistant: await chatAssistant(conv.id) }));
+          } else if (e.type === "conversation.partial" && e.payload.conversationId === conv.id) {
+            send(frame("partial", { messageId: e.payload.messageId, text: e.payload.text }));
           }
         });
         const beat = setInterval(() => {
@@ -152,6 +175,8 @@ export const chat = new Elysia({ prefix: "/chat" })
         });
         send(enc.encode(`retry: 3000\n\n`));
         send(frame("ready", { conversationId: conv.id }));
+        const partial = partialOf(conv.id);
+        if (partial) send(frame("partial", { messageId: partial.messageId, text: partial.text }));
         void chatSeen(conv.id).catch(() => {});
       },
       cancel() {

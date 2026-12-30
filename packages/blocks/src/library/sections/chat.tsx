@@ -29,6 +29,7 @@ export const ChatLauncher = defineBlock({
       { label: "Contact details", default: "optional" },
     ),
     allowFiles: f.toggle({ label: "Visitors can send files (images, PDF; kept 30 days)", default: true }),
+    assistant: f.toggle({ label: "Let the AI assistant answer when it is on for this site (Settings, Assistant)", default: true }),
     labels: f.group(
       {
         placeholder: text("Message field", "Type your message…"),
@@ -41,12 +42,17 @@ export const ChatLauncher = defineBlock({
         attach: text("Attach button (screen readers)", "Attach files"),
         remove: text("Remove file (screen readers)", "Remove"),
         expired: text("Expired file", "No longer available"),
+        aiTag: text("Label on AI messages", "AI assistant"),
+        person: text("Ask for a person", "Talk to a person"),
+        waiting: text("Waiting for a person", "We've asked the team to join. You can keep writing here.", true),
+        aiNote: text("AI note (used when the assistant has no disclaimer)", "Answers come from an AI and can be wrong. Your messages are kept so our team can help you.", true),
       },
       { label: "Labels", collapsed: true },
     ),
   },
   render: (p, ctx) => {
     const siteId = ctx.metadata.site?.id;
+    const assistant = p.assistant === false ? undefined : ctx.metadata.assistant;
     const editing = ctx.isEditing || !siteId;
     return (
       <ChatWidget
@@ -55,6 +61,7 @@ export const ChatLauncher = defineBlock({
         position={p.position}
         askContact={p.askContact}
         allowFiles={p.allowFiles}
+        assistant={assistant && { ...assistant, locale: ctx.metadata.site?.locale }}
         labels={{ ...p.labels, title: p.title, greeting: p.greeting, launcher: p.launcher }}
       />
     );

@@ -40,8 +40,11 @@ export type ConversationAi = {
 /** Why the assistant asked for a person. `limit`: too many turns; `error`: the AI could not answer. */
 export type HandoverReason = "requested" | "not_covered" | "contact" | "limit" | "error";
 
-/** The visitor assistant's part in a chat. `active` = it answers the next message. */
-export type ConversationAssistant = { active: boolean; handover: { reason: HandoverReason; note: string | null; at: string } | null };
+/**
+ * The visitor assistant's part in a chat. `active` = it answers the next message;
+ * `since` = when staff last switched it back on, which restarts its answer count.
+ */
+export type ConversationAssistant = { active: boolean; since?: string; handover: { reason: HandoverReason; note: string | null; at: string } | null };
 
 export const conversation = pgTable(
   "conversation",

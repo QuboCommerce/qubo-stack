@@ -169,7 +169,11 @@ export type LayoutResponse = {
   maintenance?: { active: boolean; message: string | null; endsAt: string | null };
   /** Languages the storefront serves: the primary one plus every published secondary locale. */
   locales: { locale: string; isPrimary: boolean }[];
+  /** The chat's AI assistant, in the requested language. Absent while the site runs plain live chat. */
+  assistant?: ChatAssistant;
 };
+
+export type ChatAssistant = { name: string; greeting: string | null; disclaimer: string | null; /** Visitors get a "Talk to a person" button. */ onRequest: boolean };
 
 export type CheckoutRequest = {
   items: { variantId: string; quantity: number }[];

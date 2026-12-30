@@ -40,6 +40,8 @@ export type RenderMetadata = {
   links?: Record<string, string>;
   /** Pre-loaded data for dynamic blocks, keyed by node id. */
   data?: Record<string, unknown>;
+  /** The site's AI assistant, when it answers in the live chat. */
+  assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
   /** Render the theme's first-visit intro. Set by the storefront only. */
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice before first paint (dual themes). Storefront only. */

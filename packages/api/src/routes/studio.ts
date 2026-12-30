@@ -1,4 +1,5 @@
 import { Elysia, t } from "elysia";
+import { publicAssistant } from "@qubo/inbox/assistant";
 import * as studio from "@qubo/studio";
 import { tenancy } from "../plugins/tenancy";
 import { assertSiteEditable } from "../lib/tenancy";
@@ -410,7 +411,8 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         geo: settings?.latitude && settings?.longitude ? { latitude: Number(settings.latitude), longitude: Number(settings.longitude) } : null,
         type: settings?.businessType ?? null,
       };
-      return { site, seo, business, header, footer, theme, maintenance, locales };
+      const assistant = site.capabilities.includes("leads") ? await publicAssistant(site.organizationId, settings?.assistant, query.locale ?? primary ?? site.locale, primary ?? site.locale) : null;
+      return { site, seo, business, header, footer, theme, maintenance, locales, ...(assistant ? { assistant } : {}) };
     },
     { query: t.Object({ locale: t.Optional(t.String()) }) },
   )
