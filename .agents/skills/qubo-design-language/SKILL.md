@@ -18,6 +18,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Type (font roles, fluid steps) | `theme.typeset` | `f.fontRole`, `f.step("type")` | `compileTheme` (`--qb-font-<role>*`) |
 | Space, shape, buttons | `theme.space`, `theme.shape`, `theme.buttons` | `f.step("space")` | `compileTheme` |
 | Surfaces (gradients, patterns, grain) | `theme.surfaces` | Chrome `background` | `SectionChrome` |
+| Page frame (cards on a canvas, gutters, corners, browser colour, selection, scrollbar) | `theme.frame` | Chrome `shape`, `corners`, `clip` | stylekit `frameRules` + base CSS, `ThemeRoot`, storefront `generateViewport` |
 | Edges, art, entrance | Section Chrome fields | every section | `core/chrome.tsx`, stylekit base CSS |
 | Decor (word highlights per locale) | `theme.decor` | `f.decor` on text fields | `Decorated` / `DecorMark` (`core/decor.tsx`) |
 | Motion tokens, nav enter/exit | `theme.motion` | Chrome `entrance`, SiteHeader | stylekit CSS vars, `data-enter`/`data-exit` |
@@ -27,7 +28,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Media modifiers | Image/Video `mask`, `hover`, `reveal`, `parallax`; Card `hover` | | `.qb-media-frame` CSS + `runtime/media.ts` |
 
 Editor surfaces: theme panel tabs in `apps/qubo-admin/components/studio/theme/` (brand,
-palette, schemes, typography, buttons, surfaces, decor, transitions, effects, doctor) and
+palette, schemes, typography, buttons, frame, surfaces, decor, transitions, effects, doctor) and
 field controls in `studio/design-fields.tsx`.
 
 ## Runtime

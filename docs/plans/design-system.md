@@ -77,6 +77,16 @@ in every enabled locale; click or drag words to toggle ranges; preset picker on 
 the current `highlight` string on Heading (versioned `migrate` converts the matched word to a
 range in the source locale).
 
+### 2.2b Page frame (theme) + Section Chrome `shape`
+
+`theme.frame` says how sections sit on the page: `mode` ("bands" edge to edge, "cards" on a
+canvas), `canvasScheme`, `gutter`, `gap` and `radius` per breakpoint (a theme step or exact px),
+`shadow`, and what the browser draws around the page (`viewportColor`, `viewportRadius`,
+`selection`, `scrollbar`). A section follows the theme or picks `shape` card, band or bare;
+`bare` keeps its text colours and shows the canvas. `corners` squares the top or bottom of a
+card, `clip` cuts content at its corners. The gap only applies between two cards. The defaults
+are bands, so a theme without a frame renders as before.
+
 ### 2.3 Surfaces (theme) + Section Chrome `surface`
 Chrome `background` becomes `surface = { fill: "scheme" | "token" | "gradient" | "media",
 gradient?: presetId | inline, media?, overlay, grain?: 0..1, pattern?: presetId, glow?: [...] }`.
