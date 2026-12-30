@@ -1,0 +1,10 @@
+{
+  "kind": "self",
+  "self": {"site": "wooster"},
+  "autoRegions": ".qb-section",
+  "prime": {"self": {"session": {"qb-intro": "1"}}},
+  "hide": [".qb-chat", "nextjs-portal"],
+  "masks": ["iframe", "video:not([poster])"],
+  "probe": "/confidentialite",
+  "pages": [{"path": "/"}, {"path": "/confidentialite"}]
+}

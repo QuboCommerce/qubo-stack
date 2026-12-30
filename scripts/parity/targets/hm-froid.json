@@ -1,0 +1,20 @@
+{
+  "kind": "self",
+  "self": {"site": "hm-froid"},
+  "autoRegions": ".qb-section",
+  "prime": {"self": {"session": {"qb-intro": "1"}}},
+  "hide": [".qb-chat", "nextjs-portal"],
+  "masks": ["iframe", "video:not([poster])"],
+  "probe": "/contact",
+  "pages": [
+    {"path": "/"},
+    {"path": "/nl"},
+    {"path": "/contact"},
+    {"path": "/restaurant"},
+    {"path": "/marques"},
+    {"path": "/questions-frequentes"},
+    {"path": "/materiel-horeca-occasion"},
+    {"path": "/collections"},
+    {"path": "/collections/fourneaux-mbm-gaz"}
+  ]
+}
