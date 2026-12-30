@@ -1,4 +1,5 @@
 import { createRegistry } from "../core";
+import { actionBlocks } from "./actions";
 import { elementBlocks } from "./elements";
 import { layoutBlocks } from "./layout";
 import { composableSections } from "./sections/composable";
@@ -11,6 +12,7 @@ import { chatBlocks } from "./sections/chat";
 import { ChapterMasthead, chapterSections } from "./kits/chapters";
 
 export * from "./elements";
+export * from "./actions";
 export * from "./layout";
 export * from "./sections/composable";
 export * from "./sections/lists";
@@ -41,6 +43,7 @@ export const library = [
   ...chapterSections,
   ...layoutBlocks,
   ...elementBlocks,
+  ...actionBlocks,
 ];
 
 export const registry = createRegistry(library);

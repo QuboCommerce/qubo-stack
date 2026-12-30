@@ -1,6 +1,6 @@
 import type { Theme } from "@qubo/stylekit";
 import { createElement, type ElementType } from "react";
-import type { LinkValue, MediaValue } from "./fields";
+import { linkActions, type LinkValue, type MediaValue } from "./fields";
 
 export const siteTypes = ["store", "services", "business", "editorial", "custom"] as const;
 export type SiteType = (typeof siteTypes)[number];
@@ -164,11 +164,41 @@ export function resolveLink(link: LinkValue | null | undefined, meta: RenderMeta
       return localHref(`/products/${v}`, meta);
     case "collection":
       return localHref(`/collections/${v}`, meta);
+    case "whatsapp":
+      return whatsappHref(v, link.arg);
+    case "maps":
+      return mapsHref(v);
+    case "action":
+      if (!(linkActions as readonly string[]).includes(v)) return undefined;
+      // Where the link goes without JavaScript; "#" is the top of the page.
+      return v === "back" ? localHref("/", meta) : "#";
   }
 }
 
-export const linkTarget = (link: LinkValue | null | undefined) =>
-  link?.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+export function whatsappHref(number: string, message?: string): string {
+  const digits = number.replace(/\D/g, "").replace(/^00/, "");
+  return `https://wa.me/${digits}${message?.trim() ? `?text=${encodeURIComponent(message.trim())}` : ""}`;
+}
+
+export const mapsHref = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
+type LinkAttributes = { target?: string; rel?: string; role?: string; "data-qb-action"?: string; "data-qb-action-arg"?: string; "data-qb-maps"?: string };
+
+/** Everything a link's `<a>` needs besides its href: the target, and what the site runtime acts on. */
+export function linkTarget(link: LinkValue | null | undefined): LinkAttributes {
+  if (!link?.value) return link?.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const value = link.value.trim();
+  if (link.kind === "action")
+    return {
+      "data-qb-action": value,
+      ...(link.arg?.trim() ? { "data-qb-action-arg": link.arg.trim() } : {}),
+      ...(value === "scroll-top" || value === "back" ? {} : { role: "button" }),
+    };
+  return {
+    ...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+    ...(link.kind === "maps" ? { "data-qb-maps": value } : {}),
+  };
+}
 
 /**
  * The plain string behind a text prop. In the editor, inline-editable fields

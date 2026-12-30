@@ -113,6 +113,7 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
         objectFields: {
           kind: { type: "select", label: "Type", options: linkKinds.map((k) => opt(k, k)) },
           value: { type: "text", label: "Target" },
+          arg: { type: "text", label: "Message or text" },
           newTab: { type: "radio", label: "New tab", options: [{ label: "Yes", value: true }, { label: "No", value: false }] },
         },
       };

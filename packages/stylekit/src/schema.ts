@@ -313,6 +313,8 @@ export const FrameSchema = z.object({
   selection: z.object({ background: slug, text: slug }).nullable().default(null),
   /** Palette tokens for the page scrollbar; null keeps the browser's colours. */
   scrollbar: z.object({ thumb: slug, track: slug }).nullable().default(null),
+  /** Where short messages ("Copied") appear. */
+  toast: z.enum(["bottom-start", "bottom-center", "top-center"]).default("bottom-center"),
 });
 export type Frame = z.infer<typeof FrameSchema>;
 

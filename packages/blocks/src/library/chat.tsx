@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { registerAction } from "../runtime/actions";
 
 export type ChatLabels = {
   launcher: string;
@@ -227,6 +228,13 @@ export function ChatWidget({
     return () => window.removeEventListener("keydown", onKey);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Links with the `open-chat` action, anywhere on the page.
+  const launcher = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const doc = launcher.current?.ownerDocument;
+    return doc && registerAction(doc, "open-chat", () => setOpen(true));
+  }, []);
+
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [thread?.messages.length, open, partial?.text]);
@@ -451,7 +459,7 @@ export function ChatWidget({
           </form>
         </div>
       )}
-      <button type="button" className="qb-chat-launcher" aria-expanded={open} aria-label={labels.launcher} onClick={() => setOpen((o) => !o)}>
+      <button ref={launcher} type="button" className="qb-chat-launcher" aria-expanded={open} aria-label={labels.launcher} onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {open ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />}
         </svg>

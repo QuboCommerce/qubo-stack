@@ -148,6 +148,7 @@ export function ThemeRoot({
       data-theme={theme.id}
       data-scheme={scheme || theme.frame.canvasScheme || theme.defaultScheme}
       data-frame={theme.frame.mode}
+      data-toast={theme.frame.toast}
       data-mode={effectiveMode}
       data-button-style={theme.defaultButton}
       data-surface-host={theme.frame.canvasSurface ? "" : undefined}

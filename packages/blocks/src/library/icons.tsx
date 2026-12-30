@@ -3,13 +3,13 @@ import {
   Flame, Gauge, Gift, Globe, Heart, HeartHandshake, House, Leaf, Lightbulb, Lock, Mail, MapPin, MessageCircle,
   Package, Phone, Plug, Quote, Recycle, Rocket, Ruler, Scissors, Settings, Shield, ShieldCheck, ShoppingBag,
   ShoppingCart, Smile, Snowflake, Sparkles, Star, Sun, Moon, Thermometer, ThumbsUp, Timer, Truck, User, Users, Wind,
-  Wrench, Zap, Plus, Minus, X, Navigation, ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight, Instagram, Facebook, Linkedin,
+  Wrench, Zap, Plus, Minus, X, Navigation, ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight, ArrowUp, ArrowLeft, Copy, Share2, Instagram, Facebook, Linkedin,
   Youtube, Search, Menu, Bike, BatteryCharging, Flower2, Dumbbell, Sparkle, Building2, Hammer,
   Beef, ChefHat, Croissant, FileText, Camera, Calculator, Dot, Refrigerator, Utensils, Scale, CookingPot, Store, Microwave,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
-import { lineIcons } from "./icons-line";
+import { brandIcons, lineIcons } from "./icons-line";
 
 /**
  * Curated icon set (named imports keep bundles small). Stored in documents by
@@ -31,7 +31,9 @@ export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = 
   building: Building2, hammer: Hammer, search: Search, menu: Menu,
   beef: Beef, "chef-hat": ChefHat, croissant: Croissant, "file-text": FileText, camera: Camera, calculator: Calculator,
   dot: Dot, refrigerator: Refrigerator, utensils: Utensils, scale: Scale, "cooking-pot": CookingPot, store: Store, microwave: Microwave,
+  "arrow-up": ArrowUp, "arrow-left": ArrowLeft, copy: Copy, "share-2": Share2,
   ...lineIcons,
+  ...brandIcons,
 };
 
 export const iconNames = Object.keys(iconSet);

@@ -1,6 +1,6 @@
 import { deepMerge, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
 import { breakpointNames } from "@qubo/stylekit";
-import { fillDefaults, isTranslatable, type AnyFieldDef, type FieldMap, type MediaValue, type SlotContent, type SlotNode } from "./fields";
+import { fillDefaults, isTranslatable, type AnyFieldDef, type FieldMap, type LinkValue, type MediaValue, type SlotContent, type SlotNode } from "./fields";
 
 /** Puck document shape (subset we rely on). */
 export type DocumentData = {
@@ -280,6 +280,9 @@ export function collectTranslatableStrings(data: DocumentData, registry: BlockRe
     walkFields(def.fields, node.props, (field, value, path) => {
       if (isTranslatable(field) && typeof value === "string" && value.trim()) {
         out.push({ nodeId, type: node.type, path, kind: field.kind as "text" | "richtext", value, sourceHash: hashText(value) });
+      } else if (field.kind === "link" && (value as LinkValue | null)?.kind === "whatsapp" && (value as LinkValue).arg?.trim()) {
+        const message = (value as LinkValue).arg!;
+        out.push({ nodeId, type: node.type, path: `${path}.arg`, kind: "text", value: message, sourceHash: hashText(message) });
       } else if (field.kind === "media" && field.translatableAlt && value && (value as MediaValue).alt?.trim()) {
         const alt = (value as MediaValue).alt;
         out.push({ nodeId, type: node.type, path: `${path}.alt`, kind: "alt", value: alt, sourceHash: hashText(alt) });

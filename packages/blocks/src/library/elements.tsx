@@ -829,7 +829,7 @@ export const Logo = defineBlock({
     );
     const href = resolveLink(link, ctx.metadata);
     return (
-      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href}>
+      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
         {inner}
       </a>
     );

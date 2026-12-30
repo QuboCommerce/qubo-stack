@@ -1,4 +1,5 @@
 import { startEffect, type EffectHandle } from "./effects";
+import { markCanvasActions } from "./actions";
 import { startMedia } from "./media";
 import { startNav } from "./nav";
 
@@ -18,6 +19,7 @@ export function startCanvasRuntime(doc: Document): () => void {
   const effects = new Map<HTMLElement, { kind: string; handle: EffectHandle }>();
   let binds: (() => void)[] = [];
   let timer = 0;
+  const unmark = markCanvasActions(doc);
 
   const syncEffects = () => {
     const live = new Set(doc.querySelectorAll<HTMLElement>("[data-effect-kind]"));
@@ -62,6 +64,7 @@ export function startCanvasRuntime(doc: Document): () => void {
 
   return () => {
     mo.disconnect();
+    unmark();
     if (timer) win.clearTimeout(timer);
     motion.removeEventListener?.("change", onMotion);
     binds.forEach((stop) => stop());

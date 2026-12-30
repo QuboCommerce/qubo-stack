@@ -1,4 +1,9 @@
+import { linkActions, type LinkAction } from "../core/fields";
 import { responsivePropertyCss, stepRules, stepVarRegistrations } from "../core/responsive";
+
+/** Actions the site runtime always answers; their triggers show from the first paint. The others wait for a feature to register. */
+const builtInActions: readonly LinkAction[] = ["share", "copy", "scroll-top", "back"];
+const waitingActions = linkActions.filter((a) => !builtInActions.includes(a));
 
 /**
  * Static CSS for the block library. Theme-independent: consumes `--qb-*`
@@ -847,6 +852,47 @@ html:has(.qb-site-menu-panel:popover-open:is([data-menu="sheet"], [data-menu="fu
 .qb-account-order-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4em var(--qb-gap-sm); }
 .qb-account-order-total { margin-left: auto; }
 .qb-account-status { font-size: var(--qb-step-n1); font-weight: 600; padding: 0.1em 0.6em; border-radius: 999px; background: var(--qb-border); }
+
+/* ---- actions: triggers, toasts, social links, back to top ---------------- */
+${waitingActions.map((a) => `:root:not([data-qb-actions~="${a}"], [data-qb-canvas]) [data-qb-action="${a}"]`).join(",\n")} { display: none !important; }
+${waitingActions.map((a) => `:root[data-qb-canvas]:not([data-qb-actions~="${a}"]) [data-qb-action="${a}"]`).join(",\n")} { opacity: 0.55; outline: 1px dashed currentColor; outline-offset: 3px; }
+/* Without scripts only the actions that are also a place to go keep working. */
+@media (scripting: none) { [data-qb-action]:not([data-qb-action="scroll-top"], [data-qb-action="back"]) { display: none !important; } }
+a[data-qb-action] { cursor: pointer; }
+.qb-toasts {
+  position: fixed; z-index: 80; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none;
+  width: max-content; max-width: calc(100vw - 2.5rem); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); left: 50%; translate: -50% 0;
+}
+.qb-toasts[data-position="bottom-start"] { left: auto; inset-inline-start: 1.25rem; translate: none; }
+.qb-toasts[data-position="top-center"] { bottom: auto; top: calc(1.25rem + env(safe-area-inset-top, 0px)); }
+.qb-toast {
+  padding: 0.7em 1.1em; border-radius: var(--qb-radius-md); background: var(--qb-text); color: var(--qb-background); font-family: var(--qb-font-body); font-size: var(--qb-step-n1);
+  box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--qb-text) 45%, transparent);
+}
+.qb-social { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qb-gap-2xs) var(--qb-gap-xs); list-style: none; margin: 0; padding: 0; font-size: var(--qb-step-0); }
+.qb-social[data-size="sm"] { font-size: var(--qb-step-n1); }
+.qb-social[data-size="lg"] { font-size: var(--qb-step-2); }
+.qb-social a { display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; min-width: 2.75rem; min-height: 2.75rem; color: inherit; text-decoration: none; transition: color var(--qb-duration-fast) var(--qb-ease), opacity var(--qb-duration-fast) var(--qb-ease); }
+.qb-social[data-look="icon"] { margin-inline: calc((1.25em - 2.75rem) / 2); gap: 0; }
+.qb-social[data-look="icon-label"] a { justify-content: flex-start; min-width: 0; }
+.qb-social[data-tone="muted"] a { color: var(--qb-text-muted); }
+.qb-social[data-tone="accent"] a { color: var(--qb-link); }
+.qb-social a:hover { opacity: 0.7; }
+.qb-social[data-tone="muted"] a:hover { color: var(--qb-text); opacity: 1; }
+.qb-social a:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; border-radius: var(--qb-radius-sm); }
+.qb-scroll-top {
+  position: fixed; z-index: 50; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: 1.25rem; padding: 0; width: 3rem; height: 3rem; justify-content: center;
+  opacity: 0; visibility: hidden; transition: opacity var(--qb-duration-fast) var(--qb-ease), visibility var(--qb-duration-fast);
+}
+.qb-scroll-top[data-position="bottom-start"] { inset-inline: 1.25rem auto; }
+:root:is([data-qb-scrolled], [data-qb-canvas]) .qb-scroll-top { opacity: 1; visibility: visible; }
+@media (scripting: none) { .qb-scroll-top { opacity: 1; visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .qb-scroll-top { transition: none; } }
+/* The chat button owns its corner. */
+:root:has(.qb-chat:not([data-position="left"])) .qb-scroll-top[data-position="bottom-end"], :root:has(.qb-chat[data-position="left"]) .qb-scroll-top[data-position="bottom-start"] { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 767px) { :root:has(.qb-chat, .qb-scroll-top) .qb-toasts:not([data-position="top-center"]) { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); } }
+/* A section that only holds the button takes no room in the page. */
+:root:not([data-qb-canvas]) .qb-section:has(> .qb-container > * > .qb-scroll-top:only-child) { display: contents; }
 
 /* ---- per-breakpoint values ---------------------------------------------- */
 ${responsivePropertyCss}

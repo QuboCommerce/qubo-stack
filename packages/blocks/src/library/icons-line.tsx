@@ -35,8 +35,16 @@ const paths: Record<string, string> = {
   "line-tools": "<path d=\"m14 6 4 4M9 21l-6-6 6-6 6 6-6 6ZM14 6l4-4 4 4-4 4M3 3l18 18\"/>",
 };
 
-export const lineIcons = Object.fromEntries(
-  Object.entries(paths).map(([name, d]) => {
+/** Brand marks lucide does not have, drawn as lines to sit next to the ones it does. From Tabler Icons (MIT). */
+const brandPaths: Record<string, string> = {
+  tiktok: "<path d=\"M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2V3h4.083a6.005 6.005 0 0 0 4.917 4.917Z\"/>",
+  whatsapp: "<path d=\"m3 21 1.65-3.8a9 9 0 1 1 3.4 2.9L3 21\"/><path d=\"M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1\"/>",
+  pinterest: "<path d=\"m8 20 4-9M10.7 14c.437 1.263 1.43 2 2.55 2 2.071 0 3.75-1.554 3.75-4a5 5 0 1 0-9.7 1.7\"/><circle cx=\"12\" cy=\"12\" r=\"9\"/>",
+  "x-brand": "<path d=\"m4 4 11.733 16H20L8.267 4H4ZM4 20l6.768-6.768M13.228 10.772 20 4\"/>",
+};
+
+const draw = (set: Record<string, string>) => Object.fromEntries(
+  Object.entries(set).map(([name, d]) => {
     const Icon = forwardRef<SVGSVGElement, LucideProps>(function LineIcon({ size = 24, strokeWidth = 1.5, color = "currentColor", ...props }, ref) {
       return (
         <svg
@@ -59,3 +67,6 @@ export const lineIcons = Object.fromEntries(
     return [name, Icon];
   }),
 );
+
+export const lineIcons = draw(paths);
+export const brandIcons = draw(brandPaths);
