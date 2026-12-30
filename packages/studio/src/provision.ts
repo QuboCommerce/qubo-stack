@@ -26,14 +26,14 @@ const themeForType: Record<SiteType, keyof typeof builtInThemes> = {
   custom: "smossie",
 };
 
-export function slugify(raw: string) {
+export function slugify(raw: string, max = 48) {
   return raw
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
+    .slice(0, max);
 }
 
 /** `name`, then `name-2`, `name-3`... among the slugs already taken. */
