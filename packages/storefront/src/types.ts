@@ -167,6 +167,8 @@ export type LayoutResponse = {
   business: SiteBusiness;
   header: RenderDocument | null;
   footer: RenderDocument | null;
+  /** What floats over every page (back to top, bars). Null while the site has none. */
+  overlay?: RenderDocument | null;
   /** Published theme JSON (validated by @qubo/stylekit on the storefront). */
   theme: unknown;
   /** Maintenance mode from site settings; `active` already accounts for `endsAt`. */

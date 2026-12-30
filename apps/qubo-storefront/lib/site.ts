@@ -15,6 +15,7 @@ export type Storefront = {
   business: LayoutResponse["business"];
   header: LayoutResponse["header"];
   footer: LayoutResponse["footer"];
+  overlay: LayoutResponse["header"];
   theme: Theme | undefined;
   /** Dev / preview hosts are never indexed. */
   noindex: boolean;
@@ -110,7 +111,7 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
       }
       // Everything after resolution is keyed by slug, so one tag drops the whole site.
       const client = clientFor({ siteSlug: layout.site.slug }, host, [siteTag(layout.site.slug)], previewToken, locale === primaryLocale ? undefined : locale);
-      // Header and footer in the secondary language.
+      // Header, footer and overlay in the secondary language.
       if (locale !== primaryLocale) layout = await client.getLayout();
       const preview = Boolean(previewToken);
       // The proxy only checked the signature; the API binds the token to the current PIN. Back to the gate if that changed.
@@ -126,6 +127,7 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         business: layout.business,
         header: layout.header,
         footer: layout.footer,
+        overlay: layout.overlay ?? null,
         theme: parseTheme(layout.theme, host),
         noindex,
         preview,

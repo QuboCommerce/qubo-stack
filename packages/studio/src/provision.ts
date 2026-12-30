@@ -1,7 +1,7 @@
 /**
  * Creating organisations and sites. A site is born complete: capabilities,
- * locales, every template of its preset (published), header and footer
- * groups, an active theme and a contact form, so the storefront renders
+ * locales, every template of its preset (published), header, footer and
+ * overlay groups, an active theme and a contact form, so the storefront renders
  * on the first request and Studio has something to edit.
  */
 import { db } from "@qubo/db/client";
@@ -10,8 +10,10 @@ import { registry } from "@qubo/blocks";
 import type { SiteType } from "@qubo/blocks/core";
 import { siteTypePresets, templateStarter } from "@qubo/blocks/presets";
 import { builtInThemes, diagnoseTheme } from "@qubo/stylekit";
-import { eq, like, or } from "drizzle-orm";
+import { and, eq, like, or } from "drizzle-orm";
+import type { Scope } from "./db";
 import { ValidationError } from "./errors";
+import type { SectionGroupKind } from "./views";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -79,6 +81,25 @@ async function publishedDocument(tx: Tx, siteId: string, kind: "template" | "sec
   return doc!.id;
 }
 
+async function insertSectionGroup(tx: Tx, siteId: string, kind: SectionGroupKind, userId: string) {
+  const documentId = await publishedDocument(tx, siteId, "section_group", { root: { props: {} }, content: [] }, userId);
+  await tx.insert(sectionGroup).values({ siteId, kind, documentId });
+  return documentId;
+}
+
+/** The document of a section group, created empty when the site predates that group. */
+export async function ensureSectionGroup(scope: Scope & { userId: string }, kind: SectionGroupKind): Promise<string> {
+  return db.transaction(async (tx) => {
+    // Serialises two people opening it at once.
+    await tx.select({ id: site.id }).from(site).where(eq(site.id, scope.siteId)).for("update");
+    const [row] = await tx
+      .select({ documentId: sectionGroup.documentId })
+      .from(sectionGroup)
+      .where(and(eq(sectionGroup.siteId, scope.siteId), eq(sectionGroup.kind, kind)));
+    return row?.documentId ?? insertSectionGroup(tx, scope.siteId, kind, scope.userId);
+  });
+}
+
 export async function createSite(input: { organizationId: string; name: string; type: SiteType; locale: string; currency?: string; userId: string }) {
   const name = input.name.trim();
   if (name.length < 2) throw new ValidationError([{ path: "name", message: "Give the site a name." }]);
@@ -109,10 +130,7 @@ export async function createSite(input: { organizationId: string; name: string; 
       const documentId = await publishedDocument(tx, siteId, "template", templateStarter(t.kind, registry), input.userId);
       await tx.insert(template).values({ siteId, resourceKind: t.kind, name: t.name, isSystem: !!t.isSystem, documentId });
     }
-    for (const kind of ["header", "footer"] as const) {
-      const documentId = await publishedDocument(tx, siteId, "section_group", { root: { props: {} }, content: [] }, input.userId);
-      await tx.insert(sectionGroup).values({ siteId, kind, documentId });
-    }
+    for (const kind of ["header", "footer", "overlay"] as const) await insertSectionGroup(tx, siteId, kind, input.userId);
     const report = diagnoseTheme(themeInput);
     await tx.insert(theme).values({
       siteId,

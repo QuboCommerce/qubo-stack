@@ -371,9 +371,10 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         const id = await studio.sectionGroupDocumentId(site.id, kind);
         return id ? studio.renderableDocument(site.id, id, query.locale, { draft }) : null;
       };
-      const [header, footer, theme, settings, org, localeRows] = await Promise.all([
+      const [header, footer, overlay, theme, settings, org, localeRows] = await Promise.all([
         load("header"),
         load("footer"),
+        load("overlay"),
         studio.getLiveTheme(site.id, { draft }),
         db.query.siteSettings.findFirst({ where: eq(siteSettings.siteId, site.id) }),
         db.query.organization.findFirst({ where: eq(organization.id, site.organizationId) }),
@@ -414,7 +415,7 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         socialProfiles: settings?.socialProfiles ?? [],
       };
       const assistant = site.capabilities.includes("leads") ? await publicAssistant(site.organizationId, settings?.assistant, query.locale ?? primary ?? site.locale, primary ?? site.locale) : null;
-      return { site, seo, business, header, footer, theme, maintenance, locales, ...(assistant ? { assistant } : {}) };
+      return { site, seo, business, header, footer, overlay, theme, maintenance, locales, ...(assistant ? { assistant } : {}) };
     },
     { query: t.Object({ locale: t.Optional(t.String()) }) },
   )
