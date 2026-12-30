@@ -9,8 +9,8 @@ import {
   tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Frame, Glyph, Gradient, Mode, Paint, RadiusStepOrPx, Role, Scheme, SpaceStepOrPx, Theme } from "./schema";
-import { fontRoles, FrameSchema, roles, spaceSteps } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, Theme } from "./schema";
+import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
 
@@ -207,6 +207,9 @@ function buttonDeclarations(theme: Theme, style: ButtonStyle): string[] {
   ];
 }
 
+const radiusFactors = { none: 0, sm: 0.5, md: 1, lg: 1.5, xl: 2.5 } as const;
+const radiusPx = (base: number, step: RadiusStep) => (step === "full" ? 9999 : round(base * radiusFactors[step], 2));
+
 function radiusValue(theme: Theme, step: ButtonStyle["radius"]): string {
   return `var(--${CSS_PREFIX}-radius-${step})`;
 }
@@ -249,12 +252,7 @@ function rootDeclarations(theme: Theme): string[] {
 
   const r = shape.radius;
   d.push(
-    `--${CSS_PREFIX}-radius-none: 0px;`,
-    `--${CSS_PREFIX}-radius-sm: ${round(r * 0.5, 2)}px;`,
-    `--${CSS_PREFIX}-radius-md: ${r}px;`,
-    `--${CSS_PREFIX}-radius-lg: ${round(r * 1.5, 2)}px;`,
-    `--${CSS_PREFIX}-radius-xl: ${round(r * 2.5, 2)}px;`,
-    `--${CSS_PREFIX}-radius-full: 9999px;`,
+    ...radiusSteps.map((step) => `--${CSS_PREFIX}-radius-${step}: ${radiusPx(r, step)}px;`),
     `--${CSS_PREFIX}-border-width: ${shape.borderWidth}px;`,
   );
   for (const sh of shape.shadows) {
@@ -284,6 +282,15 @@ function rootDeclarations(theme: Theme): string[] {
 /** CSS length of a frame value. */
 export const frameLength = (v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius"): string =>
   "px" in v ? `${v.px}px` : `var(--${CSS_PREFIX}-${scale}-${v.step})`;
+
+/** The same value in px at a viewport width, for previews drawn at another size. */
+export function frameLengthPx(theme: Pick<Theme, "space" | "shape" | "typeset">, v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius", width: number): number {
+  if ("px" in v) return v.px;
+  if (scale === "radius") return radiusPx(theme.shape.radius, v.step as RadiusStep);
+  const { viewportMin, viewportMax } = theme.typeset.scale;
+  const along = Math.min(1, Math.max(0, (width - viewportMin) / (viewportMax - viewportMin)));
+  return round(spaceSteps[v.step as SpaceStep] * (theme.space.unitMin + (theme.space.unitMax - theme.space.unitMin) * along), 2);
+}
 
 const isSquare = (v: RadiusStepOrPx) => ("px" in v ? v.px === 0 : v.step === "none");
 

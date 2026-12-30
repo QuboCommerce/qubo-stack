@@ -656,7 +656,8 @@
         "idInvalid": "Ids use lowercase letters, digits and dashes.",
         "removeFirst": "Remove it from every scheme first",
         "inUse": "{count, plural, one {In use in # place} other {In use in # places}}",
-        "delete": "Delete colour"
+        "delete": "Delete colour",
+        "frame": "Page frame"
       },
       "effects": {
         "siteWide": "Site-wide",
@@ -904,7 +905,8 @@
           "gradients": "Gradients",
           "decor": "Word highlights",
           "effects": "Effects",
-          "transitions": "Transitions"
+          "transitions": "Transitions",
+          "frame": "Page frame"
         },
         "groups": {
           "colours": "Colours",
@@ -935,7 +937,11 @@
         "instantTransition": "Pages swap instantly",
         "doctorErrors": "{errors} to fix · {warnings, plural, one {# warning} other {# warnings}}",
         "doctorWarnings": "{count, plural, one {# warning} other {# warnings}}",
-        "doctorOk": "All checks pass"
+        "doctorOk": "All checks pass",
+        "frame": {
+          "bands": "Bands, edge to edge",
+          "cards": "Cards on a canvas"
+        }
       },
       "panel": {
         "noTheme": "This site has no theme yet.",
@@ -972,6 +978,47 @@
           "restored": "Version {version} restored to your draft",
           "restore": "Restore"
         }
+      },
+      "frame": {
+        "preview": "Preview of the page frame",
+        "previewWidth": "At {width} px wide",
+        "layoutTitle": "Page layout",
+        "layoutDescription": "Bands run edge to edge. Cards sit on a canvas with space around them. A section can still pick its own shape.",
+        "modes": {
+          "bands": "Bands",
+          "cards": "Cards"
+        },
+        "canvasScheme": "Canvas colours",
+        "canvasSchemeHint": "The scheme behind every section.",
+        "defaultScheme": "Default scheme",
+        "cardsTitle": "Cards",
+        "cardsDescription": "Applies to every section shown as a card.",
+        "cardsInBands": "Applies only to sections set to Card.",
+        "gutter": "Side space",
+        "gutterHint": "Between the edge of the screen and the cards.",
+        "gap": "Space between cards",
+        "radius": "Card corners",
+        "shadow": "Card shadow",
+        "none": "None",
+        "full": "Fully round",
+        "step": "{step} · {px} px",
+        "exact": "Exact px",
+        "exactOf": "{field}, exact px",
+        "browserTitle": "Around the page",
+        "browserDescription": "What the browser draws next to your page.",
+        "viewportColor": "Browser colour",
+        "viewportColorHint": "The phone's address bar, the area behind the notch and what shows when scrolling past the end.",
+        "browserDefault": "Browser default",
+        "viewportRadius": "Page corners",
+        "viewportRadiusHint": "Rounds the whole page. The browser colour shows in the corners.",
+        "selection": "Selected text",
+        "selectionHint": "Own colours when a visitor selects text.",
+        "background": "Background",
+        "text": "Text",
+        "scrollbar": "Scrollbar",
+        "scrollbarHint": "Own colours for the page scrollbar.",
+        "thumb": "Handle",
+        "track": "Track"
       }
     }
   }

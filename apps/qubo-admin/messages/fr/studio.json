@@ -656,7 +656,8 @@
         "idInvalid": "Les identifiants utilisent des minuscules, des chiffres et des tirets.",
         "removeFirst": "Retirez-la d'abord de tous les jeux de couleurs",
         "inUse": "{count, plural, one {Utilisée à # endroit} other {Utilisée à # endroits}}",
-        "delete": "Supprimer la couleur"
+        "delete": "Supprimer la couleur",
+        "frame": "Cadre de page"
       },
       "effects": {
         "siteWide": "Tout le site",
@@ -904,7 +905,8 @@
           "gradients": "Dégradés",
           "decor": "Mots mis en valeur",
           "effects": "Effets",
-          "transitions": "Transitions"
+          "transitions": "Transitions",
+          "frame": "Cadre de page"
         },
         "groups": {
           "colours": "Couleurs",
@@ -935,7 +937,11 @@
         "instantTransition": "Changement de page instantané",
         "doctorErrors": "{errors} à corriger · {warnings, plural, one {# avertissement} other {# avertissements}}",
         "doctorWarnings": "{count, plural, one {# avertissement} other {# avertissements}}",
-        "doctorOk": "Toutes les vérifications passent"
+        "doctorOk": "Toutes les vérifications passent",
+        "frame": {
+          "bands": "Bandes, d’un bord à l’autre",
+          "cards": "Cartes sur un fond"
+        }
       },
       "panel": {
         "noTheme": "Ce site n'a pas encore de thème.",
@@ -972,6 +978,47 @@
           "restored": "Version {version} restaurée dans votre brouillon",
           "restore": "Restaurer"
         }
+      },
+      "frame": {
+        "preview": "Aperçu du cadre de page",
+        "previewWidth": "Pour {width} px de large",
+        "layoutTitle": "Disposition de la page",
+        "layoutDescription": "Les bandes vont d’un bord à l’autre. Les cartes sont posées sur un fond, avec de l’espace autour. Une section peut toujours choisir sa propre forme.",
+        "modes": {
+          "bands": "Bandes",
+          "cards": "Cartes"
+        },
+        "canvasScheme": "Couleurs du fond",
+        "canvasSchemeHint": "Le jeu de couleurs derrière toutes les sections.",
+        "defaultScheme": "Jeu par défaut",
+        "cardsTitle": "Cartes",
+        "cardsDescription": "S’applique à toutes les sections affichées en carte.",
+        "cardsInBands": "S’applique uniquement aux sections réglées sur Carte.",
+        "gutter": "Espace latéral",
+        "gutterHint": "Entre le bord de l’écran et les cartes.",
+        "gap": "Espace entre les cartes",
+        "radius": "Coins des cartes",
+        "shadow": "Ombre des cartes",
+        "none": "Aucun",
+        "full": "Arrondi complet",
+        "step": "{step} · {px} px",
+        "exact": "Valeur exacte en px",
+        "exactOf": "{field}, valeur exacte en px",
+        "browserTitle": "Autour de la page",
+        "browserDescription": "Ce que le navigateur affiche autour de votre page.",
+        "viewportColor": "Couleur du navigateur",
+        "viewportColorHint": "La barre d’adresse du téléphone, la zone derrière l’encoche et ce qui apparaît au-delà de la fin de la page.",
+        "browserDefault": "Par défaut du navigateur",
+        "viewportRadius": "Coins de la page",
+        "viewportRadiusHint": "Arrondit toute la page. La couleur du navigateur apparaît dans les coins.",
+        "selection": "Texte sélectionné",
+        "selectionHint": "Vos couleurs quand un visiteur sélectionne du texte.",
+        "background": "Fond",
+        "text": "Texte",
+        "scrollbar": "Barre de défilement",
+        "scrollbarHint": "Vos couleurs pour la barre de défilement.",
+        "thumb": "Curseur",
+        "track": "Piste"
       }
     }
   }

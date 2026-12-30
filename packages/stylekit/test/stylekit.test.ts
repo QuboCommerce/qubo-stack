@@ -7,6 +7,7 @@ import {
   defineTheme,
   diagnoseTheme,
   expandToDual,
+  frameLengthPx,
   googleFontsUrl,
   parseColor,
   renameToken,
@@ -360,6 +361,16 @@ describe("page frame", () => {
     expect(css).toMatch(/@media \(min-width: 768px\) \{ \[data-theme="mini"\] \{ --qb-frame-gutter: var\(--qb-gap-lg\);/);
     expect(css).toMatch(/@media \(min-width: 1536px\) \{ \[data-theme="mini"\] \{ --qb-frame-card-radius: var\(--qb-radius-full\);/);
     expect(css).toContain("--qb-frame-card-shadow: var(--qb-shadow-soft);");
+  });
+
+  it("measures a frame value at a viewport width", () => {
+    // Space unit 4px to 6px between 360 and 1440; `lg` is 8 units.
+    const theme = framed({}, { space: { unitMin: 4, unitMax: 6 }, shape: { radius: 8 }, typeset: { ...minimal.typeset, scale: { viewportMin: 360, viewportMax: 1440 } } });
+    expect(frameLengthPx(theme, { step: "lg" }, "gap", 320)).toBe(32);
+    expect(frameLengthPx(theme, { step: "lg" }, "gap", 900)).toBe(40);
+    expect(frameLengthPx(theme, { step: "lg" }, "gap", 1920)).toBe(48);
+    expect(frameLengthPx(theme, { step: "xl" }, "radius", 900)).toBe(20);
+    expect(frameLengthPx(theme, { px: 11 }, "radius", 900)).toBe(11);
   });
 
   it("rounds the page only where the viewport radius is set", () => {

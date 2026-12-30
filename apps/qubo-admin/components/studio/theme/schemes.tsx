@@ -186,7 +186,11 @@ export function SchemeDetail({
                 variant="destructive"
                 disabled={scheme.id === theme.defaultScheme || theme.schemes.length <= 1}
                 onSelect={() => {
-                  update((th) => ({ ...th, schemes: th.schemes.filter((s) => s.id !== scheme.id) }));
+                  update((th) => ({
+                    ...th,
+                    schemes: th.schemes.filter((s) => s.id !== scheme.id),
+                    frame: th.frame.canvasScheme === scheme.id ? { ...th.frame, canvasScheme: "" } : th.frame,
+                  }));
                   nav.go("schemes");
                 }}
               >
