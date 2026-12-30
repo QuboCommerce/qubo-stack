@@ -1132,6 +1132,80 @@ settings can't change. The storefront was never affected and still isn't.
   Then it still saw the old Easyhost records: the API's long-lived `Resolver` keeps a c-ares
   query cache (misses too, up to the TTL). `dns()` now builds a fresh resolver per check.
 
+### 64. Parity and regression harness (2026-12-30)
+
+`scripts/parity/run.mjs` captures a reference site, compares a candidate against it, checks our
+own dev sites for regressions (`regress`, with `--update` to accept a new baseline) and records
+motion clips (`reel`). Targets are JSON files in `scripts/parity/targets`. Pages are split into
+regions, each with strict geometry and line-map checks plus a pixel budget; the HTML report
+shows reference, candidate and diff. Baselines live in `.scratch/parity` and are local to each
+machine, so run `regress --update` on a known good commit before shared block or theme work.
+The image budget is 0.7 percent at threshold 0.1, measured on Lumé photos. Known gaps: small
+flat colour changes are not detected, Lumé embeds are captured as consent cards,
+`playwright-core` is not in the lockfile, and `compare lume` needs a candidate URL until the
+Qubo Lumé site exists. Plan for the whole phase: `.plans/lume-00-overview.md`.
+
+### 65. Document command layer (2026-12-30)
+
+Code changes a page through `apply(data, registry, commands, opts)` in `@qubo/blocks` (add, set,
+unset, move, remove, duplicate, root): pure, all or nothing, with stable ids and readable
+issues. `checkDocument` is the shared policy (slots, lists, choices, sections only at top
+level, capabilities, audience) and `outline` gives a short tree for picking ids.
+`applyCommands` in `@qubo/studio` loads the draft, applies, saves and writes a labelled
+checkpoint in one transaction. `saveDraft` runs the same policy with the audience taken from
+the user's role, except `value` and `top-level` issues, which a draft may hold while someone is
+editing. Problems and builder values already in the stored draft or published version are
+accepted, so older pages stay editable; restore, discard and rollback skip the policy. Site
+scripts describe pages with `scripts/sites/lib/build.ts`. Known gaps: `add` merges over
+defaults, so a default breakpoint cannot be removed; a merchant who undoes a deletion after
+autosave can be refused if the block had custom builder values no accepted version holds;
+refusal messages are English and appear only in the save status tooltip.
+
+### 66. Integrations (2026-12-30)
+
+Third-party ids and keys live in `site_integration`, one row per site and kind (migration
+0027). Kinds are declared in `packages/shared/src/integrations.ts` (config schema, secret or
+not, consent category, hosts) and the form in Settings > Integrations is built from that
+schema. A new kind needs a registry entry and its texts in `settings.integrations.kinds`; a
+test fails if a text is missing. Server code reads settings through `getIntegration` from
+`@qubo/db/integrations`; never pass its `secret` to a client component or API response.
+Sealing lives in `@qubo/db/seal` and is shared with the AI keys, so rotating
+`QUBO_PREVIEW_SECRET` means entering both again.
+
+### 67. Blog (2026-12-30)
+
+A post is one row in one language, with slugs unique per site and locale and no fallback
+between languages (migration 0028). Services live in `packages/studio/src/posts.ts`; the body
+is sanitised on save. There is no draft copy, so saving a published post changes the live page
+and revalidates the site. `/v1/blog/*` needs the `blog` capability (Settings, General). Drafts
+need the site preview header or a preview token whose `documentId` is the post id. Posts are
+written at `/[site]/blog`; the editor uses the shared settings form, so Ctrl+S, three-way merge
+and live updates work as they do for collections. The body editor is
+`components/blog/rich-text.tsx`; it drops text alignment, sub and superscript and figure markup
+from imported text once edited. Changing a live post's address creates no redirect.
+Categories can be added but not renamed or deleted. Storefront routes and blocks are still to
+come (ticket F1b), so sitemap post URLs and the preview link 404 until then.
+
+### 68. Visitor AI assistant (2026-12-30)
+
+Each site can let an assistant answer its live chat, using the organisation's AI provider and
+only the entries in `knowledge_entry` (migration 0029; written by staff, or synced from FAQs,
+business details and chosen pages; sync never overwrites edited entries). The engine is
+`@qubo/inbox` `assistant.ts`; prompt, retrieval and limits are in `@qubo/ai`. It hands over on
+request, when it has no answer, when contact details are left, at the answer limit or on
+error. A staff reply silences it until staff switch it back on. It needs the `ai` licence
+feature and a configured provider; without either the widget is plain live chat. Known gap:
+partial answers stream in process, so several API instances would need a shared bus.
+
+### 69. Local business SEO (2026-12-30)
+
+`site_settings` gained `price_range` and `social_profiles` (migration 0030), edited under
+Settings > Business & SEO and emitted as `priceRange` and `sameAs` by `siteLd`. Legal name
+stays on `organization`. `siteHead()` in the storefront's `lib/seo.tsx` owns the head tags
+shared by every page: icons, `mask-icon` (only for an SVG brand mark) and `referrer`. Blocks
+can read the business facts from `ctx.metadata.site.business` on the storefront; the Studio
+canvas does not set it yet. Meta keywords are deliberately not emitted.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub
