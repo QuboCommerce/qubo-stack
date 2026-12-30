@@ -250,6 +250,14 @@ export function FramePage({ theme, update, mode }: { theme: Theme; update: (fn: 
           names={{ thumb: t("thumb"), track: t("track") }}
           onChange={(scrollbar) => set({ scrollbar })}
         />
+        <Field label={t("toast")} hint={t("toastHint")}>
+          <Select value={frame.toast} onValueChange={(v) => set({ toast: v as Frame["toast"] })}>
+            <SelectTrigger size="sm" className="h-8 w-full text-xs" aria-label={t("toast")}><SelectValue /></SelectTrigger>
+            <SelectContent position="popper">
+              {(["bottom-center", "bottom-start", "top-center"] as const).map((v) => <SelectItem key={v} value={v} className="text-xs">{t(`toasts.${v}`)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
       </Group>
     </div>
   );

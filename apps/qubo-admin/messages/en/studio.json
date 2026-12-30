@@ -1115,7 +1115,81 @@
         "scrollbar": "Scrollbar",
         "scrollbarHint": "Own colours for the page scrollbar.",
         "thumb": "Handle",
-        "track": "Track"
+        "track": "Track",
+        "toast": "Short messages",
+        "toastHint": "Where \"Copied\" and similar messages appear.",
+        "toasts": {
+          "bottom-center": "Bottom, centred",
+          "bottom-start": "Bottom left",
+          "top-center": "Top, centred"
+        }
+      }
+    },
+    "link": {
+      "kindOf": "{field}: type",
+      "action": "What it does",
+      "newTab": "Open in a new tab",
+      "kinds": {
+        "url": "Web address",
+        "page": "Page",
+        "product": "Product",
+        "collection": "Collection",
+        "anchor": "Section on this page",
+        "email": "E-mail",
+        "phone": "Phone call",
+        "whatsapp": "WhatsApp chat",
+        "maps": "Directions",
+        "action": "Action on the page"
+      },
+      "targets": {
+        "url": "Address",
+        "page": "Page slug",
+        "product": "Product slug",
+        "collection": "Collection slug",
+        "anchor": "Section anchor",
+        "email": "E-mail address",
+        "phone": "Phone number",
+        "whatsapp": "WhatsApp number",
+        "maps": "Street address"
+      },
+      "placeholders": {
+        "url": "https://example.com or /contact",
+        "page": "contact",
+        "product": "product-name",
+        "collection": "all",
+        "anchor": "opening-hours",
+        "email": "info@example.com",
+        "phone": "+32 470 12 34 56",
+        "whatsapp": "+32 470 12 34 56",
+        "maps": "Street 1, 1000 Brussels"
+      },
+      "hints": {
+        "whatsapp": "Write the number with its country code.",
+        "maps": "Phones open their maps app, computers open Google Maps.",
+        "anchor": "The anchor set on the section, without #."
+      },
+      "args": {
+        "message": "Message ready to send",
+        "copy": "Text to copy (this page's address when empty)",
+        "share": "Address to share (this page when empty)"
+      },
+      "actions": {
+        "share": "Share",
+        "copy": "Copy to clipboard",
+        "scroll-top": "Back to top",
+        "back": "Previous page",
+        "open-chat": "Open the chat",
+        "install-app": "Install as an app",
+        "open-consent": "Cookie choices"
+      },
+      "actionHints": {
+        "share": "Opens the share menu of the device, or copies the address where there is none.",
+        "copy": "Confirms with a short message.",
+        "scroll-top": "Scrolls back to the start of the page.",
+        "back": "Leads home when the visitor came from another site.",
+        "open-chat": "Hidden on pages without the chat. Shown as inactive here when the chat sits in another section group.",
+        "install-app": "Hidden until the site can be installed as an app.",
+        "open-consent": "Hidden until the site asks for cookie consent."
       }
     },
     "tune": {

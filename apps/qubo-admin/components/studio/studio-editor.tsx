@@ -43,6 +43,7 @@ import type { SectionEntry } from "@/lib/section-catalog";
 import { AddSectionDialog } from "./add-section-dialog";
 import { CanvasBreakpoint } from "./breakpoint-steps";
 import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
+import { linkFieldAdapter } from "./link-field";
 import { mediaFieldAdapter } from "./media-field";
 import { CanvasNodeStyles, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
@@ -168,6 +169,7 @@ export function StudioEditor(props: StudioEditorProps) {
           media: mediaFieldAdapter({ slug: site.slug, id: site.id }),
           duration: durationFieldAdapter,
           easing: easingFieldAdapter,
+          link: linkFieldAdapter,
           preset: presetFieldAdapter,
           responsive: responsiveFieldAdapter,
           tune: tuneFieldAdapter,

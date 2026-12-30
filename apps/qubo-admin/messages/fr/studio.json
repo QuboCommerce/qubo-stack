@@ -1115,7 +1115,81 @@
         "scrollbar": "Barre de défilement",
         "scrollbarHint": "Vos couleurs pour la barre de défilement.",
         "thumb": "Curseur",
-        "track": "Piste"
+        "track": "Piste",
+        "toast": "Messages courts",
+        "toastHint": "Emplacement des messages comme « Copié ».",
+        "toasts": {
+          "bottom-center": "En bas, au centre",
+          "bottom-start": "En bas à gauche",
+          "top-center": "En haut, au centre"
+        }
+      }
+    },
+    "link": {
+      "kindOf": "{field} : type",
+      "action": "Ce que fait le lien",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "kinds": {
+        "url": "Adresse web",
+        "page": "Page",
+        "product": "Produit",
+        "collection": "Collection",
+        "anchor": "Section de cette page",
+        "email": "E-mail",
+        "phone": "Appel téléphonique",
+        "whatsapp": "Discussion WhatsApp",
+        "maps": "Itinéraire",
+        "action": "Action sur la page"
+      },
+      "targets": {
+        "url": "Adresse",
+        "page": "Identifiant de la page",
+        "product": "Identifiant du produit",
+        "collection": "Identifiant de la collection",
+        "anchor": "Ancre de la section",
+        "email": "Adresse e-mail",
+        "phone": "Numéro de téléphone",
+        "whatsapp": "Numéro WhatsApp",
+        "maps": "Adresse postale"
+      },
+      "placeholders": {
+        "url": "https://exemple.com ou /contact",
+        "page": "contact",
+        "product": "nom-du-produit",
+        "collection": "all",
+        "anchor": "horaires",
+        "email": "info@exemple.com",
+        "phone": "+32 470 12 34 56",
+        "whatsapp": "+32 470 12 34 56",
+        "maps": "Rue Exemple 1, 1000 Bruxelles"
+      },
+      "hints": {
+        "whatsapp": "Écrivez le numéro avec l'indicatif du pays.",
+        "maps": "Les téléphones ouvrent leur application de cartes, les ordinateurs Google Maps.",
+        "anchor": "L'ancre définie sur la section, sans #."
+      },
+      "args": {
+        "message": "Message prêt à envoyer",
+        "copy": "Texte à copier (l'adresse de cette page si vide)",
+        "share": "Adresse à partager (cette page si vide)"
+      },
+      "actions": {
+        "share": "Partager",
+        "copy": "Copier dans le presse-papiers",
+        "scroll-top": "Retour en haut",
+        "back": "Page précédente",
+        "open-chat": "Ouvrir le chat",
+        "install-app": "Installer comme application",
+        "open-consent": "Choix des cookies"
+      },
+      "actionHints": {
+        "share": "Ouvre le menu de partage de l'appareil, ou copie l'adresse s'il n'y en a pas.",
+        "copy": "Confirme par un message court.",
+        "scroll-top": "Remonte au début de la page.",
+        "back": "Mène à l'accueil si le visiteur vient d'un autre site.",
+        "open-chat": "Masqué sur les pages sans chat. Affiché comme inactif ici quand le chat se trouve dans un autre groupe de sections.",
+        "install-app": "Masqué tant que le site ne peut pas être installé comme application.",
+        "open-consent": "Masqué tant que le site ne demande pas de consentement aux cookies."
       }
     },
     "tune": {
