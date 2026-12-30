@@ -35,7 +35,7 @@ export default async function SiteLayout({ children, params }: { children: React
 
   return (
     <LiveEvents siteId={siteId} userId={user.id} sessionId={user.sessionId}>
-      <InboxLive siteId={siteId} />
+      <InboxLive site={site.slug} siteId={siteId} />
     <AdminFrame
       site={toShell(site)}
       sites={sites.map(toShell)}

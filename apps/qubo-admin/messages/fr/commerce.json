@@ -102,7 +102,8 @@
       "info": "Contact et détails",
       "prev": "Conversation précédente",
       "next": "Conversation suivante",
-      "newLine": "Nouveau"
+      "newLine": "Nouveau",
+      "aiReply": "assistant IA"
     },
     "context": {
       "contact": "Contact",
@@ -179,6 +180,29 @@
         "normal": "Normale",
         "high": "Haute",
         "urgent": "Urgente"
+      }
+    },
+    "assistant": {
+      "badge": "IA",
+      "answering": "L'assistant répond dans cette discussion",
+      "needsPerson": "Demande une personne",
+      "preview": "IA : ",
+      "on": "IA activée",
+      "off": "IA désactivée",
+      "turnOn": "Laisser l'assistant répondre à nouveau dans cette discussion",
+      "turnOff": "Arrêter l'assistant dans cette discussion",
+      "handoverToast": "Un visiteur demande une personne dans le chat",
+      "handoverOpen": "Ouvrir",
+      "filter": {
+        "handled": "Gérées par l'assistant",
+        "person": "Demande une personne"
+      },
+      "reasons": {
+        "requested": "Le visiteur a demandé une personne.",
+        "not_covered": "L'assistant n'avait pas de réponse à la question.",
+        "contact": "Le visiteur a laissé ses coordonnées.",
+        "limit": "L'assistant a atteint sa limite.",
+        "error": "L'assistant n'a pas pu répondre à cause d'une erreur."
       }
     },
     "composer": {

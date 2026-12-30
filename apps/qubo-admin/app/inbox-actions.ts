@@ -5,6 +5,7 @@ import { db } from "@qubo/db/client";
 import { form } from "@qubo/db/schema";
 import { and, eq } from "drizzle-orm";
 import { deleteNote, escalate, getInboxFile, keepInboxFile, markUnread, readBytes, reply, updateConversation, updateConversations } from "@qubo/inbox/server";
+import { setChatAssistant } from "@qubo/inbox/assistant";
 import { parseDoc } from "@qubo/inbox";
 import { uploadAsset } from "@qubo/storage/media";
 import { revalidatePath } from "next/cache";
@@ -142,6 +143,14 @@ export async function markUnreadAction(siteSlug: string, conversationId: string,
   const { site } = await siteFor(siteSlug);
   await markUnread(site.id, id.parse(conversationId), fromMessageId ? id.parse(fromMessageId) : undefined);
   revalidatePath(`/${site.slug}/inbox`, "layout");
+}
+
+/** Lets the visitor assistant answer in this chat again, or stops it. */
+export async function setAssistantAction(siteSlug: string, conversationId: string, active: boolean): Promise<{ ok: boolean }> {
+  const { site } = await siteFor(siteSlug);
+  const ok = await setChatAssistant(site.id, id.parse(conversationId), active === true);
+  revalidatePath(`/${site.slug}/inbox`, "layout");
+  return { ok };
 }
 
 /** Deletes one of your own internal notes. */

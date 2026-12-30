@@ -49,7 +49,8 @@ export const PlatformEvent = z.discriminatedUnion("type", [
   def("conversation.created", z.object({ conversationId: z.string() })),
   def("conversation.message", z.object({ conversationId: z.string(), messageId: z.string() })),
   // Status, priority, assignee or read state changed.
-  def("conversation.updated", z.object({ conversationId: z.string() })),
+  // `handover`: the visitor assistant just asked for a person.
+  def("conversation.updated", z.object({ conversationId: z.string(), handover: z.boolean().optional() })),
   // Ephemeral: the visitor assistant's reply so far. "" = thinking, null = nothing is coming.
   def("conversation.partial", z.object({ conversationId: z.string(), messageId: z.string(), text: z.string().nullable() })),
   def("site.domain.changed", z.object({ hostname: z.string() })),

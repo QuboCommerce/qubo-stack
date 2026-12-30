@@ -102,7 +102,8 @@
       "info": "Contact and details",
       "prev": "Previous conversation",
       "next": "Next conversation",
-      "newLine": "New"
+      "newLine": "New",
+      "aiReply": "AI assistant"
     },
     "context": {
       "contact": "Contact",
@@ -179,6 +180,29 @@
         "normal": "Normal",
         "high": "High",
         "urgent": "Urgent"
+      }
+    },
+    "assistant": {
+      "badge": "AI",
+      "answering": "The assistant is answering this chat",
+      "needsPerson": "Needs a person",
+      "preview": "AI: ",
+      "on": "AI on",
+      "off": "AI off",
+      "turnOn": "Let the assistant answer in this chat again",
+      "turnOff": "Stop the assistant in this chat",
+      "handoverToast": "A visitor needs a person in the chat",
+      "handoverOpen": "Open",
+      "filter": {
+        "handled": "Handled by assistant",
+        "person": "Needs a person"
+      },
+      "reasons": {
+        "requested": "The visitor asked for a person.",
+        "not_covered": "The assistant had no answer to the question.",
+        "contact": "The visitor left contact details.",
+        "limit": "The assistant reached its limit.",
+        "error": "The assistant could not answer because of an error."
       }
     },
     "composer": {

@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { escalateAction, markUnreadAction, patchConversationsAction, type ConversationsPatch } from "@/app/inbox-actions";
+import { escalateAction, markUnreadAction, patchConversationsAction, setAssistantAction, type ConversationsPatch } from "@/app/inbox-actions";
 
 /** Other parts of the thread (form card, menus, keys) ask the composer to open in a mode. */
 export const COMPOSE_EVENT = "qb:compose";
@@ -54,6 +54,14 @@ export function useInboxActions(site: string) {
         fail();
       }
     });
+  const assistant = (id: string, active: boolean) =>
+    start(async () => {
+      try {
+        if (!(await setAssistantAction(site, id, active)).ok) fail();
+      } catch {
+        fail();
+      }
+    });
   const ticket = (id: string) =>
     start(async () => {
       const fd = new FormData();
@@ -75,7 +83,7 @@ export function useInboxActions(site: string) {
         fail();
       }
     });
-  return { pending, patch, ticket, unreadFrom };
+  return { pending, patch, assistant, ticket, unreadFrom };
 }
 
 /** Absolute link to a conversation (and optionally one message) that any teammate can open. */

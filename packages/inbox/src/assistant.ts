@@ -61,8 +61,8 @@ export async function publicAssistant(orgId: string, raw: AssistantSettings | nu
   return { name: s.name, greeting: localeText(s.greeting, locale, primary), disclaimer: localeText(s.disclaimers, locale, primary), onRequest: s.handover.onRequest };
 }
 
-const updated = (siteId: string, conversationId: string) =>
-  publish(pg, { type: "conversation.updated", siteId, payload: { conversationId } }).catch((e) => console.error("[assistant] event publish failed", e));
+const updated = (siteId: string, conversationId: string, handover?: true) =>
+  publish(pg, { type: "conversation.updated", siteId, payload: { conversationId, handover } }).catch((e) => console.error("[assistant] event publish failed", e));
 
 /** Everything the model sees for one question. */
 async function promptFor(s: AssistantSite, siteId: string, messages: PromptMessage[], locale: string, waiting: boolean) {
@@ -105,11 +105,13 @@ function flagged(c: { assistant: ConversationAssistant | null; priority: "low" |
 }
 
 async function flag(siteId: string, conversationId: string, reason: HandoverReason, note: string | null) {
-  await db.transaction(async (tx) => {
+  const flaggedNow = await db.transaction(async (tx) => {
     const c = await lockConversation(tx, conversationId);
-    if (c?.assistant?.active) await tx.update(conversation).set(flagged(c, reason, note)).where(eq(conversation.id, conversationId));
+    if (!c?.assistant?.active) return false;
+    await tx.update(conversation).set(flagged(c, reason, note)).where(eq(conversation.id, conversationId));
+    return true;
   });
-  await updated(siteId, conversationId);
+  await updated(siteId, conversationId, flaggedNow || undefined);
 }
 
 /** Switches the assistant on for a chat it hasn't met, unless a person is already on it. Returns null when it must stay silent. */
@@ -199,7 +201,7 @@ export async function answerChat(q: ChatQuestion, relay: (p: PartialReply) => vo
     const handover = reply.handover && handsOver(reply.handover, rules) ? reply.handover : null;
     stored = await store(q, { id: messageId, name: s.settings.name, text: reply.text, handover });
     if (stored && reply.text) await publish(pg, { type: "conversation.message", siteId, payload: { conversationId, messageId } });
-    if (handover) await updated(siteId, conversationId);
+    if (handover) await updated(siteId, conversationId, stored || undefined);
   } catch (e) {
     if (abort.signal.aborted) return;
     failed(e);

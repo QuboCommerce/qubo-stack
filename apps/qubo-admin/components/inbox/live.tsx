@@ -1,16 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { useEvent } from "@qubo/realtime/client";
 import { markReadAction } from "@/app/inbox-actions";
 
 /** Any inbox change on this site refreshes server data (sidebar badge, open inbox). */
-export function InboxLive({ siteId }: { siteId: string }) {
+export function InboxLive({ site, siteId }: { site: string; siteId: string }) {
   const router = useRouter();
+  const t = useTranslations("inbox.assistant");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEvent(["conversation.created", "conversation.message", "conversation.updated"], (e) => {
     if (e.siteId !== siteId) return;
+    if (e.type === "conversation.updated" && e.payload.handover) {
+      const id = e.payload.conversationId;
+      toast(t("handoverToast"), { id: `handover-${id}`, action: { label: t("handoverOpen"), onClick: () => router.push(`/${site}/inbox?c=${id}`) } });
+    }
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => router.refresh(), 300);
   });

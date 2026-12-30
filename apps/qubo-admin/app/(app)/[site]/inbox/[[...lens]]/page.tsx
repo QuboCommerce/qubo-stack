@@ -68,6 +68,7 @@ export default async function InboxPage({ params, searchParams }: { params: Prom
     channel: detail.channel,
     createdAt: detail.createdAt,
     snoozedUntil: detail.snoozedUntil,
+    assistant: detail.assistant,
   };
 
   return (
