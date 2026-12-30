@@ -23,7 +23,7 @@ The site is then resolved in this order:
 | `<link rel=canonical>` | Primary verified domain + path, query dropped |
 | `<title>` | `<page> \| <site title>`; the site title is Settings > Business & SEO (else the site name). The home page carries its Studio title or the site title alone |
 | `<meta name=description>` | Page or product description, else the site description from Business & SEO, else General |
-| Icons, `format-detection`, `referrer` | `siteHead` in `lib/seo.tsx`. Icons come from the theme Brand; an SVG mark is also the Safari `mask-icon`, in the primary colour. Phone numbers, addresses and emails are never auto-linked by the browser |
+| Icons, `referrer` | `siteHead` in `lib/seo.tsx`. Icons come from the theme Brand; an SVG mark is also the Safari `mask-icon`, in the primary colour. Phone numbers and addresses keep the browser's default auto-linking |
 | `og:image` | The page, product or collection image, else the theme Brand `ogImage` |
 | JSON-LD | `lib/seo.tsx`. Every page: `Organization`, `WebSite` and, once an address is set, the business (`LocalBusiness` or the chosen subtype) with phone, hours, geo, price range and social profiles (`sameAs`). Products: `Product` with `Offer` / `AggregateOffer`. Products, collections and pages: `BreadcrumbList` |
 

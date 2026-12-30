@@ -62,14 +62,12 @@ function primaryHex(sf: Storefront) {
 }
 
 /** Head tags every page of a site shares, whatever its content. */
-export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "formatDetection" | "referrer"> {
+export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "referrer"> {
   const brand = sf.theme?.brand;
   const mark = brand?.mark?.url;
   const icon = brand?.favicon?.url || mark;
   return {
     icons: icon ? { icon, apple: mark || icon, other: isSvg(mark) ? [{ rel: "mask-icon", url: mark, color: primaryHex(sf) }] : undefined } : undefined,
-    // iOS would otherwise restyle numbers and addresses as links of its own.
-    formatDetection: { telephone: false, address: false, email: false },
     referrer: "strict-origin-when-cross-origin",
   };
 }
