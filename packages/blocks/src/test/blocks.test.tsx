@@ -150,6 +150,46 @@ describe("rendering", () => {
     expect(html).toContain(".qb-grid"); // block CSS inlined
   });
 
+  describe("section shape", () => {
+    const cards = { ...hmFroidTheme, frame: { ...hmFroidTheme.frame, mode: "cards" as const } };
+    const tag = (theme: typeof hmFroidTheme, type: string, section: Record<string, unknown> = {}) => {
+      const html = renderToString(<QuboRender registry={registry} data={doc({ type, props: { id: "x", section } })} metadata={{ theme }} />);
+      return html.match(new RegExp(`<section[^>]*data-block="${type}"[^>]*>`))![0];
+    };
+
+    it("follows the frame unless the section picks its own", () => {
+      expect(tag(hmFroidTheme, "Hero")).not.toMatch(/data-shape|data-corners|data-clip/);
+      expect(tag(cards, "Hero")).toContain('data-shape="card"');
+      expect(tag(cards, "Hero", { shape: "band" })).not.toContain("data-shape");
+      expect(tag(hmFroidTheme, "Hero", { shape: "card" })).toContain('data-shape="card"');
+    });
+
+    it("keeps the site header a band unless it is told otherwise", () => {
+      expect(tag(cards, "SiteHeader")).not.toContain("data-shape");
+      expect(tag(cards, "SiteHeader", { shape: "bare" })).toContain('data-shape="bare"');
+    });
+
+    it("gives a card the default scheme so the canvas never shows through it", () => {
+      expect(tag(cards, "Hero")).toContain(`data-scheme="${cards.defaultScheme}"`);
+      expect(tag(cards, "Hero", { shape: "bare" })).not.toContain("data-scheme");
+      expect(tag(cards, "Hero", { shape: "bare", scheme: "graphite" })).toContain('data-scheme="graphite"');
+    });
+
+    it("rounds the chosen sides and clips unless art may overflow", () => {
+      expect(tag(cards, "Hero")).toMatch(/data-clip="true"/);
+      expect(tag(cards, "Hero")).not.toContain("data-corners");
+      expect(tag(cards, "Hero", { corners: { top: true, bottom: false } })).toContain('data-corners="top"');
+      expect(tag(cards, "Hero", { corners: { top: false, bottom: false } })).toContain('data-corners="none"');
+      expect(tag(cards, "Hero", { clip: false })).not.toContain("data-clip");
+    });
+  });
+
+  it("paints the page with the canvas scheme of the frame", () => {
+    const theme = { ...hmFroidTheme, frame: { ...hmFroidTheme.frame, mode: "cards" as const, canvasScheme: "graphite" } };
+    expect(renderToString(<ThemeRoot theme={theme}>x</ThemeRoot>)).toMatch(/^<div data-theme="hm-froid" data-scheme="graphite" data-frame="cards"/);
+    expect(renderToString(<ThemeRoot theme={hmFroidTheme}>x</ThemeRoot>)).toContain(`data-scheme="${hmFroidTheme.defaultScheme}" data-frame="bands"`);
+  });
+
   it("renders sparse props from Puck without crashing", () => {
     const sparse = doc({ type: "Heading", props: { id: "h", text: "Hi" } }, { type: "Section", props: { id: "s" } });
     expect(() => renderToString(<QuboRender registry={registry} data={sparse} metadata={{ theme: hmFroidTheme }} />)).not.toThrow();

@@ -13,6 +13,8 @@ import { hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./re
  */
 export const edgeShapes = ["none", "angle", "curve", "wave", "zigzag", "arch", "torn"] as const;
 export const artMotions = ["none", "float", "parallax", "spin"] as const;
+export const sectionShapes = ["inherit", "band", "card", "bare"] as const;
+export type SectionShape = (typeof sectionShapes)[number];
 export type EdgeShape = (typeof edgeShapes)[number];
 
 export const sectionChromeFields = {
@@ -20,6 +22,20 @@ export const sectionChromeFields = {
   width: f.responsive(f.select(["narrow", "content", "wide", "full"], { label: "Width", default: "content", group: "layout" })),
   spacingTop: f.responsive(f.step("space", { label: "Top spacing", default: "xl", group: "layout" })),
   spacingBottom: f.responsive(f.step("space", { label: "Bottom spacing", default: "xl", group: "layout" })),
+  shape: f.select(sectionShapes, {
+    label: "Shape",
+    description: "Band runs edge to edge, card sits inside the page gutters, bare has no background of its own. Inherit follows the theme's page frame.",
+    default: "inherit",
+    group: "layout",
+  }),
+  corners: f.group(
+    {
+      top: f.toggle({ label: "Round the top", default: true }),
+      bottom: f.toggle({ label: "Round the bottom", default: true }),
+    },
+    { label: "Card corners", group: "layout" },
+  ),
+  clip: f.toggle({ label: "Clip to the card", description: "Turn off to let artwork reach outside a card.", default: true, group: "layout" }),
   background: f.group(
     {
       media: f.media({ label: "Background media", accept: "any", translatableAlt: false }),
@@ -109,6 +125,18 @@ const anchorToPosition: Record<string, CSSProperties> = {
   "bottom-right": { bottom: 0, right: 0 },
 };
 
+/** The site header spans the page in both frame modes, unless it picks a shape itself. */
+const sectionShape = (type: string, shape: SectionShape | undefined, ctx: BlockContext): Exclude<SectionShape, "inherit"> => {
+  if (shape && shape !== "inherit") return shape;
+  return ctx.metadata.theme?.frame.mode === "cards" && type !== "SiteHeader" ? "card" : "band";
+};
+
+const roundedSides = (corners: Partial<SectionChromeValue["corners"]> | undefined) => {
+  const top = corners?.top !== false;
+  const bottom = corners?.bottom !== false;
+  return top && bottom ? undefined : top ? "top" : bottom ? "bottom" : "none";
+};
+
 export function SectionChrome({
   type,
   value,
@@ -127,7 +155,11 @@ export function SectionChrome({
   const effect = v.effect ? ctx.metadata.theme?.effects.presets.find((e) => e.id === v.effect) : undefined;
   const art = resolveMedia(v.art?.media, ctx.metadata);
   const isVideo = bg && /\.(mp4|webm|mov)(\?|$)/i.test(bg.src);
-  const hasEdges = v.edges?.top !== "none" || v.edges?.bottom !== "none";
+  const shape = sectionShape(type, v.shape, ctx);
+  const card = shape === "card";
+  // An edge is drawn in the section's own background, which a bare section does not have.
+  const edges = shape === "bare" ? undefined : v.edges;
+  const hasEdges = (edges?.top ?? "none") !== "none" || (edges?.bottom ?? "none") !== "none";
   // One width for the whole page keeps the attribute the theme CSS reads.
   const steppedWidth = hasOverrides(v.width);
   const responsive = responsiveStyle({
@@ -143,7 +175,7 @@ export function SectionChrome({
   });
   const style = {
     ...responsive.style,
-    ...(hasEdges ? { "--qb-edge-height": `var(--qb-gap-${v.edges?.height ?? "lg"})` } : {}),
+    ...(hasEdges ? { "--qb-edge-height": `var(--qb-gap-${edges?.height ?? "lg"})` } : {}),
   } as CSSProperties;
 
   return (
@@ -151,7 +183,10 @@ export function SectionChrome({
       id={v.anchorId || undefined}
       className={["qb-section", responsive.className].filter(Boolean).join(" ")}
       data-block={type}
-      data-scheme={v.scheme || undefined}
+      data-scheme={v.scheme || (card ? ctx.metadata.theme?.defaultScheme : undefined) || undefined}
+      data-shape={shape === "band" ? undefined : shape}
+      data-corners={card ? roundedSides(v.corners) : undefined}
+      data-clip={(card && v.clip !== false) || undefined}
       data-width={steppedWidth ? undefined : v.width.base}
       data-entrance={v.entrance === "inherit" ? undefined : v.entrance}
       data-edges={hasEdges || undefined}
@@ -189,9 +224,9 @@ export function SectionChrome({
           style={{ ...anchorToPosition[v.art.placement], width: `${v.art.size}%`, opacity: v.art.opacity / 100 }}
         />
       ) : null}
-      <Edge side="top" shape={v.edges?.top ?? "none"} />
+      <Edge side="top" shape={edges?.top ?? "none"} />
       <div className="qb-container">{children}</div>
-      <Edge side="bottom" shape={v.edges?.bottom ?? "none"} />
+      <Edge side="bottom" shape={edges?.bottom ?? "none"} />
     </section>
   );
 }

@@ -144,7 +144,8 @@ export function ThemeRoot({
   return (
     <div
       data-theme={theme.id}
-      data-scheme={scheme || theme.defaultScheme}
+      data-scheme={scheme || theme.frame.canvasScheme || theme.defaultScheme}
+      data-frame={theme.frame.mode}
       data-mode={effectiveMode}
       data-button-style={theme.defaultButton}
       className={className}
