@@ -373,6 +373,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@qubo/shared':
+        specifier: workspace:*
+        version: link:../shared
       drizzle-orm:
         specifier: ^0.44
         version: 0.44.7(bun-types@1.4.5)(gel@2.2.0)(kysely@0.29.4)(postgres@3.4.9)

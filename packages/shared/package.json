@@ -11,7 +11,8 @@
     "./site-url": "./lib/site-url.ts",
     "./admin-url": "./lib/admin-url.ts",
     "./locale-url": "./lib/locale-url.ts",
-    "./client-ip": "./lib/client-ip.ts"
+    "./client-ip": "./lib/client-ip.ts",
+    "./integrations": "./src/integrations.ts"
   },
   "dependencies": {
     "clsx": "^2.1",
