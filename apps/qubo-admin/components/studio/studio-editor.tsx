@@ -146,7 +146,7 @@ export function StudioEditor(props: StudioEditorProps) {
   const theme = useDeferredValue(themeEditor.theme ?? props.theme);
   // Field options (scheme, button and preset pickers) only change when those lists do.
   const fieldThemeKey = theme
-    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.effects.presets, theme.motion.transitions].map((l) => l.map((x) => [x.id, x.name]))])
+    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.surfaces.presets, theme.effects.presets, theme.motion.transitions].map((l) => l.map((x) => [x.id, x.name]))])
     : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const fieldTheme = useMemo(() => theme, [fieldThemeKey]);

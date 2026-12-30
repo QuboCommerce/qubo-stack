@@ -716,7 +716,95 @@
         "removeStop": "Supprimer le palier {n}",
         "stop": "Palier {n}",
         "position": "Position",
-        "addStop": "Ajouter un palier"
+        "addStop": "Ajouter un palier",
+        "presets": {
+          "title": "Surfaces",
+          "description": "Des calques de grain, de lumière et d'illustration posés sur un arrière-plan. Choisissez-en une dans l'arrière-plan d'une section, sur un conteneur ou pour le fond de la page.",
+          "layers": "{count, plural, =0 {Aucun calque} one {# calque} other {# calques}}",
+          "new": "Nouvelle surface",
+          "all": "Toutes les surfaces",
+          "sampleBody": "Le texte reste au-dessus de tous les calques.",
+          "schemes": "Aperçu dans un jeu de couleurs",
+          "layersTitle": "Calques",
+          "layersDescription": "Le premier calque de la liste est au-dessus.",
+          "addLayer": "Ajouter un calque",
+          "full": "Une surface peut avoir jusqu'à {count} calques.",
+          "moveUp": "Monter {name} (calque {n})",
+          "moveDown": "Descendre {name} (calque {n})",
+          "remove": "Supprimer {name} (calque {n})",
+          "kinds": {
+            "gradient": "Dégradé du thème",
+            "radial": "Halo de lumière",
+            "noise": "Grain",
+            "sparkle": "Paillettes",
+            "art": "Illustration"
+          },
+          "opacity": "Opacité du calque",
+          "blend": "Fusion",
+          "blends": {
+            "normal": "Normale",
+            "overlay": "Incrustation",
+            "soft-light": "Lumière tamisée",
+            "multiply": "Produit",
+            "screen": "Superposition"
+          },
+          "frequency": "Finesse",
+          "frequencyHint": "Plus la valeur est haute, plus le grain est fin.",
+          "octaves": "Détail",
+          "tile": "Taille du motif",
+          "density": "Paillettes par motif",
+          "dotSize": "Plus grande paillette",
+          "shape": "Forme",
+          "shapes": {
+            "circle": "Cercle",
+            "ellipse": "Ellipse"
+          },
+          "width": "Largeur",
+          "height": "Hauteur",
+          "attach": "Placé par rapport à",
+          "attachHint": "Page et écran s'appliquent au fond de la page. Dans une section, la page désigne la section.",
+          "attaches": {
+            "section": "La section",
+            "page": "Toute la page",
+            "viewport": "L'écran, fixe au défilement"
+          },
+          "media": "Illustration",
+          "mediaWide": "Sur grand écran",
+          "mediaHint": "Laissez la seconde vide pour garder la même illustration partout.",
+          "choose": "Choisir : {slot}",
+          "clear": "Retirer : {slot}",
+          "fit": "Ajustement",
+          "fits": {
+            "cover": "Remplir et rogner",
+            "contain": "Tout afficher",
+            "stretch": "Étirer jusqu'aux bords"
+          },
+          "position": "Position",
+          "flip": "Miroir",
+          "flips": {
+            "none": "Non",
+            "x": "De gauche à droite",
+            "y": "De haut en bas",
+            "both": "Dans les deux sens"
+          },
+          "clip": "Afficher",
+          "clips": {
+            "full": "Partout",
+            "top": "Moitié haute seulement",
+            "bottom": "Moitié basse seulement"
+          },
+          "anchors": {
+            "top-left": "Haut gauche",
+            "top": "Haut",
+            "top-right": "Haut droite",
+            "left": "Gauche",
+            "center": "Centre",
+            "right": "Droite",
+            "bottom-left": "Bas gauche",
+            "bottom": "Bas",
+            "bottom-right": "Bas droite"
+          }
+        }
       },
       "transitions": {
         "stage": {
@@ -908,7 +996,7 @@
           "motion": "Animations et mise en page",
           "doctor": "Docteur de palette",
           "brand": "Marque",
-          "gradients": "Dégradés",
+          "gradients": "Surfaces et dégradés",
           "decor": "Mots mis en valeur",
           "effects": "Effets",
           "transitions": "Transitions",
@@ -935,7 +1023,7 @@
           "voice": "Ton",
           "empty": "Logo, favicon, image de partage, ton"
         },
-        "gradientsMeta": "{count, plural, one {# arrière-plan de section} other {# arrière-plans de section}}",
+        "gradientsMeta": "{surfaces, plural, one {# surface} other {# surfaces}} · {gradients, plural, one {# dégradé} other {# dégradés}}",
         "none": "Aucune",
         "effectsActive": "Tout le site : {name}",
         "effectsCount": "{count, plural, one {# préréglage} other {# préréglages}}",
@@ -996,6 +1084,9 @@
         },
         "canvasScheme": "Couleurs du fond",
         "canvasSchemeHint": "Le jeu de couleurs derrière toutes les sections.",
+        "canvasSurface": "Surface du fond",
+        "canvasSurfaceHint": "Du grain, un halo ou une illustration derrière toute la page.",
+        "noSurface": "Aucune surface",
         "defaultScheme": "Jeu par défaut",
         "cardsTitle": "Cartes",
         "cardsDescription": "S’applique à toutes les sections affichées en carte.",

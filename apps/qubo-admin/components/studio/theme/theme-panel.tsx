@@ -52,7 +52,7 @@ import { BrandPage } from "./brand";
 import { DecorPage } from "./decor";
 import { EffectsPage } from "./effects";
 import { FramePage } from "./frame";
-import { GradientsPage } from "./surfaces";
+import { SurfacesPage } from "./surfaces";
 import { TransitionsPage } from "./transitions";
 import { ButtonsPage } from "./buttons";
 import { Group, NavRow, SubHeader, Swatch, tokenColor } from "./controls";
@@ -260,7 +260,7 @@ export function ThemePanel({
                   onClick={() => nav.go("brand")}
                 />
                 <NavRow icon={<Frame />} label={tn("titles.frame")} meta={tn(`frame.${draft.frame.mode}`)} onClick={() => nav.go("frame")} />
-                <NavRow icon={<Blend />} label={tn("titles.gradients")} meta={tn("gradientsMeta", { count: draft.surfaces.gradients.length })} onClick={() => nav.go("gradients")} />
+                <NavRow icon={<Blend />} label={tn("titles.gradients")} meta={tn("gradientsMeta", { surfaces: draft.surfaces.presets.length, gradients: draft.surfaces.gradients.length })} onClick={() => nav.go("gradients")} />
                 <NavRow icon={<Highlighter />} label={tn("titles.decor")} meta={draft.decor.map((d) => d.name).slice(0, 3).join(" · ") || tn("none")} onClick={() => nav.go("decor")} />
                 <NavRow
                   icon={<Snowflake />}
@@ -299,7 +299,7 @@ export function ThemePanel({
         {page.id === "motion" && <MotionPage theme={theme} update={update} />}
         {page.id === "brand" && <BrandPage theme={theme} update={update} site={{ slug: site, id: siteId }} mode={mode} />}
         {page.id === "frame" && <FramePage theme={theme} update={update} mode={mode} />}
-        {page.id === "gradients" && <GradientsPage theme={theme} update={update} mode={mode} />}
+        {page.id === "gradients" && <SurfacesPage theme={theme} update={update} mode={mode} site={{ slug: site, id: siteId }} />}
         {page.id === "decor" && <DecorPage theme={theme} update={update} mode={mode} />}
         {page.id === "effects" && <EffectsPage theme={theme} update={update} mode={mode} />}
         {page.id === "transitions" && <TransitionsPage theme={theme} update={update} mode={mode} />}

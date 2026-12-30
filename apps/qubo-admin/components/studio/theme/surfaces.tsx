@@ -9,6 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Group, SliderField, uniqueSlug } from "./controls";
 import { AddButton, duplicateIn, NameInput, PaintField, PresetRows, type ThemeUpdate } from "./design-controls";
 import { ThemeScope } from "./preview";
+import { SurfaceEditor, SurfaceList } from "./surface-presets";
 import { useCopyName } from "./use-labels";
 
 /** A themed box painted with the compiled `[data-gradient]` rule, so it is the real output. */
@@ -20,10 +21,35 @@ export function GradientSwatch({ theme, mode, id, className, children }: { theme
   );
 }
 
-export function GradientsPage({ theme, update, mode }: { theme: Theme; update: ThemeUpdate; mode: Mode }) {
+/** Layered surfaces, and the gradients they and the sections can use. */
+export function SurfacesPage({ theme, update, mode, site }: { theme: Theme; update: ThemeUpdate; mode: Mode; site: { slug: string; id: string } }) {
+  const [open, setOpen] = useState<{ list: "presets" | "gradients"; id: string } | null>(null);
+  const surface = open?.list === "presets" ? theme.surfaces.presets.find((s) => s.id === open.id) : undefined;
+  if (surface) {
+    return (
+      <SurfaceEditor
+        key={surface.id}
+        theme={theme}
+        mode={mode}
+        site={site}
+        surface={surface}
+        onBack={() => setOpen(null)}
+        onChange={(s, key) => update((th) => ({ ...th, surfaces: { ...th.surfaces, presets: th.surfaces.presets.map((x) => (x.id === s.id ? s : x)) } }), key && `surface-${s.id}-${key}`)}
+      />
+    );
+  }
+  const gradient = open?.list === "gradients" && theme.surfaces.gradients.some((g) => g.id === open.id) ? open.id : null;
+  return (
+    <>
+      {!gradient && <SurfaceList theme={theme} update={update} mode={mode} onOpen={(id) => setOpen({ list: "presets", id })} />}
+      <Gradients theme={theme} update={update} mode={mode} open={gradient} setOpen={(id) => setOpen(id ? { list: "gradients", id } : null)} />
+    </>
+  );
+}
+
+function Gradients({ theme, update, mode, open, setOpen }: { theme: Theme; update: ThemeUpdate; mode: Mode; open: string | null; setOpen: (id: string | null) => void }) {
   const t = useTranslations("studio.theme.surfaces");
   const copyName = useCopyName();
-  const [open, setOpen] = useState<string | null>(null);
   const list = theme.surfaces.gradients;
   const setList = (fn: (l: Gradient[]) => Gradient[], key?: string) => update((th) => ({ ...th, surfaces: { ...th.surfaces, gradients: fn(th.surfaces.gradients) } }), key);
   const current = list.find((g) => g.id === open);

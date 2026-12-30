@@ -716,7 +716,95 @@
         "removeStop": "Remove stop {n}",
         "stop": "Stop {n}",
         "position": "Position",
-        "addStop": "Add stop"
+        "addStop": "Add stop",
+        "presets": {
+          "title": "Surfaces",
+          "description": "Layers of grain, light and artwork painted over a background. Pick one in a section's background, on a container or for the page canvas.",
+          "layers": "{count, plural, =0 {No layers} one {# layer} other {# layers}}",
+          "new": "New surface",
+          "all": "All surfaces",
+          "sampleBody": "Text stays on top of every layer.",
+          "schemes": "Preview in a colour scheme",
+          "layersTitle": "Layers",
+          "layersDescription": "The first layer in the list is on top.",
+          "addLayer": "Add a layer",
+          "full": "A surface can have up to {count} layers.",
+          "moveUp": "Move {name} up (layer {n})",
+          "moveDown": "Move {name} down (layer {n})",
+          "remove": "Remove {name} (layer {n})",
+          "kinds": {
+            "gradient": "Theme gradient",
+            "radial": "Pool of light",
+            "noise": "Grain",
+            "sparkle": "Specks",
+            "art": "Artwork"
+          },
+          "opacity": "Layer opacity",
+          "blend": "Blending",
+          "blends": {
+            "normal": "Normal",
+            "overlay": "Overlay",
+            "soft-light": "Soft light",
+            "multiply": "Multiply",
+            "screen": "Screen"
+          },
+          "frequency": "Fineness",
+          "frequencyHint": "Higher is finer.",
+          "octaves": "Detail",
+          "tile": "Tile size",
+          "density": "Specks per tile",
+          "dotSize": "Largest speck",
+          "shape": "Shape",
+          "shapes": {
+            "circle": "Circle",
+            "ellipse": "Ellipse"
+          },
+          "width": "Width",
+          "height": "Height",
+          "attach": "Positioned on",
+          "attachHint": "Page and screen apply to the page canvas. In a section, page means the section.",
+          "attaches": {
+            "section": "The section",
+            "page": "The whole page",
+            "viewport": "The screen, stays put while scrolling"
+          },
+          "media": "Artwork",
+          "mediaWide": "On wide screens",
+          "mediaHint": "Leave the second one empty to use the same artwork everywhere.",
+          "choose": "Choose: {slot}",
+          "clear": "Remove: {slot}",
+          "fit": "Fit",
+          "fits": {
+            "cover": "Fill and crop",
+            "contain": "Show it all",
+            "stretch": "Stretch to the edges"
+          },
+          "position": "Position",
+          "flip": "Mirror",
+          "flips": {
+            "none": "No",
+            "x": "Left to right",
+            "y": "Top to bottom",
+            "both": "Both ways"
+          },
+          "clip": "Show",
+          "clips": {
+            "full": "Everywhere",
+            "top": "Top half only",
+            "bottom": "Bottom half only"
+          },
+          "anchors": {
+            "top-left": "Top left",
+            "top": "Top",
+            "top-right": "Top right",
+            "left": "Left",
+            "center": "Center",
+            "right": "Right",
+            "bottom-left": "Bottom left",
+            "bottom": "Bottom",
+            "bottom-right": "Bottom right"
+          }
+        }
       },
       "transitions": {
         "stage": {
@@ -908,7 +996,7 @@
           "motion": "Motion and layout",
           "doctor": "Palette Doctor",
           "brand": "Brand",
-          "gradients": "Gradients",
+          "gradients": "Surfaces and gradients",
           "decor": "Word highlights",
           "effects": "Effects",
           "transitions": "Transitions",
@@ -935,7 +1023,7 @@
           "voice": "Voice",
           "empty": "Logo, favicon, sharing image, voice"
         },
-        "gradientsMeta": "{count, plural, one {# section background} other {# section backgrounds}}",
+        "gradientsMeta": "{surfaces, plural, one {# surface} other {# surfaces}} · {gradients, plural, one {# gradient} other {# gradients}}",
         "none": "None",
         "effectsActive": "Site-wide: {name}",
         "effectsCount": "{count, plural, one {# preset} other {# presets}}",
@@ -996,6 +1084,9 @@
         },
         "canvasScheme": "Canvas colours",
         "canvasSchemeHint": "The scheme behind every section.",
+        "canvasSurface": "Surface on the canvas",
+        "canvasSurfaceHint": "Grain, a spotlight or artwork behind the whole page.",
+        "noSurface": "No surface",
         "defaultScheme": "Default scheme",
         "cardsTitle": "Cards",
         "cardsDescription": "Applies to every section shown as a card.",

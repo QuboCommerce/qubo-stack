@@ -1,6 +1,6 @@
 "use client";
 
-import { valueAt, type Responsive } from "@qubo/blocks";
+import { SurfaceLayers, valueAt, type Responsive } from "@qubo/blocks";
 import {
   applyMix,
   breakpoints,
@@ -140,19 +140,22 @@ function FrameMiniature({ theme, mode }: { theme: Theme; mode: Mode }) {
         <div className="flex">
           <div className="min-w-0 flex-1">
             <ThemeScope theme={theme} mode={mode} scheme={frame.canvasScheme || theme.defaultScheme} className="overflow-hidden" style={{ borderRadius: length(frame.viewportRadius, "radius") }}>
-              <Lines className="flex items-center justify-between px-[6%] py-2" widths={["18%", "30%"]} />
-              <div className="px-[6%] py-3">
-                <Lines widths={["55%", "75%", "40%"]} mark={colour(frame.selection?.background)} />
-              </div>
-              {[0, 1].map((i) => (
-                <div key={i} data-theme={theme.id} data-mode={mode}>
-                  <div data-scheme={theme.defaultScheme} className="px-[6%] py-4" style={{ ...card, ...(cards && i ? { marginTop: length(frame.gap, "gap") } : {}) }}>
-                    <Lines widths={i ? ["35%", "60%"] : ["45%", "70%", "65%"]} />
-                  </div>
+              <div data-surface-host="">
+                <SurfaceLayers theme={theme} surface={frame.canvasSurface} />
+                <Lines className="flex items-center justify-between px-[6%] py-2" widths={["18%", "30%"]} />
+                <div className="px-[6%] py-3">
+                  <Lines widths={["55%", "75%", "40%"]} mark={colour(frame.selection?.background)} />
                 </div>
-              ))}
-              <div className="px-[6%] py-3">
-                <Lines widths={["25%"]} />
+                {[0, 1].map((i) => (
+                  <div key={i} data-theme={theme.id} data-mode={mode}>
+                    <div data-scheme={theme.defaultScheme} className="px-[6%] py-4" style={{ ...card, ...(cards && i ? { marginTop: length(frame.gap, "gap") } : {}) }}>
+                      <Lines widths={i ? ["35%", "60%"] : ["45%", "70%", "65%"]} />
+                    </div>
+                  </div>
+                ))}
+                <div className="px-[6%] py-3">
+                  <Lines widths={["25%"]} />
+                </div>
               </div>
             </ThemeScope>
           </div>
@@ -210,6 +213,9 @@ export function FramePage({ theme, update, mode }: { theme: Theme; update: (fn: 
         </ToggleGroup>
         <Field label={t("canvasScheme")} hint={t("canvasSchemeHint")}>
           <NamedSelect label={t("canvasScheme")} value={frame.canvasScheme} none={t("defaultScheme")} items={theme.schemes} onChange={(canvasScheme) => set({ canvasScheme })} />
+        </Field>
+        <Field label={t("canvasSurface")} hint={t("canvasSurfaceHint")}>
+          <NamedSelect label={t("canvasSurface")} value={frame.canvasSurface} none={t("noSurface")} items={theme.surfaces.presets} onChange={(canvasSurface) => set({ canvasSurface })} />
         </Field>
       </Group>
       <Group title={t("cardsTitle")} description={t(frame.mode === "cards" ? "cardsDescription" : "cardsInBands")}>
