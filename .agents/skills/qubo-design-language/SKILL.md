@@ -26,6 +26,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Effects (snow, particles...), schedule | `theme.effects` | Chrome `effect`, theme page effect | `runtime/effects.ts`, `PageEffect` |
 | Nav patterns | SiteHeader `pattern`, `menu`, `side` | `theme.motion.nav` | native `popover` + `runtime/nav.ts` |
 | Media modifiers | Image/Video `mask`, `hover`, `reveal`, `parallax`; Card `hover` | | `.qb-media-frame` CSS + `runtime/media.ts` |
+| Fine-tune and node CSS (per node, per breakpoint: offset, scale, rotate, size, margins, order, layer, hide; builder-only CSS box) | node props `tune`, `css` (added to every block in `core/define.tsx`) | `nodeRoot(ctx)` / `slotRoot(ctx)` on each block root, the Doctor ("Custom CSS") | `nodeCss` in `core/node-styles.ts`, one `<style data-qb-nodes>` per document, selector `[data-qb-node="<id>"]` |
 
 Editor surfaces: theme panel tabs in `apps/qubo-admin/components/studio/theme/` (brand,
 palette, schemes, typography, buttons, frame, surfaces, decor, transitions, effects, doctor) and

@@ -87,6 +87,25 @@ canvas), `canvasScheme`, `gutter`, `gap` and `radius` per breakpoint (a theme st
 card, `clip` cuts content at its corners. The gap only applies between two cards. The defaults
 are bands, so a theme without a frame renders as before.
 
+### 2.2c Fine-tune and node CSS (every node)
+
+Every block and section has two props it does not declare itself: `tune` and `css`. `tune` is
+a small typed object per breakpoint (`x`, `y`, `scale`, `rotate`, `origin`, `width`,
+`maxWidth`, `minWidth`, `minHeight`, `mt`, `mb`, `ml`, `mr`, `order`, `z`, `opacity`, `hide`),
+bounded by the schema; a key that is not set at a width follows the width below. `css` is raw
+CSS for the builder audience only, wrapped in the node's selector and checked on save and on
+render (no `@import`, no external `url()`, balanced braces). Both are unset by default, so a
+document that never uses them is stored and rendered as before.
+
+The node handle is a contract on the render root: each block spreads `nodeRoot(ctx)` (or
+`slotRoot(ctx)` when its root is a slot) on the one element that is its layout item. In the
+Studio that element takes Puck's drag ref (blocks are registered `inline`, so there is no
+wrapper), on the storefront it carries `data-qb-node` only when the node is tuned. `nodeCss`
+compiles a document's tuned nodes into one stylesheet; `hide` is written as width ranges.
+Layout declarations are `!important` because blocks set some of them inline; the transform
+and opacity ones are not, so entrance animations still run. The Doctor lists CSS boxes as a
+warning: they are outside what a theme change or the assistant can reach.
+
 ### 2.3 Surfaces (theme) + Section Chrome `surface`
 Chrome `background` becomes `surface = { fill: "scheme" | "token" | "gradient" | "media",
 gradient?: presetId | inline, media?, overlay, grain?: 0..1, pattern?: presetId, glow?: [...] }`.
