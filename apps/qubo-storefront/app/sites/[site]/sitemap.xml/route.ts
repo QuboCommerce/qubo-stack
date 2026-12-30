@@ -6,9 +6,10 @@ export const dynamic = "force-dynamic";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
- * Per-host sitemap: home, published pages and (with `catalog`) collections +
- * products, on the canonical origin. Multilingual sites list every language's
+ * Per-host sitemap: home, published pages, (with `catalog`) collections +
+ * products and (with `blog`) posts, on the canonical origin. Multilingual sites list every language's
  * URL, each with `xhtml:link` alternates for the others and an x-default.
+ * A post exists in one language, so it is listed there only, without alternates.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ site: string }> }) {
   const sf = await getStorefront(hostFromParam((await params).site));
@@ -48,6 +49,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ site: s
       links: multilingual ? [...alternates, ...(xDefault ? [{ hreflang: "x-default", href: xDefault }] : [])] : [],
     }));
   });
+
+  for (const post of data.posts ?? []) {
+    if (post.locale !== sf.primaryLocale && !sf.locales.some((l) => l.locale === post.locale)) continue;
+    urls.push({ loc: abs(localeHref(sf, post.locale, `/blog/${post.slug}`)), lastmod: post.updatedAt, links: [] });
+  }
 
   const body =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${multilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>\n` +

@@ -5,6 +5,9 @@ import type {
   LayoutResponse,
   RedirectResponse,
   SitemapResponse,
+  PostDetail,
+  PostListParams,
+  PostListResponse,
   PageResponse,
   TemplateKind,
   TemplateResponse,
@@ -168,7 +171,19 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
     /** Verified domains; the primary one is the canonical host. */
     getDomains: () => request<DomainsResponse>("/render/domains"),
 
-    /** Every indexable URL of the site (products, categories, collections, published pages). */
+    /** Published posts in one language, newest first; null when the site has no blog. */
+    listPosts: ({ page, limit, ...params }: PostListParams = {}) =>
+      orNull(
+        request<PostListResponse>(
+          `/blog/posts${qs({ locale: options.locale, ...params, page: page ? String(page) : undefined, limit: limit ? String(limit) : undefined })}`,
+        ),
+      ),
+
+    /** One post by slug; null when missing or unpublished. `preview`: a post preview token, shows the draft. */
+    getPost: (slug: string, params: { locale?: string; preview?: string } = {}) =>
+      orNull(request<{ post: PostDetail }>(`/blog/posts/${encodeURIComponent(slug)}${qs({ locale: options.locale, ...params })}`).then((r) => r.post)),
+
+    /** Every indexable URL of the site (products, categories, collections, published pages, posts). */
     getSitemap: () => request<SitemapResponse>("/render/sitemap"),
 
     /** Legacy URL redirect for an exact path; null when none. */

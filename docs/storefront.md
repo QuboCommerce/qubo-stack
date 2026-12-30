@@ -18,7 +18,7 @@ The site is then resolved in this order:
 
 | Route | Source |
 | --- | --- |
-| `/sitemap.xml` | `GET /v1/render/sitemap`: home, published pages (with titles), and with `catalog` the collections and products |
+| `/sitemap.xml` | `GET /v1/render/sitemap`: home, published pages (with titles), and with `catalog` the collections and products, with `blog` the published posts (each in its own language only) |
 | `/robots.txt` | Blocks everything on dev/preview hosts, otherwise points at the sitemap |
 | `<link rel=canonical>` | Primary verified domain + path, query dropped |
 | `<title>` | `<page> \| <site title>`; the site title is Settings > Business & SEO (else the site name). The home page carries its Studio title or the site title alone |
@@ -35,6 +35,20 @@ The site is then resolved in this order:
 - Imported names are shown through `tidyName` (`lib/names.ts`): all-caps categories and lowercase product names become sentence case in titles, cards, breadcrumbs and JSON-LD. Mixed case is left alone.
 - Structured data only repeats what the merchant typed in Settings > Business & SEO and the
   organisation record (legal name, numbers, address): a missing field is left out, never guessed.
+
+## Blog API
+
+Both need the `blog` capability (404 `not_found` without it). Services: `packages/studio/src/posts.ts`.
+
+| Route | Client | Notes |
+| --- | --- | --- |
+| `GET /v1/blog/posts` | `listPosts` | `page`, `limit` (12, max 50), `category` (slug), `tag`, `locale`, `related` (slug of a post: left out, shared categories first, then newest) |
+| `GET /v1/blog/posts/:slug` | `getPost` | `locale`, `preview` (post preview token) |
+
+- A post is one row in one language; slugs are unique per site and language, and there is no fallback to another language. Without `locale` the primary one is used.
+- Drafts show in both routes when the site preview is unlocked (`x-qubo-preview`), and in the detail route with a token from `createPreviewToken({ siteId, documentId: post.id })`.
+- `bodyHtml` is sanitised on save. It may hold `page:<slug>` and `product:<slug>` links, which the page that renders it must turn into paths. Covers and galleries come back as media URLs with width, height and alt.
+- There is no draft copy of a live post: saving a published post updates the page and revalidates the site.
 
 ## Languages
 
