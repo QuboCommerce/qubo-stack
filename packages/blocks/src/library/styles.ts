@@ -510,6 +510,20 @@ a.qb-chat-file:hover { text-decoration: underline; }
 .qb-chat-attach { display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border: 0; border-radius: var(--qb-radius-md); background: transparent; color: var(--qb-text-muted); cursor: pointer; }
 .qb-chat-attach:hover:not(:disabled) { color: var(--qb-text); background: color-mix(in oklab, var(--qb-text) 6%, transparent); }
 .qb-chat-attach:disabled { opacity: 0.4; cursor: default; }
+.qb-chat-ai { display: inline-block; margin-inline-start: 0.3em; padding: 0.05em 0.5em; border-radius: var(--qb-radius-full); border: 1px solid var(--qb-border); font-size: 0.85em; }
+.qb-chat-assistant { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4em 0.75em; font-size: 0.85em; }
+.qb-chat-assistant p { flex: 1 1 12em; margin: 0; color: var(--qb-text-muted); }
+.qb-chat-person { flex: none; padding: 0.4em 0.8em; border: 1px solid currentColor; border-radius: var(--qb-radius-full); background: transparent; color: var(--qb-text); font: inherit; font-weight: 600; cursor: pointer; }
+.qb-chat-person:hover:not(:disabled) { background: color-mix(in oklab, var(--qb-text) 6%, transparent); }
+.qb-chat-person:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
+.qb-chat-typing { display: inline-flex; gap: 0.3em; }
+.qb-chat-typing i { width: 0.45em; height: 0.45em; border-radius: 50%; background: currentColor; opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) {
+  .qb-chat-typing i { animation: qb-chat-typing 1.2s infinite; }
+  .qb-chat-typing i:nth-child(2) { animation-delay: 0.15s; }
+  .qb-chat-typing i:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes qb-chat-typing { 0%, 60%, 100% { opacity: 0.35; } 30% { opacity: 1; } }
 
 /* ---- site & data ------------------------------------------------------- */
 .qb-map { display: grid; gap: var(--qb-gap-lg); align-items: start; }

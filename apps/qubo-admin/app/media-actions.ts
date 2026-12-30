@@ -68,14 +68,16 @@ export async function listProductCardsAction(input: { site: string; q?: string; 
   return { ...page, cards: page.cards.map((c) => ({ ...c, images: c.images.map((i) => ({ ...i, src: assetUrl(i.url) ?? i.url })) })) };
 }
 
-export type MediaUsage = { documents: { id: string; title: string | null }[]; products: { id: string; name: string }[] };
+export type MediaUsage = { documents: { id: string; title: string | null }[]; products: { id: string; name: string }[]; posts: { id: string; title: string; here: boolean }[] };
 
 export async function mediaUsageAction(input: { site: string; id: string }): Promise<MediaUsage> {
   const { site } = await requireSite(input.site, "read");
   const id = z.uuid().parse(input.id);
   const [row] = await db.select({ id: asset.id }).from(asset).where(and(eq(asset.id, id), eq(asset.organizationId, site.organizationId)));
-  if (!row) return { documents: [], products: [] };
-  return (await assetUsages([id])).get(id) ?? { documents: [], products: [] };
+  const usage = row && (await assetUsages([id])).get(id);
+  if (!usage) return { documents: [], products: [], posts: [] };
+  // A shared file can sit in another site's post; only this site's posts can be linked.
+  return { ...usage, posts: usage.posts.map((p) => ({ id: p.id, title: p.title, here: p.siteId === site.id })) };
 }
 
 export async function updateMediaAction(input: { site: string; id: string; alt?: string; filename?: string; shared?: boolean }): Promise<MediaItem | { error: string }> {

@@ -32,6 +32,7 @@ export type Storefront = {
   basePath: string;
   /** Primary first, then published secondary locales. */
   locales: { locale: string; isPrimary: boolean }[];
+  assistant?: LayoutResponse["assistant"];
 };
 
 /** Current page's URL in another locale; `paths` overrides per locale (translated page slugs). */
@@ -135,6 +136,7 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         primaryLocale,
         basePath: localePrefix(locale, primaryLocale),
         locales: [...served].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
+        assistant: layout.assistant,
       };
     } catch (error) {
       if (error instanceof QuboApiError && error.status === 400) continue; // site_not_resolved

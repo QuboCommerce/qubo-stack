@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { INTEGRATION_KINDS, integrationFields } from "@qubo/shared/integrations";
 import en from "./en";
 import fr from "./fr";
 
@@ -28,5 +29,16 @@ describe("messages", () => {
 
   test("no empty strings", () => {
     expect(Object.entries(french).filter(([, v]) => !v.trim()).map(([k]) => k)).toEqual([]);
+  });
+
+  // These keys are built from the registry at run time, so tsc cannot see a missing one.
+  test("every integration field has its texts", () => {
+    const keys = INTEGRATION_KINDS.flatMap((kind) => [
+      `settings.integrations.kinds.${kind}.description`,
+      ...integrationFields(kind).flatMap(({ name, columns = [] }) =>
+        ["label", "hint", "error", ...columns.map((c) => `columns.${c}`)].map((k) => `settings.integrations.kinds.${kind}.fields.${name}.${k}`),
+      ),
+    ]);
+    expect(keys.filter((k) => !source[k])).toEqual([]);
   });
 });

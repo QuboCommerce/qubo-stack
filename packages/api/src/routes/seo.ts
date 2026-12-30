@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 import { db } from "@qubo/db/client";
-import { category, collection, page, product, redirect, siteDomain, translation } from "@qubo/db/schema";
-import { and, asc, eq, inArray, isNotNull, like } from "drizzle-orm";
+import { category, collection, page, post, product, redirect, siteDomain, translation } from "@qubo/db/schema";
+import { and, asc, desc, eq, inArray, isNotNull, like } from "drizzle-orm";
 import { tenancy } from "../plugins/tenancy";
 
 /**
@@ -21,7 +21,7 @@ export const seo = new Elysia({ prefix: "/render" })
   })
   .get("/sitemap", async ({ site, status }) => {
     if (!site) return status(400, { error: "site_not_resolved" });
-    const [products, categories, collections, pages, pageSlugs] = await Promise.all([
+    const [products, categories, collections, pages, pageSlugs, posts] = await Promise.all([
       db
         .select({ slug: product.slug, updatedAt: product.updatedAt })
         .from(product)
@@ -47,6 +47,13 @@ export const seo = new Elysia({ prefix: "/render" })
         .select({ ownerRef: translation.ownerRef, path: translation.path, locale: translation.locale, value: translation.value })
         .from(translation)
         .where(and(eq(translation.siteId, site.id), like(translation.ownerRef, "page:%"), inArray(translation.path, ["slug", "title"]))),
+      site.capabilities.includes("blog")
+        ? db
+            .select({ slug: post.slug, title: post.title, locale: post.locale, updatedAt: post.updatedAt })
+            .from(post)
+            .where(and(eq(post.siteId, site.id), eq(post.status, "PUBLISHED")))
+            .orderBy(desc(post.publishedAt))
+        : [],
     ]);
     const perPage = new Map<string, Record<string, { slug?: string; title?: string }>>();
     for (const t of pageSlugs) {
@@ -60,6 +67,7 @@ export const seo = new Elysia({ prefix: "/render" })
       categories,
       collections,
       pages: pages.filter((p) => !p.isHomepage).map(({ id, slug, title, updatedAt }) => ({ slug, title, updatedAt, locales: perPage.get(id) ?? {} })),
+      posts,
     };
   })
   .get(

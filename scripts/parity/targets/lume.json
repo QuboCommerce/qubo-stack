@@ -1,0 +1,150 @@
+{
+  "kind": "migration",
+  "ref": "https://lumelaserclinic.be",
+  "candidate": null,
+  "prime": {
+    "ref": {
+      "cookies": {"lume_cookie_consent": {"v": 1, "status": "saved", "updatedAt": 1, "categories": {"necessary": true, "functional": false, "analytics": false, "marketing": false}}},
+      "local": {"giftcard-promo-last-shown": "$now"},
+      "session": {"lumé:header-initial": "1"}
+    },
+    "candidate": {"session": {"qb-intro": "1"}}
+  },
+  "hide": ["[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
+  "masks": [
+    "iframe",
+    "video:not([poster])",
+    {"ref": "main.z-10 > div > div > section > div.relative > div:not(.text-center):not(.flex)", "candidate": "#reviews [data-parity-mask]"},
+    {"ref": "main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 > .w-full, main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 img", "candidate": "#hero [data-parity-mask]"}
+  ],
+  "reel": {
+    "ref": {"menuOpen": "[data-slot=sheet-trigger]", "link": "header a[href='/over-lume']"},
+    "candidate": {"menuOpen": "header button", "link": "header a[href='/over-lume']"}
+  },
+  "accept": [],
+  "pages": [
+    {
+      "path": "/",
+      "query": "skipHero=1",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "text", "ref": "main.z-10 > div > section:nth-of-type(1)"},
+        {"name": "treatments", "kind": "image", "ref": "main.z-10 > div > section:nth-of-type(2)"},
+        {"name": "reviews", "kind": "layout", "ref": "main.z-10 > div > div > section"},
+        {"name": "technology", "kind": "image", "ref": "main.z-10 > div > section:nth-of-type(3)"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/behandeling-gentlemax",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "what", "kind": "text", "ref": "main.z-10 > div:nth-of-type(1) > section:nth-of-type(1)"},
+        {"name": "process", "kind": "text", "ref": "main.z-10 > div:nth-of-type(1) > section:nth-of-type(2)"},
+        {"name": "sessions", "kind": "text", "ref": "main.z-10 > div:nth-of-type(1) > section:nth-of-type(3)"},
+        {"name": "gentlemax", "kind": "text", "ref": "#gentlemax"},
+        {"name": "why", "kind": "image", "ref": "main.z-10 > div:nth-of-type(2) > section:nth-of-type(1)"},
+        {"name": "comfort", "kind": "text", "ref": "main.z-10 > div:nth-of-type(2) > section:nth-of-type(2)"},
+        {"name": "media", "kind": "image", "ref": "main.z-10 > div:nth-of-type(2) > section:nth-of-type(3)"},
+        {"name": "cta", "kind": "text", "ref": "main.z-10 > div:nth-of-type(2) > section:nth-of-type(4)"},
+        {"name": "contact", "kind": "text", "ref": "#contact-section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/over-lume",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "story", "kind": "image", "ref": "main.z-10 > section:nth-of-type(2)"},
+        {"name": "clinic", "kind": "image", "ref": "main.z-10 > section:nth-of-type(3)"},
+        {"name": "values", "kind": "text", "ref": "main.z-10 > section:nth-of-type(4)"},
+        {"name": "technology", "kind": "image", "ref": "main.z-10 > section:nth-of-type(5)"},
+        {"name": "cta", "kind": "text", "ref": "main.z-10 > section:nth-of-type(6)"},
+        {"name": "contact", "kind": "text", "ref": "#contact-section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/pricing",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "prices", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "contact", "kind": "text", "ref": "#contact-section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/booking",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "booking", "kind": "text", "ref": "main.z-10 > div"},
+        {"name": "contact", "kind": "text", "ref": "#contact-section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/contact",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "details", "kind": "text", "ref": "main.z-10 > section:nth-of-type(2)"},
+        {"name": "cta", "kind": "text", "ref": "main.z-10 > section:nth-of-type(3)"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/faq",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "questions", "kind": "text", "ref": "main.z-10 > main > section"},
+        {"name": "cta", "kind": "text", "ref": "main.z-10 > section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/blog",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "text", "ref": "main.min-h-screen > section:nth-of-type(1)"},
+        {"name": "posts", "kind": "image", "ref": "main.min-h-screen > section:nth-of-type(2)"},
+        {"name": "cta", "kind": "text", "ref": "main.min-h-screen > section:nth-of-type(3)"}
+      ]
+    },
+    {
+      "path": "/blog/laserontharing-gentlemax-pro-plus",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "image", "ref": "main.min-h-screen > section:nth-of-type(1)"},
+        {"name": "article", "kind": "text", "ref": "main.min-h-screen > section:nth-of-type(2)"},
+        {"name": "related", "kind": "image", "ref": "main.min-h-screen > section:nth-of-type(3)"}
+      ]
+    },
+    {
+      "path": "/consult-guidelines",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "documents", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "cta", "kind": "text", "ref": "main.z-10 > section:nth-of-type(2)"},
+        {"name": "contact", "kind": "text", "ref": "#contact-section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {
+      "path": "/laser-removal",
+      "regions": [
+        {"name": "header", "kind": "layout", "ref": "header"},
+        {"name": "hero", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "results", "kind": "image", "ref": "main.z-10 > section:nth-of-type(2)"},
+        {"name": "safe", "kind": "image", "ref": "main.z-10 > section:nth-of-type(3)"},
+        {"name": "skin", "kind": "image", "ref": "main.z-10 > section:nth-of-type(4)"},
+        {"name": "cta", "kind": "text", "ref": "main.z-10 > section:nth-of-type(5)"},
+        {"name": "contact", "kind": "text", "ref": "#contact-section"},
+        {"name": "footer", "kind": "text", "ref": "footer"}
+      ]
+    },
+    {"path": "/pwa", "regions": [{"name": "app", "kind": "text", "ref": "main.z-10 > div"}]},
+    {"path": "/screen", "regions": [{"name": "screen", "kind": "text", "ref": "main.z-10 > div"}]}
+  ]
+}

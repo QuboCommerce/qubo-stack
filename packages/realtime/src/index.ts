@@ -49,7 +49,10 @@ export const PlatformEvent = z.discriminatedUnion("type", [
   def("conversation.created", z.object({ conversationId: z.string() })),
   def("conversation.message", z.object({ conversationId: z.string(), messageId: z.string() })),
   // Status, priority, assignee or read state changed.
-  def("conversation.updated", z.object({ conversationId: z.string() })),
+  // `handover`: the visitor assistant just asked for a person.
+  def("conversation.updated", z.object({ conversationId: z.string(), handover: z.boolean().optional() })),
+  // Ephemeral: the visitor assistant's reply so far. "" = thinking, null = nothing is coming.
+  def("conversation.partial", z.object({ conversationId: z.string(), messageId: z.string(), text: z.string().nullable() })),
   def("site.domain.changed", z.object({ hostname: z.string() })),
   def("license.changed", z.object({ plan: z.string() })),
   def("release.available", z.object({ version: z.string() })),
@@ -60,7 +63,7 @@ export const EVENT_TYPES = PlatformEvent.options.map((o) => o.shape.type.value) 
 export type EventOf<T extends EventType> = Extract<PlatformEvent, { type: T }>;
 
 /** Types broadcast live only: never stored, no id, not replayed on resume or poll. */
-export const EPHEMERAL_TYPES: ReadonlySet<EventType> = new Set<EventType>(["presence.changed", "document.patched", "studio.lease.requested"]);
+export const EPHEMERAL_TYPES: ReadonlySet<EventType> = new Set<EventType>(["presence.changed", "document.patched", "studio.lease.requested", "conversation.partial"]);
 
 /** An event as delivered: catalogue shape plus its durable id (`""` when ephemeral) and server timestamp. */
 export type DeliveredEvent = PlatformEvent & { id: string; createdAt: string };

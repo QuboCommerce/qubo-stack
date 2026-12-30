@@ -8,7 +8,7 @@ import type { CategoryNode, CollectionSummary, ProductDetail, ProductListItem, R
 import { localeLinks, logicalPath, requestPath, type Storefront } from "./site";
 import { tidyName } from "./names";
 export { tidyName };
-import { homeLabel, plainText, siteTitle } from "./seo";
+import { homeLabel, plainText, siteHead, siteTitle } from "./seo";
 import { adminOrigin } from "./hosts";
 import { StaffBar } from "@/components/staff-bar";
 import { FormEnhancer } from "@/components/form-enhancer";
@@ -310,6 +310,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
       name: sf.site.name,
       currency: sf.site.currency,
       locale: sf.locale,
+      business: sf.business,
     },
     locale: sf.locale.split("-")[0],
     basePath: sf.basePath || undefined,
@@ -319,6 +320,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     intro: true,
     rememberMode: true,
     data: blockData,
+    ...(sf.assistant ? { assistant: sf.assistant } : {}),
   };
   return (
     <>
@@ -362,7 +364,6 @@ export async function viewMetadata(
   const title = opts.home || !own || own === suffix || own === sf.site.name ? (own && own !== sf.site.name ? own : suffix) : `${own} | ${suffix}`;
   const description = plainText(opts.description, 300) ?? plainText(sf.seo.description, 300);
   const brand = sf.theme?.brand;
-  const icon = brand?.favicon?.url || brand?.mark?.url;
   const og = opts.image
     ? [{ url: opts.image, alt: own || sf.site.name }]
     : brand?.ogImage?.url
@@ -370,7 +371,7 @@ export async function viewMetadata(
       : undefined;
   return {
     title: { absolute: title },
-    icons: icon ? { icon, apple: brand?.mark?.url || icon } : undefined,
+    ...siteHead(sf),
     twitter: og ? { card: "summary_large_image" } : undefined,
     description,
     metadataBase: new URL(sf.origin),

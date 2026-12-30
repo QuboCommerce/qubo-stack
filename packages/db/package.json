@@ -7,7 +7,9 @@
     ".": "./src/index.ts",
     "./schema": "./schema/index.ts",
     "./client": "./src/client.ts",
-    "./collection-rules": "./src/collection-rules.ts"
+    "./collection-rules": "./src/collection-rules.ts",
+    "./seal": "./src/seal.ts",
+    "./integrations": "./src/integrations.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
@@ -16,6 +18,7 @@
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@qubo/shared": "workspace:*",
     "drizzle-orm": "^0.44",
     "postgres": "^3.4"
   },

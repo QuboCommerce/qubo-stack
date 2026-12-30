@@ -1,3 +1,4 @@
+import type { AssistantSettings } from "@qubo/ai";
 import type { FormValues, MergeSpec } from "@/lib/merge";
 import type { getTranslations } from "next-intl/server";
 import { expandHours, weekdays, type OpeningHoursRule } from "@/lib/opening-hours";
@@ -111,6 +112,8 @@ type BusinessSettingsRow = {
   businessType: string | null;
   latitude: string | null;
   longitude: string | null;
+  priceRange: string | null;
+  socialProfiles: string[];
   openingHours: OpeningHoursRule[];
 };
 type OrganizationRow = {
@@ -136,6 +139,8 @@ export function businessValues(s: BusinessSettingsRow | null | undefined, o: Org
     businessType: s?.businessType ?? "",
     latitude: s?.latitude ?? "",
     longitude: s?.longitude ?? "",
+    priceRange: s?.priceRange ?? "",
+    socialProfiles: (s?.socialProfiles ?? []).join("\n"),
     legalName: o.legalName ?? "",
     legalForm: o.legalForm ?? "",
     companyNumber: o.companyNumber ?? "",
@@ -165,6 +170,8 @@ export function businessSpec(t: SettingsT): MergeSpec {
     businessType: { label: t("fields.businessType"), format: (v) => (v ? String(v) : t("fields.localBusiness")) },
     latitude: { label: t("fields.latitude") },
     longitude: { label: t("fields.longitude") },
+    priceRange: { label: t("fields.priceRange") },
+    socialProfiles: { label: t("fields.socialProfiles") },
     legalName: { label: t("fields.legalName") },
     legalForm: { label: t("fields.legalForm") },
     companyNumber: { label: t("fields.companyNumber") },
@@ -180,6 +187,46 @@ export function businessSpec(t: SettingsT): MergeSpec {
     spec[`hours_${d}_open`] = { label: t("hours.open", { day }), format: switchText };
     spec[`hours_${d}_opens`] = { label: t("hours.opens", { day }) };
     spec[`hours_${d}_closes`] = { label: t("hours.closes", { day }) };
+  }
+  return spec;
+}
+
+/** Settings > Assistant. Greeting and disclaimer have one field per site language. */
+export function assistantValues(s: AssistantSettings, locales: string[]): FormValues {
+  const values: FormValues = {
+    enabled: s.enabled ? "on" : "",
+    name: s.name,
+    persona: s.persona,
+    onRequest: s.handover.onRequest ? "on" : "",
+    onNoAnswer: s.handover.onNoAnswer ? "on" : "",
+    onContact: s.handover.onContact ? "on" : "",
+    hours: s.hours,
+    maxTurns: String(s.maxTurns),
+    pages: [...s.pages].sort(),
+  };
+  for (const l of locales) {
+    values[`greeting_${l}`] = s.greeting[l] ?? "";
+    values[`disclaimer_${l}`] = s.disclaimers[l] ?? "";
+  }
+  return values;
+}
+
+export function assistantSpec(t: SettingsT, locales: string[], pageTitles: Map<string, string>): MergeSpec {
+  const switchText = (v: unknown) => (v === "on" ? t("fields.on") : t("fields.off"));
+  const spec: MergeSpec = {
+    enabled: { label: t("assistant.enabled"), format: switchText },
+    name: { label: t("assistant.name") },
+    persona: { label: t("assistant.persona") },
+    onRequest: { label: t("assistant.onRequest"), format: switchText },
+    onNoAnswer: { label: t("assistant.onNoAnswer"), format: switchText },
+    onContact: { label: t("assistant.onContact"), format: switchText },
+    hours: { label: t("assistant.hours") },
+    maxTurns: { label: t("assistant.maxTurns") },
+    pages: { label: t("assistant.pages"), multi: true, format: (v) => (Array.isArray(v) && v.length ? v.map((id) => pageTitles.get(id) ?? id).join(", ") : t("assistant.noPages")) },
+  };
+  for (const l of locales) {
+    spec[`greeting_${l}`] = { label: `${t("assistant.greeting")} (${l})` };
+    spec[`disclaimer_${l}`] = { label: `${t("assistant.disclaimer")} (${l})` };
   }
   return spec;
 }

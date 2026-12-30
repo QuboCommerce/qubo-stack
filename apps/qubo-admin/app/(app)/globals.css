@@ -221,6 +221,14 @@
   .qb-rich blockquote { border-left: 3px solid var(--border); padding-left: 0.75rem; color: var(--muted-foreground); margin: 0 0 0.5em; }
   .qb-rich a { text-decoration: underline; text-underline-offset: 2px; }
   .qb-rich strong { font-weight: 600; }
+  /* The post editor: headings and pictures on top of the reply styles. */
+  .qb-rich-post p, .qb-rich-post ul, .qb-rich-post ol, .qb-rich-post blockquote { margin-bottom: 0.9em; }
+  .qb-rich-post :is(h2, h3, h4, h5, h6) { font-weight: 600; line-height: 1.3; margin: 1.4em 0 0.5em; }
+  .qb-rich-post > :first-child { margin-top: 0; }
+  .qb-rich-post h2 { font-size: 1.4em; }
+  .qb-rich-post h3 { font-size: 1.15em; }
+  .qb-rich-post img { max-width: 100%; height: auto; max-height: 28rem; border-radius: 0.5rem; margin: 0 0 0.9em; }
+  .qb-rich-post img.ProseMirror-selectednode { outline: 2px solid var(--ring); outline-offset: 2px; }
   .qb-rich p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     float: left;

@@ -21,11 +21,26 @@ export type AssetInfo = {
 };
 
 /**
+ * What the merchant typed under Settings > Business & SEO, so a block can show it without asking
+ * again. Set by the storefront only: a block needs a fallback for the editor canvas.
+ */
+export type BusinessFacts = {
+  legalName: string | null;
+  phone: string | null;
+  email: string | null;
+  address: { line1: string | null; line2: string | null; postalCode: string | null; city: string | null; country: string | null } | null;
+  openingHours: { days: string[]; opens: string; closes: string }[];
+  geo: { latitude: number; longitude: number } | null;
+  priceRange: string | null;
+  socialProfiles: string[];
+};
+
+/**
  * Everything a block may need at render time, passed as Puck `metadata` so it
  * works identically in the editor canvas and in RSC. Plain data only.
  */
 export type RenderMetadata = {
-  site?: { id: string; type: SiteType; capabilities: Capability[]; name?: string; currency?: string; locale?: string };
+  site?: { id: string; type: SiteType; capabilities: Capability[]; name?: string; currency?: string; locale?: string; business?: BusinessFacts };
   locale?: string;
   /** URL prefix of the locale being rendered (`/nl`); empty for the primary language. */
   basePath?: string;
@@ -40,6 +55,8 @@ export type RenderMetadata = {
   links?: Record<string, string>;
   /** Pre-loaded data for dynamic blocks, keyed by node id. */
   data?: Record<string, unknown>;
+  /** The site's AI assistant, when it answers in the live chat. */
+  assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
   /** Render the theme's first-visit intro. Set by the storefront only. */
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice before first paint (dual themes). Storefront only. */

@@ -154,6 +154,10 @@ export type SiteBusiness = {
   geo: { latitude: number; longitude: number } | null;
   /** schema.org type, e.g. "Store". Null = LocalBusiness. */
   type: string | null;
+  /** Free text such as "€€" or "€50 to €200". */
+  priceRange: string | null;
+  /** Full URLs of the business's own profiles elsewhere. */
+  socialProfiles: string[];
 };
 
 export type LayoutResponse = {
@@ -169,7 +173,11 @@ export type LayoutResponse = {
   maintenance?: { active: boolean; message: string | null; endsAt: string | null };
   /** Languages the storefront serves: the primary one plus every published secondary locale. */
   locales: { locale: string; isPrimary: boolean }[];
+  /** The chat's AI assistant, in the requested language. Absent while the site runs plain live chat. */
+  assistant?: ChatAssistant;
 };
+
+export type ChatAssistant = { name: string; greeting: string | null; disclaimer: string | null; /** Visitors get a "Talk to a person" button. */ onRequest: boolean };
 
 export type CheckoutRequest = {
   items: { variantId: string; quantity: number }[];
@@ -213,6 +221,50 @@ export type SitemapResponse = {
   collections: SitemapEntry[];
   /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. */
   pages: (SitemapEntry & { title: string; locales: Record<string, { slug?: string; title?: string }> })[];
+  /** Published blog posts, newest first, each in one language. Empty without the `blog` capability. */
+  posts: (SitemapEntry & { title: string; locale: string })[];
 };
 
 export type RedirectResponse = { to: string; status: number };
+
+export type PostImage = { assetId: string | null; url: string; width: number | null; height: number | null; alt: string };
+
+export type PostCategoryRef = { id: string; name: string; slug: string };
+
+export type PostSummary = {
+  id: string;
+  slug: string;
+  locale: string;
+  title: string;
+  excerpt: string | null;
+  /** `DRAFT` only comes back in a site preview or with a post preview token. */
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  cover: PostImage | null;
+  categories: PostCategoryRef[];
+  tags: string[];
+  readingMinutes: number | null;
+  publishedAt: string | null;
+  updatedAt: string;
+};
+
+export type PostDetail = PostSummary & {
+  /** Sanitised HTML; may hold `page:<slug>` and `product:<slug>` links. */
+  bodyHtml: string | null;
+  gallery: PostImage[];
+  metaTitle: string | null;
+  metaDescription: string | null;
+};
+
+export type PostListResponse = { posts: PostSummary[]; total: number; page: number; limit: number; pageCount: number };
+
+export type PostListParams = {
+  page?: number;
+  /** 1 to 50, default 12. */
+  limit?: number;
+  /** Category slug. */
+  category?: string;
+  tag?: string;
+  locale?: string;
+  /** Slug of a post: leaves it out and puts posts sharing a category first. */
+  related?: string;
+};

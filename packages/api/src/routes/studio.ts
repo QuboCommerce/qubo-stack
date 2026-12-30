@@ -1,4 +1,5 @@
 import { Elysia, t } from "elysia";
+import { publicAssistant } from "@qubo/inbox/assistant";
 import * as studio from "@qubo/studio";
 import { tenancy } from "../plugins/tenancy";
 import { assertSiteEditable } from "../lib/tenancy";
@@ -35,7 +36,7 @@ export const studioRoutes = new Elysia({ prefix: "/studio" })
     const gate = await assertSiteEditable(actor, site, read ? "read" : "write");
     if (gate === "locked") return status(402, { error: "site_locked" });
     if (gate !== "ok" || !actor) return status(403, { error: "forbidden" });
-    return { scope: { siteId: site.id, userId: actor.id } satisfies studio.Scope, siteSlug: site.slug };
+    return { scope: { siteId: site.id, userId: actor.id, audience: studio.audienceOfRole(actor.role) } satisfies studio.Scope, siteSlug: site.slug };
   })
 
   .get("/views", ({ scope }) => studio.viewIndex(scope))
@@ -409,8 +410,11 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         openingHours: settings?.openingHours ?? [],
         geo: settings?.latitude && settings?.longitude ? { latitude: Number(settings.latitude), longitude: Number(settings.longitude) } : null,
         type: settings?.businessType ?? null,
+        priceRange: settings?.priceRange ?? null,
+        socialProfiles: settings?.socialProfiles ?? [],
       };
-      return { site, seo, business, header, footer, theme, maintenance, locales };
+      const assistant = site.capabilities.includes("leads") ? await publicAssistant(site.organizationId, settings?.assistant, query.locale ?? primary ?? site.locale, primary ?? site.locale) : null;
+      return { site, seo, business, header, footer, theme, maintenance, locales, ...(assistant ? { assistant } : {}) };
     },
     { query: t.Object({ locale: t.Optional(t.String()) }) },
   )

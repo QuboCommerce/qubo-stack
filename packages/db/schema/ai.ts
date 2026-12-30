@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { organization, site } from "./site";
 
@@ -45,4 +45,29 @@ export const aiUsage = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("ai_usage_org_created_idx").on(t.organizationId, t.createdAt)],
+);
+
+/**
+ * What the visitor assistant may answer from. `source_ref` names where a synced
+ * entry came from (`faq:<document>:<node>:<hash>`, `page:<page>:<part>`, `business`);
+ * the same ref in two locales is the same fact in two languages. An entry staff
+ * edited becomes `manual` but keeps its ref, so a later sync leaves it alone.
+ */
+export const knowledgeEntry = pgTable(
+  "knowledge_entry",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => site.id, { onDelete: "cascade" }),
+    /** Null = applies to every language. */
+    locale: text("locale"),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    source: text("source").$type<"manual" | "faq" | "page" | "business">().notNull().default("manual"),
+    sourceRef: text("source_ref"),
+    enabled: boolean("enabled").notNull().default(true),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("knowledge_entry_site_idx").on(t.siteId, t.enabled), uniqueIndex("knowledge_entry_ref_idx").on(t.siteId, t.sourceRef, t.locale)],
 );

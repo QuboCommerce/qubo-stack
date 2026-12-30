@@ -1,0 +1,144 @@
+{
+  "blog": {
+    "title": "Blog",
+    "status": {
+      "published": "Publié",
+      "draft": "Brouillon"
+    },
+    "list": {
+      "create": "Écrire un article",
+      "search": "Rechercher par titre",
+      "tabs": {
+        "all": "Tous",
+        "published": "Publiés",
+        "draft": "Brouillons"
+      },
+      "columns": {
+        "post": "Article",
+        "status": "Statut",
+        "categories": "Catégories",
+        "language": "Langue",
+        "published": "Publié le",
+        "updated": "Dernière modification"
+      },
+      "notPublished": "Non publié",
+      "readingTime": "{minutes} min de lecture",
+      "empty": {
+        "title": "Écrivez votre premier article",
+        "description": "Partagez vos actualités, vos conseils et vos réalisations. Un article reste un brouillon tant que vous ne le publiez pas."
+      },
+      "noResults": {
+        "title": "Aucun article ici",
+        "description": "Essayez une autre recherche ou un autre onglet."
+      }
+    },
+    "editor": {
+      "newTitle": "Nouvel article",
+      "metaTitle": "Article de blog",
+      "preview": "Aperçu",
+      "view": "Voir l'article",
+      "updated": "Dernière modification {time}",
+      "cards": {
+        "content": "Contenu",
+        "gallery": "Galerie",
+        "cover": "Image de couverture",
+        "organise": "Catégories et étiquettes",
+        "seo": "Référencement",
+        "status": "Statut"
+      },
+      "fields": {
+        "title": "Titre",
+        "titlePlaceholder": "De quoi parle cet article ?",
+        "slug": "Adresse web",
+        "slugHint": "Adresse de la page : {path}",
+        "slugAuto": "Laissez vide pour la créer à partir du titre. Adresse de la page : {path}",
+        "slugLive": "Cet article est en ligne. Les liens vers l'ancienne adresse ne fonctionneront plus.",
+        "excerpt": "Résumé",
+        "excerptHint": "Affiché sur la page du blog et lors du partage de l'article.",
+        "body": "Texte",
+        "language": "Langue",
+        "categories": "Catégories",
+        "tags": "Étiquettes",
+        "metaTitle": "Titre de la page",
+        "metaDescription": "Description",
+        "length": "{count} sur {max} caractères recommandés"
+      },
+      "cover": {
+        "choose": "Choisir une image",
+        "replace": "Remplacer",
+        "remove": "Retirer la couverture",
+        "hint": "Affichée sur la page du blog et en haut de l'article.",
+        "picker": "Choisir une image de couverture"
+      },
+      "gallery": {
+        "hint": "Photos supplémentaires, affichées dans cet ordre.",
+        "add": "Ajouter des photos",
+        "picker": "Ajouter des photos à la galerie",
+        "left": "Déplacer à gauche",
+        "right": "Déplacer à droite",
+        "remove": "Retirer de la galerie"
+      },
+      "categories": {
+        "none": "Aucune catégorie pour l'instant.",
+        "new": "Nouvelle catégorie",
+        "add": "Ajouter la catégorie"
+      },
+      "body": {
+        "placeholder": "Commencez à écrire…",
+        "toolbar": "Mise en forme du texte",
+        "bold": "Gras",
+        "italic": "Italique",
+        "h2": "Titre",
+        "h3": "Sous-titre",
+        "link": "Lien",
+        "linkPrompt": "Adresse du lien (laissez vide pour retirer le lien)",
+        "bulletList": "Liste à puces",
+        "orderedList": "Liste numérotée",
+        "quote": "Citation",
+        "image": "Insérer une image",
+        "imagePicker": "Insérer une image",
+        "alt": "Décrire l'image sélectionnée",
+        "altPrompt": "Décrivez l'image pour les personnes qui ne la voient pas",
+        "undo": "Annuler",
+        "redo": "Rétablir"
+      },
+      "publish": {
+        "draftNote": "Seule votre équipe voit cet article. L'enregistrer le garde en brouillon.",
+        "liveNote": "Publié : les modifications sont en ligne dès que vous enregistrez.",
+        "since": "Publié le {date}",
+        "publish": "Publier",
+        "publishHint": "Vos modifications sont d'abord enregistrées.",
+        "unpublish": "Dépublier",
+        "unpublishHint": "Retire l'article du site et le garde en brouillon."
+      },
+      "delete": {
+        "button": "Supprimer",
+        "title": "Supprimer « {title} » ?",
+        "draft": "Le brouillon est définitivement supprimé. Ses images restent dans la médiathèque.",
+        "live": "L'article quitte le site immédiatement et est définitivement supprimé. Ses images restent dans la médiathèque.",
+        "confirm": "Supprimer l'article"
+      }
+    },
+    "merge": {
+      "none": "Aucune",
+      "empty": "Vide",
+      "coverSet": "Une image",
+      "gallery": "{count, plural, =0 {Aucune photo} one {# photo} other {# photos}}",
+      "deletedCategory": "Catégorie supprimée"
+    },
+    "errors": {
+      "notFound": "Cet article n'existe plus.",
+      "check": "Vérifiez les champs et réessayez.",
+      "race": "Quelqu'un a enregistré au même moment. Enregistrez à nouveau pour fusionner ses modifications.",
+      "title": "Donnez un titre à l'article.",
+      "slugFormat": "L'adresse web doit contenir des lettres ou des chiffres.",
+      "slugReserved": "« {slug} » est réservé. Choisissez une autre adresse web.",
+      "slugTaken": "Un autre article utilise déjà cette adresse web.",
+      "language": "Ce site n'a plus cette langue.",
+      "image": "Une des images n'est plus dans la médiathèque. Retirez-la et enregistrez à nouveau.",
+      "category": "Une des catégories n'existe plus. Rechargez la page et réessayez.",
+      "categoryName": "Donnez à la catégorie un nom avec des lettres ou des chiffres.",
+      "categoryTaken": "Cette catégorie existe déjà."
+    }
+  }
+}

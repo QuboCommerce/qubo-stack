@@ -1,0 +1,144 @@
+{
+  "blog": {
+    "title": "Blog",
+    "status": {
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "list": {
+      "create": "Write a post",
+      "search": "Search by title",
+      "tabs": {
+        "all": "All",
+        "published": "Published",
+        "draft": "Drafts"
+      },
+      "columns": {
+        "post": "Post",
+        "status": "Status",
+        "categories": "Categories",
+        "language": "Language",
+        "published": "Published on",
+        "updated": "Last change"
+      },
+      "notPublished": "Not published",
+      "readingTime": "{minutes} min read",
+      "empty": {
+        "title": "Write your first post",
+        "description": "Share news, tips and work you are proud of. A post stays a draft until you publish it."
+      },
+      "noResults": {
+        "title": "No posts here",
+        "description": "Try another search or tab."
+      }
+    },
+    "editor": {
+      "newTitle": "New post",
+      "metaTitle": "Blog post",
+      "preview": "Preview",
+      "view": "View post",
+      "updated": "Last changed {time}",
+      "cards": {
+        "content": "Content",
+        "gallery": "Gallery",
+        "cover": "Cover image",
+        "organise": "Categories and tags",
+        "seo": "Search engines",
+        "status": "Status"
+      },
+      "fields": {
+        "title": "Title",
+        "titlePlaceholder": "What is this post about?",
+        "slug": "Web address",
+        "slugHint": "Page address: {path}",
+        "slugAuto": "Leave empty to make it from the title. Page address: {path}",
+        "slugLive": "This post is live. Links to the old address will stop working.",
+        "excerpt": "Summary",
+        "excerptHint": "Shown on the blog page and when the post is shared.",
+        "body": "Text",
+        "language": "Language",
+        "categories": "Categories",
+        "tags": "Tags",
+        "metaTitle": "Page title",
+        "metaDescription": "Description",
+        "length": "{count} of {max} recommended characters"
+      },
+      "cover": {
+        "choose": "Choose an image",
+        "replace": "Replace",
+        "remove": "Remove the cover",
+        "hint": "Shown on the blog page and at the top of the post.",
+        "picker": "Choose a cover image"
+      },
+      "gallery": {
+        "hint": "Extra photos, shown in this order.",
+        "add": "Add photos",
+        "picker": "Add photos to the gallery",
+        "left": "Move left",
+        "right": "Move right",
+        "remove": "Remove from the gallery"
+      },
+      "categories": {
+        "none": "No categories yet.",
+        "new": "New category",
+        "add": "Add category"
+      },
+      "body": {
+        "placeholder": "Start writing…",
+        "toolbar": "Text formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "h2": "Heading",
+        "h3": "Subheading",
+        "link": "Link",
+        "linkPrompt": "Link address (leave empty to remove the link)",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list",
+        "quote": "Quote",
+        "image": "Insert an image",
+        "imagePicker": "Insert an image",
+        "alt": "Describe the selected image",
+        "altPrompt": "Describe the image for people who can't see it",
+        "undo": "Undo",
+        "redo": "Redo"
+      },
+      "publish": {
+        "draftNote": "Only your team can see this post. Saving keeps it a draft.",
+        "liveNote": "Published: changes go live when you save.",
+        "since": "Published on {date}",
+        "publish": "Publish",
+        "publishHint": "Your changes are saved first.",
+        "unpublish": "Unpublish",
+        "unpublishHint": "Takes the post off the site and keeps it as a draft."
+      },
+      "delete": {
+        "button": "Delete",
+        "title": "Delete “{title}”?",
+        "draft": "The draft is gone for good. Its images stay in the media library.",
+        "live": "The post leaves the site right away and is gone for good. Its images stay in the media library.",
+        "confirm": "Delete post"
+      }
+    },
+    "merge": {
+      "none": "None",
+      "empty": "Empty",
+      "coverSet": "An image",
+      "gallery": "{count, plural, =0 {No photos} one {# photo} other {# photos}}",
+      "deletedCategory": "Deleted category"
+    },
+    "errors": {
+      "notFound": "This post no longer exists.",
+      "check": "Check the fields and try again.",
+      "race": "Someone saved this at the same moment. Save again to merge their changes.",
+      "title": "Give the post a title.",
+      "slugFormat": "The web address needs letters or numbers.",
+      "slugReserved": "“{slug}” is reserved. Choose another web address.",
+      "slugTaken": "Another post already uses this web address.",
+      "language": "This site no longer has that language.",
+      "image": "One of the images is no longer in the media library. Remove it and save again.",
+      "category": "One of the categories no longer exists. Reload the page and try again.",
+      "categoryName": "Give the category a name with letters or numbers.",
+      "categoryTaken": "This category already exists."
+    }
+  }
+}

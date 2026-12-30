@@ -8,6 +8,7 @@ import { commerce, webhooks } from "./routes/commerce";
 import { inbound } from "./routes/inbound";
 import { account } from "./routes/account";
 import { seo } from "./routes/seo";
+import { blog } from "./routes/blog";
 import { forms } from "./routes/forms";
 import { chat } from "./routes/chat";
 import { sites } from "./routes/sites";
@@ -43,6 +44,6 @@ export const app = new Elysia()
   .use(webhooks)
   .use(inbound)
   // Versioned public API; the storefront client pins it (API_VERSION in @qubo/storefront).
-  .group("/v1", (v1) => v1.use(sites).use(catalog).use(commerce).use(account).use(studioRoutes).use(studioPublic).use(seo).use(forms).use(chat).use(edge));
+  .group("/v1", (v1) => v1.use(sites).use(catalog).use(commerce).use(account).use(studioRoutes).use(studioPublic).use(seo).use(blog).use(forms).use(chat).use(edge));
 
 export type App = typeof app;

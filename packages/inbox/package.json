@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server.ts",
-    "./ai": "./src/ai.ts"
+    "./ai": "./src/ai.ts",
+    "./assistant": "./src/assistant.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

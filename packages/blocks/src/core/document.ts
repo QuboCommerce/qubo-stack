@@ -33,7 +33,7 @@ export function walkFields(fields: FieldMap, props: Record<string, unknown>, vis
   }
 }
 
-function slotPaths(fields: FieldMap, props: Record<string, unknown>): { path: string; content: SlotContent }[] {
+export function slotPaths(fields: FieldMap, props: Record<string, unknown>): { path: string; content: SlotContent }[] {
   const out: { path: string; content: SlotContent }[] = [];
   walkFields(fields, props, (def, value, path) => {
     if (def.kind === "slot" && Array.isArray(value)) out.push({ path, content: value as SlotContent });
@@ -89,28 +89,61 @@ export function mapNodes(data: DocumentData, registry: BlockRegistry, fn: (node:
 
 // ------------------------------------------------------------ lifecycle ---
 
-export type ValidationIssue = { nodeId: string | null; type: string; path: string; message: string };
+/**
+ * What an issue is about, so a caller can refuse some rules and tolerate others.
+ * `choice` is a value outside a fixed list, `list` a list with too few or too many
+ * items, `value` anything typed by hand (length, range, format).
+ */
+export type IssueRule =
+  | "structure"
+  | "choice"
+  | "list"
+  | "value"
+  | "slot"
+  | "nested-section"
+  | "top-level"
+  | "capability"
+  | "audience"
+  | "deny"
+  | "command";
+
+export type ValidationIssue = {
+  nodeId: string | null;
+  type: string;
+  path: string;
+  message: string;
+  rule: IssueRule;
+  /** Index of the command that caused it, when it can be pinned on one. */
+  command?: number;
+};
+
+/** The rule a failed field schema falls under. */
+export function schemaRule(issue: { code?: string; origin?: unknown }): IssueRule {
+  if (issue.code === "invalid_value") return "choice";
+  if ((issue.code === "too_small" || issue.code === "too_big") && issue.origin === "array") return "list";
+  return "value";
+}
 
 export function validateDocument(data: DocumentData, registry: BlockRegistry): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const ids = new Set<string>();
   if (!data || !Array.isArray(data.content)) {
-    return [{ nodeId: null, type: "root", path: "content", message: "Document has no content array" }];
+    return [{ nodeId: null, type: "root", path: "content", message: "Document has no content array", rule: "structure" }];
   }
   walkNodes(data, registry, ({ node }) => {
     const id = (node.props?.id as string | undefined) ?? null;
-    if (!id) issues.push({ nodeId: null, type: node.type, path: "id", message: "Node is missing an id" });
-    else if (ids.has(id)) issues.push({ nodeId: id, type: node.type, path: "id", message: `Duplicate node id "${id}"` });
+    if (!id) issues.push({ nodeId: null, type: node.type, path: "id", message: "Node is missing an id", rule: "structure" });
+    else if (ids.has(id)) issues.push({ nodeId: id, type: node.type, path: "id", message: `Duplicate node id "${id}"`, rule: "structure" });
     else ids.add(id);
     const def = registry.get(node.type);
     if (!def) {
-      issues.push({ nodeId: id, type: node.type, path: "", message: `Unknown block type "${node.type}"` });
+      issues.push({ nodeId: id, type: node.type, path: "", message: `Unknown block type "${node.type}"`, rule: "structure" });
       return;
     }
     const result = def.schema.safeParse(node.props);
     if (!result.success) {
       for (const issue of result.error.issues) {
-        issues.push({ nodeId: id, type: node.type, path: issue.path.join("."), message: issue.message });
+        issues.push({ nodeId: id, type: node.type, path: issue.path.join("."), message: issue.message, rule: schemaRule(issue) });
       }
     }
   });

@@ -9,11 +9,13 @@ import { cn } from "@qubo/shared/utils";
 import {
   AlarmClock,
   Ban,
+  Bot,
   Check,
   ChevronDown,
   CircleCheck,
   CircleDot,
   Flag,
+  Hand,
   Keyboard,
   ListChecks,
   ListFilter,
@@ -49,7 +51,7 @@ import {
 import { Kbd } from "@/components/ui/kbd";
 import { formatters } from "@/lib/format";
 import type { ConversationRow } from "@/lib/inbox";
-import { INBOX_LENSES, INBOX_SORTS, INBOX_VIEWS, inboxHref, LIST_LIMIT, type InboxLens, type InboxState, type InboxView } from "@/lib/inbox-shared";
+import { INBOX_ASSISTANT, INBOX_LENSES, INBOX_SORTS, INBOX_VIEWS, inboxHref, LIST_LIMIT, type InboxLens, type InboxState, type InboxView } from "@/lib/inbox-shared";
 
 type Member = { id: string; name: string };
 
@@ -171,6 +173,7 @@ export function InboxList({
     state.q && { key: "q", label: `“${state.q}”`, href: go({ q: undefined, c: undefined }) },
     state.unread && { key: "unread", label: t("list.filters.unreadOnly"), href: go({ unread: false, c: undefined }) },
     state.priority && { key: "priority", label: t("list.filters.highOnly"), href: go({ priority: false, c: undefined }) },
+    state.assistant && { key: "assistant", label: t(`assistant.filter.${state.assistant}`), href: go({ assistant: undefined, c: undefined }) },
     state.assignee && { key: "assignee", label: assigneeName(state.assignee), href: go({ assignee: undefined, c: undefined }) },
     state.sort !== "newest" && { key: "sort", label: t(`list.sorts.${state.sort}`), href: go({ sort: "newest" }) },
   ].filter(Boolean) as { key: string; label: string; href: string }[];
@@ -309,7 +312,7 @@ function FilterMenu({ state, go, members, me, onHelp }: { state: InboxState; go:
   const t = useTranslations("inbox");
   const router = useRouter();
   const nav = (n: Partial<InboxState>) => router.push(go({ ...n, c: undefined }));
-  const active = state.unread || state.priority || Boolean(state.assignee) || state.sort !== "newest";
+  const active = state.unread || state.priority || Boolean(state.assistant) || Boolean(state.assignee) || state.sort !== "newest";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -326,6 +329,11 @@ function FilterMenu({ state, go, members, me, onHelp }: { state: InboxState; go:
         <DropdownMenuCheckboxItem checked={state.priority} onCheckedChange={(v) => nav({ priority: v })}>
           {t("list.filters.highOnly")}
         </DropdownMenuCheckboxItem>
+        {INBOX_ASSISTANT.map((a) => (
+          <DropdownMenuCheckboxItem key={a} checked={state.assistant === a} onCheckedChange={(v) => nav({ assistant: v ? a : undefined })}>
+            {t(`assistant.filter.${a}`)}
+          </DropdownMenuCheckboxItem>
+        ))}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="pl-8">{t("list.filters.assignee")}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
@@ -355,7 +363,7 @@ function FilterMenu({ state, go, members, me, onHelp }: { state: InboxState; go:
         {active && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => nav({ unread: false, priority: false, assignee: undefined, sort: "newest" })}>
+            <DropdownMenuItem onSelect={() => nav({ unread: false, priority: false, assistant: undefined, assignee: undefined, sort: "newest" })}>
               <X /> {t("list.filters.reset")}
             </DropdownMenuItem>
           </>
@@ -520,7 +528,9 @@ function Row({
   const t = useTranslations("inbox");
   const { relativeTime } = formatters(useLocale());
   const menuAt = useRef(0);
-  const sla = slaState(row.status, row.lastFrom, row.lastMessageAt);
+  // The assistant's own answer doesn't end the wait for the person it asked for.
+  const handover = row.assistant?.handover ?? null;
+  const sla = handover ? slaState(row.status, "customer", new Date(handover.at)) : slaState(row.status, row.lastFrom, row.lastMessageAt);
   const category = row.tags.find((x) => x.startsWith("ai:"))?.slice(3);
   const name = row.contactName ?? row.contactEmail ?? t("list.anonymous");
   const subject = shortSubject(row.subject, row.formName);
@@ -569,6 +579,7 @@ function Row({
               {showSubject && <span className={cn("mt-0.5 block truncate text-[13px]", row.unread ? "text-foreground" : "text-foreground/80")}>{subject}</span>}
               <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                 {row.lastFrom === "staff" && t("list.you")}
+                {row.lastFrom === "ai" && t("assistant.preview")}
                 {row.preview}
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
@@ -577,6 +588,17 @@ function Row({
                   <span className="inline-flex h-5 items-center gap-0.5 rounded-md border px-1.5 tabular-nums">
                     <Ticket className="size-3" />#{row.ticketNumber}
                   </span>
+                )}
+                {handover ? (
+                  <span className="inline-flex items-center gap-0.5 text-amber-700/90 dark:text-amber-400/80" title={t(`assistant.reasons.${handover.reason}`)}>
+                    <Hand className="size-3" /> {t("assistant.needsPerson")}
+                  </span>
+                ) : (
+                  row.assistant?.active && (
+                    <span className="inline-flex items-center gap-0.5" title={t("assistant.answering")}>
+                      <Bot className="size-3" /> {t("assistant.badge")}
+                    </span>
+                  )
                 )}
                 {flagTone[row.priority] && (
                   <span className={cn("inline-flex items-center gap-0.5", flagTone[row.priority])}>

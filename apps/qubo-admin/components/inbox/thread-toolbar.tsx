@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { SNOOZE_OPTIONS, type SnoozeOption } from "@qubo/inbox";
 import { cn } from "@qubo/shared/utils";
-import { AlarmClock, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Flag, Info, MoreHorizontal, RotateCcw, Ticket, UserRound } from "lucide-react";
+import { AlarmClock, ArrowLeft, Bot, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Flag, Info, MoreHorizontal, RotateCcw, Ticket, UserRound } from "lucide-react";
 import { ConversationMenuItems, dropdownKit, PRIORITY_CHOICES, STATUS_CHOICES } from "@/components/inbox/conversation-menu";
 import { channelIcon, shortSubject, statusDot } from "@/components/inbox/icons";
 import { OriginBadge } from "@/components/inbox/origin-badge";
+import type { ConversationAssistant } from "@qubo/db/schema";
 import { INFO_EVENT, useInboxActions, type ConvSummary } from "@/components/inbox/use-inbox";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatters } from "@/lib/format";
 
-type Thread = ConvSummary & { channel: keyof typeof channelIcon; createdAt: Date; snoozedUntil: Date | null };
+type Thread = ConvSummary & { channel: keyof typeof channelIcon; createdAt: Date; snoozedUntil: Date | null; assistant: ConversationAssistant | null };
 
 const pill = "flex h-7 shrink-0 items-center gap-1.5 rounded-full border bg-background px-2.5 text-xs hover:bg-accent data-[state=open]:bg-accent";
 
@@ -39,7 +40,7 @@ export function ThreadToolbar({
 }) {
   const t = useTranslations("inbox");
   const { shortDate, relativeTime } = formatters(useLocale());
-  const { patch, pending } = useInboxActions(site);
+  const { patch, assistant, pending } = useInboxActions(site);
   const one = [c.id];
   const subject = shortSubject(c.subject, c.formName);
   const name = c.contactName ?? c.contactEmail ?? t("list.anonymous");
@@ -145,6 +146,12 @@ export function ThreadToolbar({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        {c.channel === "chat" && c.assistant && (
+          <button type="button" aria-pressed={c.assistant.active} disabled={pending} onClick={() => assistant(c.id, !c.assistant!.active)} title={t(c.assistant.active ? "assistant.turnOff" : "assistant.turnOn")} className={cn(pill, !c.assistant.active && "text-muted-foreground")}>
+            <Bot className="size-3.5" />
+            {t(c.assistant.active ? "assistant.on" : "assistant.off")}
+          </button>
+        )}
         {!resolved && (
           <DropdownMenu>
             <DropdownMenuTrigger className={pill} aria-label={t("controls.snooze")}>
@@ -162,6 +169,12 @@ export function ThreadToolbar({
           </DropdownMenu>
         )}
       </div>
+      {c.assistant?.handover && (
+        <div role="status" className="flex flex-wrap items-center gap-x-1.5 border-t bg-amber-50/70 px-4 py-1.5 text-xs text-amber-900/90 dark:bg-amber-950/20 dark:text-amber-300/90">
+          <span className="font-medium">{t("assistant.needsPerson")}.</span>
+          <span>{t(`assistant.reasons.${c.assistant.handover.reason}`)}</span>
+        </div>
+      )}
     </header>
   );
 }

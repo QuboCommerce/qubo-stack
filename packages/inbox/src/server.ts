@@ -1,5 +1,5 @@
 import { db, sql } from "@qubo/db/client";
-import { conversation, form, formSubmission, inboxFile, message, site, type MessageAttachment } from "@qubo/db/schema";
+import { conversation, form, formSubmission, inboxFile, message, site, type ConversationAssistant, type MessageAttachment } from "@qubo/db/schema";
 import { publish } from "@qubo/realtime/server";
 import { storageConfigured } from "@qubo/storage/server";
 import { createHash } from "node:crypto";
@@ -206,6 +206,8 @@ export async function reply(input: {
   const participants = !input.internal && (input.cc || input.bcc)
     ? { cc: cleanAddresses(input.cc ?? [], own), bcc: cleanAddresses(input.bcc ?? [], own) }
     : conv.participants;
+  // First, so an assistant reply still being written can't land behind the person's.
+  if (!input.internal && conv.assistant) await db.update(conversation).set({ assistant: { active: false, handover: null } }).where(eq(conversation.id, conv.id));
   const [msg] = await db
     .insert(message)
     .values({ conversationId: conv.id, authorType: "staff", authorId: input.author.id, authorName: input.author.name, body, bodyHtml: html || null, internal: input.internal })
@@ -393,14 +395,18 @@ export type ChatVisitor = { token: string | null; user: { id: string; name: stri
 export type ChatAttachment = { id: string; name: string; size: number | null; type: string | null };
 export type ChatMessage = { id: string; author: "customer" | "staff" | "ai" | "system"; name: string | null; body: string; attachments: ChatAttachment[]; createdAt: string };
 
-export type ChatThread = { conversationId: string | null; status: Status | null; contact: { name: string | null; email: string | null }; messages: ChatMessage[] };
+export type ChatThread = { conversationId: string | null; status: Status | null; contact: { name: string | null; email: string | null }; messages: ChatMessage[]; assistant?: ChatAssistantState };
+
+/** What the visitor may know of the assistant in their chat. Absent when it never took part. */
+export type ChatAssistantState = { active: boolean; handover: boolean };
+export const chatAssistantState = (a: ConversationAssistant | null): ChatAssistantState | undefined => (a ? { active: a.active, handover: Boolean(a.handover) } : undefined);
 
 export const hashVisitorToken = (token: string) => createHash("sha256").update(`qubo-chat:${token}`).digest("hex");
 
 const toChatMessage = (m: { id: string; authorType: ChatMessage["author"]; authorName: string | null; body: string; attachments: MessageAttachment[]; createdAt: Date }): ChatMessage => ({
   id: m.id,
   author: m.authorType,
-  name: m.authorType === "customer" ? null : publicStaffName(m.authorName),
+  name: m.authorType === "customer" ? null : m.authorType === "ai" ? m.authorName : publicStaffName(m.authorName),
   body: m.body,
   attachments: m.attachments.flatMap((a) => (a.id ? [{ id: a.id, name: a.name, size: a.size ?? null, type: a.type ?? null }] : [])),
   createdAt: m.createdAt.toISOString(),
@@ -428,6 +434,11 @@ export async function findChat(siteId: string, v: ChatVisitor) {
   return (await db.query.conversation.findFirst({ where: and(chat, eq(conversation.customerId, v.user.id)), orderBy: desc(conversation.lastMessageAt) })) ?? null;
 }
 
+export async function chatAssistant(conversationId: string) {
+  const [c] = await db.select({ assistant: conversation.assistant }).from(conversation).where(eq(conversation.id, conversationId)).limit(1);
+  return chatAssistantState(c?.assistant ?? null);
+}
+
 /** Public messages of the visitor's chat (never internal notes). Marks the visitor as present. */
 export async function chatThread(siteId: string, v: ChatVisitor): Promise<ChatThread> {
   const conv = await findChat(siteId, v);
@@ -440,7 +451,8 @@ export async function chatThread(siteId: string, v: ChatVisitor): Promise<ChatTh
     .where(and(eq(message.conversationId, conv.id), eq(message.internal, false)))
     .orderBy(desc(message.createdAt))
     .limit(LIMITS.chatHistory);
-  return { conversationId: conv.id, status: conv.status, contact, messages: rows.reverse().map(toChatMessage) };
+  const assistant = chatAssistantState(conv.assistant);
+  return { conversationId: conv.id, status: conv.status, contact, messages: rows.reverse().map(toChatMessage), ...(assistant ? { assistant } : {}) };
 }
 
 export type ChatSendResult =

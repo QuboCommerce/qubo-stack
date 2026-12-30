@@ -13,6 +13,7 @@ import { supportedLocales } from "@/lib/format";
 import { emitEntity } from "@/lib/events";
 import { businessSpec, businessValues, siteGeneralSpec, siteGeneralValues } from "@/lib/form-specs";
 import { hoursFromForm } from "@/lib/opening-hours";
+import { MAX_SOCIAL_PROFILES, parseSocialProfiles } from "@/lib/social-profiles";
 import { RACE, reconcile, unchangedSince } from "@/lib/merge-server";
 import { siteTypePresets } from "@qubo/blocks/presets";
 import { notifyRevalidate } from "@qubo/studio";
@@ -95,6 +96,7 @@ const businessSchema = (t: T) => {
   businessType: z.string().trim().regex(/^[A-Za-z]*$/, t("actions.businessType")).max(60).optional().default(""),
   latitude: coordinate(-90, 90, "fields.latitude"),
   longitude: coordinate(-180, 180, "fields.longitude"),
+  priceRange: optional(60, "fields.priceRange"),
   legalName: optional(160, "fields.legalName"),
   legalForm: optional(40, "fields.legalForm"),
   companyNumber: optional(40, "fields.companyNumber"),
@@ -128,6 +130,9 @@ export async function updateSiteBusiness(_prev: ActionState, submitted: FormData
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? t("actions.checkFields") };
     const d = parsed.data;
     if ((d.latitude === "") !== (d.longitude === "")) return { error: t("actions.bothCoordinates") };
+    const profiles = parseSocialProfiles(get("socialProfiles"));
+    if (profiles.invalid) return { error: t("actions.socialProfile", { value: profiles.invalid }) };
+    if (profiles.urls.length > MAX_SOCIAL_PROFILES) return { error: t("actions.socialProfilesMax", { max: MAX_SOCIAL_PROFILES }) };
     const openingHours = hoursFromForm(get);
     const now = new Date();
     const settingsValues = {
@@ -138,6 +143,8 @@ export async function updateSiteBusiness(_prev: ActionState, submitted: FormData
       businessType: orNull(d.businessType),
       latitude: orNull(d.latitude),
       longitude: orNull(d.longitude),
+      priceRange: orNull(d.priceRange),
+      socialProfiles: profiles.urls,
       openingHours,
       updatedAt: now,
     };

@@ -24,6 +24,7 @@ import {
 } from "../index";
 import { QuboRender } from "../render";
 import { introScript, ThemeRoot } from "../theme";
+import { ChatWidget } from "../library/chat";
 import { IconGlyph } from "../library/icons";
 import { createEditorConfig } from "../editor";
 import { hmFroidHomeFixture, sampleImages, sampleProducts, withSampleMedia } from "../fixtures";
@@ -509,5 +510,22 @@ describe("page settings", () => {
     expect(fields(createEditorConfig(registry))).toEqual(["title", "transition", "effect"]);
     expect(fields(createEditorConfig(registry, { page: false }))).toEqual(["title"]);
     expect(toJsonSchema(registry).properties.root.properties.props).toMatchObject({ properties: { transition: {}, effect: {} } });
+  });
+});
+
+describe("chat assistant", () => {
+  const labels = { launcher: "Chat", title: "Chat", greeting: "Hi there", placeholder: "", send: "", name: "", email: "", contactHint: "", error: "", close: "" };
+  const html = (assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean }) =>
+    renderToString(<ChatWidget preview siteId="s" position="right" askContact="off" labels={labels} assistant={assistant} />);
+
+  it("labels itself as AI, shows the disclaimer and offers a person", () => {
+    const out = html({ name: "Robin", greeting: "Ask away", disclaimer: "No medical advice", onRequest: true });
+    for (const part of ["Robin", "AI assistant", "Ask away", "No medical advice", "Talk to a person"]) expect(out).toContain(part);
+    expect(out).not.toContain("Hi there");
+    expect(html({ name: "Robin", greeting: null, disclaimer: null, onRequest: false })).not.toContain("Talk to a person");
+  });
+
+  it("leaves plain live chat alone without an assistant", () => {
+    expect(html()).not.toMatch(/qb-chat-(assistant|ai|person)|AI assistant/);
   });
 });

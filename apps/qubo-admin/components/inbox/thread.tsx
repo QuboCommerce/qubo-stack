@@ -1,6 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { splitQuoted } from "@qubo/inbox";
-import { Copy, Globe, Languages, MapPin, Phone, Reply, StickyNote, Ticket, TicketPlus } from "lucide-react";
+import { Bot, Copy, Globe, Languages, MapPin, Phone, Reply, StickyNote, Ticket, TicketPlus } from "lucide-react";
 import { cn } from "@qubo/shared/utils";
 import { escalateFormAction } from "@/app/inbox-actions";
 import { channelIcon } from "@/components/inbox/icons";
@@ -12,6 +12,9 @@ import { formatters } from "@/lib/format";
 import type { ConversationDetail } from "@/lib/inbox";
 
 export { channelIcon };
+
+/** Our side of the conversation: a colleague or the assistant. */
+const ours = (m: { authorType: string }) => m.authorType === "staff" || m.authorType === "ai";
 
 type Msg = ConversationDetail["messages"][number];
 
@@ -43,7 +46,7 @@ export function ThreadMessages({ detail, site, me }: { detail: ConversationDetai
               <FormCard detail={detail} site={site} m={m} />
             </MessageShell>
           ) : (
-            <MessageShell m={ref(m)} site={site} conversationId={detail.id} className={chat && !m.internal ? cn("flex", m.authorType === "staff" ? "justify-end" : "justify-start") : undefined}>
+            <MessageShell m={ref(m)} site={site} conversationId={detail.id} className={chat && !m.internal ? cn("flex", ours(m) ? "justify-end" : "justify-start") : undefined}>
               {m.internal ? <Note m={m} site={site} detail={detail} /> : chat ? <Bubble m={m} site={site} detail={detail} /> : <Letter m={m} site={site} detail={detail} />}
             </MessageShell>
           )}
@@ -253,7 +256,7 @@ function Delivery({ m, detail }: { m: Msg; detail: ConversationDetail }) {
 function Letter({ m, site, detail }: { m: Msg; site: string; detail: ConversationDetail }) {
   const t = useTranslations("inbox.thread");
   const { relativeTime } = formatters(useLocale());
-  const mine = m.authorType === "staff";
+  const mine = ours(m);
   const name = m.authorName ?? (mine ? t("staff") : (detail.contactName ?? t("customer")));
   const address = mine ? null : detail.contactEmail;
   const r = m.recipients;
@@ -264,6 +267,7 @@ function Letter({ m, site, detail }: { m: Msg; site: string; detail: Conversatio
         <div className="min-w-0 flex-1 text-sm">
           <p className="truncate">
             <span className="font-medium">{name}</span>
+            {m.authorType === "ai" && <span className="text-muted-foreground"> · {t("aiReply")}</span>}
             {address && <span className="text-muted-foreground"> &lt;{address}&gt;</span>}
           </p>
           {r && (r.to.length > 0 || r.cc.length > 0) && (
@@ -291,12 +295,20 @@ function Bubble({ m, site, detail }: { m: Msg; site: string; detail: Conversatio
   const t = useTranslations("inbox.thread");
   const { relativeTime } = formatters(useLocale());
   const mine = m.authorType === "staff";
+  const ai = m.authorType === "ai";
   return (
-    <div className={cn("max-w-[min(36rem,85%)] rounded-2xl px-3.5 py-2 text-sm", mine ? "rounded-br-md bg-foreground/85 text-background" : "rounded-bl-md border bg-background")}>
+    <div className={cn("max-w-[min(36rem,85%)] rounded-2xl px-3.5 py-2 text-sm", mine ? "rounded-br-md bg-foreground/85 text-background" : ai ? "rounded-br-md border border-dashed bg-muted/60" : "rounded-bl-md border bg-background")}>
       <Body m={m} />
       <MessageFiles site={site} attachments={m.attachments} files={detail.files} />
       <p className={cn("mt-0.5 text-[11px]", mine ? "text-background/60" : "text-muted-foreground")}>
         {mine && `${m.authorName ?? t("staff")} · `}
+        {ai && (
+          <>
+            <Bot className="mr-1 inline size-3 align-[-2px]" />
+            {m.authorName ? `${m.authorName}, ${t("aiReply")}` : t("aiReply")}
+            {" · "}
+          </>
+        )}
         {relativeTime(m.createdAt)}
       </p>
       {mine && (m.deliveryError || m.emailMessageId) && <Delivery m={m} detail={detail} />}

@@ -1,6 +1,6 @@
 import { db } from "@qubo/db/client";
 import { createHash } from "node:crypto";
-import { asset, assetTag, assetUsage, document, page, product, productImage, productVariant } from "@qubo/db/schema";
+import { asset, assetTag, assetUsage, document, page, post, product, productImage, productVariant, site } from "@qubo/db/schema";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, like, lt, not, notLike, or, sql, type SQL } from "drizzle-orm";
 import { assetIdFromUrl, checkFile, cleanFilename, extOf, mediaKey, mediaUrl, problemMessage, RASTER_EXTS, VARIANT_FORMATS, VARIANT_WIDTHS, variantKey, type FileKind } from "./index";
 import { dimensions, storage } from "./server";
@@ -107,8 +107,11 @@ const onPages = (kind: "page" | "layout") =>
   sql`exists (select 1 from "asset_usage" u join "document" d on d."id" = u."document_id" where u."asset_id" = "asset"."id" and ${sql.raw(kind === "page" ? `d."kind" = 'page'` : `d."kind" <> 'page'`)})`;
 const inTheme = sql`exists (select 1 from "theme" t join "site" s on s."id" = t."site_id" where s."organization_id" = "asset"."organization_id"
   and jsonb_path_exists(jsonb_build_array(t."draft"->'brand', t."published"->'brand'), '$.**.assetId ? (@ == $id)', jsonb_build_object('id', "asset"."id"::text)))`;
-const asCover = sql`exists (select 1 from "post" po join "site" s on s."id" = po."site_id" where s."organization_id" = "asset"."organization_id"
-  and po."cover_image" like '%/' || "asset"."id"::text || '.%')`;
+const inPosts = sql`exists (select 1 from "post" po join "site" s on s."id" = po."site_id" where s."organization_id" = "asset"."organization_id"
+  and (po."cover_asset_id" = "asset"."id"
+    or po."gallery" @> jsonb_build_array(jsonb_build_object('assetId', "asset"."id"::text))
+    or po."body_html" like '%/' || "asset"."id"::text || '.%'
+    or po."cover_image" like '%/' || "asset"."id"::text || '.%'))`;
 const tagged = sql`exists (select 1 from "asset_tag" t where t."asset_id" = "asset"."id")`;
 const anyUsage = sql`exists (select 1 from "asset_usage" u where u."asset_id" = "asset"."id")`;
 
@@ -119,7 +122,7 @@ function lensFilter(lens: MediaLens): SQL | undefined {
     case "all":
       return undefined;
     case "scratch":
-      return not(or(inGallery, anyUsage, inTheme, asCover, tagged)!);
+      return not(or(inGallery, anyUsage, inTheme, inPosts, tagged)!);
     case "products":
       return inGallery;
     case "pages":
@@ -127,7 +130,7 @@ function lensFilter(lens: MediaLens): SQL | undefined {
     case "design":
       return or(inTheme, onPages("layout"));
     case "blog":
-      return asCover;
+      return inPosts;
     case "documents":
       return isDocument;
   }
@@ -196,12 +199,12 @@ export async function updateAsset(orgId: string, id: string, patch: { alt?: stri
   return row ? ((await withTags([row]))[0] ?? null) : null;
 }
 
-/** Where an asset is used: page documents (usage rows) and product galleries (`product_image.asset_id`). */
+/** Where an asset is used: page documents (usage rows), product galleries (`product_image.asset_id`) and blog posts (same match as `inPosts`). */
 export async function assetUsages(ids: string[]) {
-  type Usage = { documents: { id: string; title: string | null }[]; products: { id: string; name: string }[] };
+  type Usage = { documents: { id: string; title: string | null }[]; products: { id: string; name: string }[]; posts: { id: string; siteId: string; title: string }[] };
   const out = new Map<string, Usage>();
   if (!ids.length) return out;
-  const [docs, products] = await Promise.all([
+  const [docs, products, posts] = await Promise.all([
     db
       .select({ assetId: assetUsage.assetId, documentId: assetUsage.documentId, title: page.title, kind: document.kind })
       .from(assetUsage)
@@ -213,10 +216,28 @@ export async function assetUsages(ids: string[]) {
       .from(productImage)
       .innerJoin(product, eq(product.id, productImage.productId))
       .where(inArray(productImage.assetId, ids)),
+    db
+      .select({ assetId: asset.id, id: post.id, siteId: post.siteId, title: post.title })
+      .from(asset)
+      .innerJoin(site, eq(site.organizationId, asset.organizationId))
+      .innerJoin(
+        post,
+        and(
+          eq(post.siteId, site.id),
+          or(
+            eq(post.coverAssetId, asset.id),
+            sql`${post.gallery} @> jsonb_build_array(jsonb_build_object('assetId', ${asset.id}::text))`,
+            sql`${post.bodyHtml} like '%/' || ${asset.id}::text || '.%'`,
+            sql`${post.coverImage} like '%/' || ${asset.id}::text || '.%'`,
+          ),
+        ),
+      )
+      .where(inArray(asset.id, ids)),
   ]);
-  const get = (id: string) => out.get(id) ?? (out.set(id, { documents: [], products: [] }), out.get(id)!);
+  const get = (id: string) => out.get(id) ?? (out.set(id, { documents: [], products: [], posts: [] }), out.get(id)!);
   for (const r of docs) get(r.assetId).documents.push({ id: r.documentId!, title: r.title ?? String(r.kind) });
   for (const r of products) get(r.assetId!).products.push({ id: r.id, name: r.name });
+  for (const r of posts) get(r.assetId).posts.push({ id: r.id, siteId: r.siteId, title: r.title });
   return out;
 }
 

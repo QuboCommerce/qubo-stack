@@ -3,6 +3,7 @@ export * from "./context";
 export * from "./define";
 export * from "./chrome";
 export * from "./document";
+export * from "./commands";
 export * from "./decor";
 export * from "./blueprint";
 export * from "./json-schema";

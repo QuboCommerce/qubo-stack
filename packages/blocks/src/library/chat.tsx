@@ -17,7 +17,14 @@ export type ChatLabels = {
   attach?: string;
   remove?: string;
   expired?: string;
+  aiTag?: string;
+  person?: string;
+  waiting?: string;
+  aiNote?: string;
 };
+
+/** Set while the site's AI assistant answers this chat. */
+export type ChatAssistantProps = { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean; locale?: string };
 
 type Author = "customer" | "staff" | "ai" | "system";
 type Att = { id: string; name: string; size: number | null; type: string | null };
@@ -55,7 +62,9 @@ function Attachment({ a, expired }: { a: Att; expired: string }) {
     </a>
   );
 }
-type Thread = { conversationId: string | null; contact: { name: string | null; email: string | null }; messages: Msg[] };
+/** `active`: the assistant answers the next message. `handover`: a person was asked to join. */
+type AssistantState = { active: boolean; handover: boolean };
+type Thread = { conversationId: string | null; contact: { name: string | null; email: string | null }; messages: Msg[]; assistant?: AssistantState };
 
 const flagKey = (siteId: string) => `qubo-chat:${siteId}`;
 const seenKey = (siteId: string) => `qubo-chat-seen:${siteId}`;
@@ -90,6 +99,7 @@ export function ChatWidget({
   position,
   askContact,
   allowFiles = true,
+  assistant,
   preview,
 }: {
   siteId: string;
@@ -97,6 +107,7 @@ export function ChatWidget({
   position: "right" | "left";
   askContact: "optional" | "required" | "off";
   allowFiles?: boolean;
+  assistant?: ChatAssistantProps;
   /** Editor: render open with sample messages and never touch the network. */
   preview?: boolean;
 }) {
@@ -105,6 +116,8 @@ export function ChatWidget({
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  /** The assistant's reply while it is being written; "" = thinking. */
+  const [partial, setPartial] = useState<{ messageId: string; text: string } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const openRef = useRef(open);
@@ -134,12 +147,14 @@ export function ChatWidget({
     [siteId],
   );
 
+  const assisted = Boolean(assistant);
   const connect = useCallback(() => {
     if (stream.current || preview) return;
     const es = new EventSource("/api/chat/stream");
     stream.current = es;
     es.addEventListener("message", (ev) => {
       const m = JSON.parse((ev as MessageEvent<string>).data) as Msg;
+      if (m.author === "ai" || m.author === "staff") setPartial(null);
       const t = threadRef.current;
       if (!t || t.messages.some((x) => x.id === m.id)) return;
       const temp = m.author === "customer" ? t.messages.findIndex((x) => x.pending && x.body === m.body && (x.attachments?.length ?? 0) === m.attachments?.length) : -1;
@@ -149,7 +164,31 @@ export function ChatWidget({
       if (openRef.current) markSeen(messages);
       else if (m.author !== "customer") setUnread((n) => n + 1);
     });
-  }, [markSeen, preview]);
+    if (!assisted) return;
+    es.addEventListener("partial", (ev) => {
+      const p = JSON.parse((ev as MessageEvent<string>).data) as { messageId: string; text: string | null };
+      const known = threadRef.current?.messages.some((x) => x.id === p.messageId);
+      setPartial(p.text === null || known ? null : { messageId: p.messageId, text: p.text });
+    });
+    es.addEventListener("updated", (ev) => {
+      const { assistant: state } = JSON.parse((ev as MessageEvent<string>).data) as { assistant?: AssistantState };
+      if (!state) return;
+      if (!state.active) setPartial(null);
+      setThread((t) => t && { ...t, assistant: state });
+    });
+    // An answer can be ready before the first connection (or during a dropped one).
+    es.addEventListener("ready", async () => {
+      const res = await fetch("/api/chat", { cache: "no-store" }).catch(() => null);
+      if (!res?.ok) return;
+      const data = (await res.json()) as Thread;
+      const pending = threadRef.current?.messages.filter((m) => m.pending) ?? [];
+      threadRef.current = { ...data, messages: [...data.messages, ...pending] };
+      setThread(threadRef.current);
+      setPartial((p) => (p && data.messages.some((m) => m.id === p.messageId) ? null : p));
+      if (openRef.current) markSeen(data.messages);
+      else setUnread(countUnread(data.messages));
+    });
+  }, [assisted, countUnread, markSeen, preview]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/chat", { cache: "no-store" }).catch(() => null);
@@ -187,16 +226,30 @@ export function ChatWidget({
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [thread?.messages.length, open]);
+  }, [thread?.messages.length, open, partial?.text]);
+
+  const personLabel = labels.person ?? "Talk to a person";
+  const silenced = thread?.assistant?.active === false;
+  const waiting = thread?.assistant?.handover === true;
+  const greeting = assistant?.greeting ?? labels.greeting;
+  const aiName = (name: string | null) => (
+    <span className="qb-chat-name">
+      {name} <span className="qb-chat-ai">{labels.aiTag ?? "AI assistant"}</span>
+    </span>
+  );
 
   const needsContact = askContact !== "off" && !thread?.conversationId && !thread?.contact.email;
 
-  async function send(e: FormEvent<HTMLFormElement>) {
+  function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    void submit(e.currentTarget);
+  }
+
+  /** `person`: the "Talk to a person" button; sends what is typed, else the button's own words. */
+  async function submit(form: HTMLFormElement, person = false) {
     if (preview || busy) return;
-    const form = e.currentTarget;
     const data = new FormData(form);
-    const body = String(data.get("body") ?? "").trim();
+    const body = String(data.get("body") ?? "").trim() || (person ? personLabel : "");
     const sending = files;
     if (!body && !sending.length) return;
     setBusy(true);
@@ -218,6 +271,7 @@ export function ChatWidget({
       name: String(data.get("name") ?? "") || undefined,
       email: String(data.get("email") ?? "") || undefined,
       pagePath: `${window.location.pathname}${window.location.search}`.slice(0, 500),
+      ...(assistant ? { assistant: "1", locale: assistant.locale, person: person ? "1" : undefined } : {}),
     };
     let request: RequestInit;
     if (sending.length) {
@@ -261,14 +315,15 @@ export function ChatWidget({
             </button>
           </header>
           <ol className="qb-chat-list" ref={list} aria-live="polite">
-            {labels.greeting && (
+            {greeting && (
               <li className="qb-chat-msg" data-author="staff">
-                <p>{labels.greeting}</p>
+                {assistant?.greeting && aiName(assistant.name)}
+                <p>{greeting}</p>
               </li>
             )}
             {thread?.messages.map((m) => (
               <li key={m.id} className="qb-chat-msg" data-author={m.author === "customer" ? "customer" : "staff"} data-pending={m.pending || undefined}>
-                {m.author !== "customer" && m.name && <span className="qb-chat-name">{m.name}</span>}
+                {m.author === "ai" && assistant ? aiName(m.name) : m.author !== "customer" && m.name && <span className="qb-chat-name">{m.name}</span>}
                 {m.body && <p>{m.body}</p>}
                 {m.attachments?.length ? (
                   <div className="qb-chat-files">
@@ -279,8 +334,42 @@ export function ChatWidget({
                 ) : null}
               </li>
             ))}
+            {assistant && partial && (
+              // Hidden from screen readers while it grows; the finished message is announced once.
+              <li key="partial" className="qb-chat-msg" data-author="staff" data-partial aria-hidden="true">
+                {aiName(assistant.name)}
+                {partial.text ? (
+                  <p>{partial.text}</p>
+                ) : (
+                  <p className="qb-chat-typing">
+                    <i />
+                    <i />
+                    <i />
+                  </p>
+                )}
+              </li>
+            )}
           </ol>
           <form className="qb-chat-form" onSubmit={send}>
+            {assistant && !silenced && (
+              <div className="qb-chat-assistant">
+                <p>{waiting ? (labels.waiting ?? "We've asked the team to join. You can keep writing here.") : assistant.disclaimer || (labels.aiNote ?? "Answers come from an AI and can be wrong. Your messages are kept so our team can help you.")}</p>
+                {assistant.onRequest && !waiting && (
+                  <button
+                    type="button"
+                    className="qb-chat-person"
+                    disabled={busy}
+                    onClick={(e) => {
+                      const form = e.currentTarget.form!;
+                      const email = form.elements.namedItem("email") as HTMLInputElement | null;
+                      if (!email || email.reportValidity()) void submit(form, true);
+                    }}
+                  >
+                    {personLabel}
+                  </button>
+                )}
+              </div>
+            )}
             {needsContact && (
               <div className="qb-chat-contact">
                 <p>{labels.contactHint}</p>

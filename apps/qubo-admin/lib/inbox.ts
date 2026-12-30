@@ -41,6 +41,8 @@ function viewFilter(view: InboxView, userId: string): SQL | undefined {
   }
 }
 
+const needsPerson = sql`${conversation.assistant} ->> 'handover' is not null`;
+
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 function optionFilters(o: ListOptions, userId: string): SQL | undefined {
@@ -58,6 +60,7 @@ function optionFilters(o: ListOptions, userId: string): SQL | undefined {
     search,
     o.unread ? eq(conversation.unread, true) : undefined,
     o.priority ? inArray(conversation.priority, ["high", "urgent"]) : undefined,
+    o.assistant === "person" ? needsPerson : o.assistant === "handled" ? sql`${conversation.assistant} ->> 'active' = 'true' and not (${needsPerson})` : undefined,
     o.assignee === "me" ? eq(conversation.assigneeId, userId) : o.assignee === "none" ? isNull(conversation.assigneeId) : o.assignee ? eq(conversation.assigneeId, o.assignee) : undefined,
   );
 }
@@ -88,6 +91,7 @@ export async function listConversations(siteId: string, lens: InboxLens, view: I
       snoozedUntil: conversation.snoozedUntil,
       tags: conversation.tags,
       ticketNumber: conversation.ticketNumber,
+      assistant: conversation.assistant,
       createdAt: conversation.createdAt,
       formName: form.name,
     })

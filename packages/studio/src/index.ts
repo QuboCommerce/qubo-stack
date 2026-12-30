@@ -1,11 +1,13 @@
 export * from "./errors";
-export type { Scope } from "./db";
+export { audienceOfRole, type Scope } from "./db";
 export * from "./content";
 export * from "./documents";
 export * from "./themes";
 export * from "./translations";
 export * from "./views";
 export * from "./structure";
+export * from "./posts";
+export * from "./knowledge";
 export * from "./revalidate";
 export { createPreviewToken, verifyPreviewToken, createSitePreviewToken, verifySitePreviewToken, generatePreviewPin, SITE_PREVIEW_TTL_SECONDS } from "./preview";
 export * from "./provision";
