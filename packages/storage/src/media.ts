@@ -107,8 +107,11 @@ const onPages = (kind: "page" | "layout") =>
   sql`exists (select 1 from "asset_usage" u join "document" d on d."id" = u."document_id" where u."asset_id" = "asset"."id" and ${sql.raw(kind === "page" ? `d."kind" = 'page'` : `d."kind" <> 'page'`)})`;
 const inTheme = sql`exists (select 1 from "theme" t join "site" s on s."id" = t."site_id" where s."organization_id" = "asset"."organization_id"
   and jsonb_path_exists(jsonb_build_array(t."draft"->'brand', t."published"->'brand'), '$.**.assetId ? (@ == $id)', jsonb_build_object('id', "asset"."id"::text)))`;
-const asCover = sql`exists (select 1 from "post" po join "site" s on s."id" = po."site_id" where s."organization_id" = "asset"."organization_id"
-  and po."cover_image" like '%/' || "asset"."id"::text || '.%')`;
+const inPosts = sql`exists (select 1 from "post" po join "site" s on s."id" = po."site_id" where s."organization_id" = "asset"."organization_id"
+  and (po."cover_asset_id" = "asset"."id"
+    or po."gallery" @> jsonb_build_array(jsonb_build_object('assetId', "asset"."id"::text))
+    or po."body_html" like '%/' || "asset"."id"::text || '.%'
+    or po."cover_image" like '%/' || "asset"."id"::text || '.%'))`;
 const tagged = sql`exists (select 1 from "asset_tag" t where t."asset_id" = "asset"."id")`;
 const anyUsage = sql`exists (select 1 from "asset_usage" u where u."asset_id" = "asset"."id")`;
 
@@ -119,7 +122,7 @@ function lensFilter(lens: MediaLens): SQL | undefined {
     case "all":
       return undefined;
     case "scratch":
-      return not(or(inGallery, anyUsage, inTheme, asCover, tagged)!);
+      return not(or(inGallery, anyUsage, inTheme, inPosts, tagged)!);
     case "products":
       return inGallery;
     case "pages":
@@ -127,7 +130,7 @@ function lensFilter(lens: MediaLens): SQL | undefined {
     case "design":
       return or(inTheme, onPages("layout"));
     case "blog":
-      return asCover;
+      return inPosts;
     case "documents":
       return isDocument;
   }
