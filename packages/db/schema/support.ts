@@ -37,6 +37,12 @@ export type ConversationAi = {
   at: string;
 };
 
+/** Why the assistant asked for a person. `limit`: too many turns; `error`: the AI could not answer. */
+export type HandoverReason = "requested" | "not_covered" | "contact" | "limit" | "error";
+
+/** The visitor assistant's part in a chat. `active` = it answers the next message. */
+export type ConversationAssistant = { active: boolean; handover: { reason: HandoverReason; note: string | null; at: string } | null };
+
 export const conversation = pgTable(
   "conversation",
   {
@@ -64,6 +70,8 @@ export const conversation = pgTable(
     /** Chat: last time the visitor had the chat open; staff replies are e-mailed only when they're away. */
     visitorSeenAt: timestamp("visitor_seen_at"),
     ai: jsonb("ai").$type<ConversationAi>(),
+    /** Chat: null when the visitor assistant never took part. */
+    assistant: jsonb("assistant").$type<ConversationAssistant>(),
     /** True while the latest customer message hasn't been opened by staff. */
     unread: boolean("unread").notNull().default(true),
     /** When staff last opened the thread; later messages get a "New" divider. */

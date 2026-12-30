@@ -151,6 +151,27 @@ export type Weekday = (typeof weekdays)[number];
 /** One opening-hours rule: the same times on each listed day ("09:00" to "18:00"). */
 export type OpeningHoursRule = { days: Weekday[]; opens: string; closes: string };
 
+/** Per-locale texts (`nl-BE` → text); the primary locale is the fallback. */
+export type LocaleTexts = Record<string, string>;
+
+export type AssistantSettings = {
+  enabled: boolean;
+  name: string;
+  greeting: LocaleTexts;
+  /** Who the assistant is and how it talks, in the site owner's words. */
+  persona: string;
+  /** When a conversation is flagged for a person. */
+  handover: { onRequest: boolean; onNoAnswer: boolean; onContact: boolean };
+  /** When the team can answer, in the site owner's words. */
+  hours: string;
+  /** Note under the message field: what happens with what visitors type. */
+  disclaimers: LocaleTexts;
+  /** AI replies per conversation before a person is asked to take over. */
+  maxTurns: number;
+  /** Pages whose text "Sync from site" imports. */
+  pages: string[];
+};
+
 export const siteSettings = pgTable("site_settings", {
   id: uuid("id").primaryKey().defaultRandom(),
   siteId: uuid("site_id")
@@ -176,6 +197,8 @@ export const siteSettings = pgTable("site_settings", {
   longitude: decimal("longitude", { precision: 9, scale: 6 }),
   /** House rules the inbox AI follows when drafting replies: tone, hours, policies. */
   aiInstructions: text("ai_instructions"),
+  /** The visitor-facing AI assistant of the live chat. Null = never set up. */
+  assistant: jsonb("assistant").$type<AssistantSettings>(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
