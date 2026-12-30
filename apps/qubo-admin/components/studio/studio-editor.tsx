@@ -10,7 +10,7 @@ import { Puck, createUsePuck, useGetPuck, type Config, type Data } from "@pucked
 import { instantiate, pageOverlay, pageSettings, registry, type Capability, type DocumentData, type SiteType } from "@qubo/blocks";
 import { previewTransition, startCanvasRuntime } from "@qubo/blocks/runtime";
 import { createEditorConfig } from "@qubo/blocks/editor";
-import type { Theme } from "@qubo/stylekit";
+import { breakpointNames, breakpoints, type Breakpoint, type Theme } from "@qubo/stylekit";
 import type { ViewIndex } from "@qubo/studio";
 import {
   AlertTriangle,
@@ -20,7 +20,6 @@ import {
   Eye,
   CloudOff,
   History,
-  Laptop,
   Layers,
   Loader2,
   Monitor,
@@ -31,10 +30,8 @@ import {
   Plus,
   Redo2,
   Rocket,
-  Smartphone,
   SlidersHorizontal,
   Sun,
-  Tablet,
   Trash2,
   Undo2,
   X,
@@ -44,7 +41,7 @@ import { toast } from "sonner";
 import { cn } from "@qubo/shared/utils";
 import type { SectionEntry } from "@/lib/section-catalog";
 import { AddSectionDialog } from "./add-section-dialog";
-import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter } from "./design-fields";
+import { CanvasBreakpoint, decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
 import { mediaFieldAdapter } from "./media-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
 import { loadThemeAction, publishThemeAction } from "@/app/theme-actions";
@@ -113,12 +110,11 @@ function useMedia(query: string) {
   );
 }
 
-type Viewport = "fit" | "desktop" | "tablet" | "mobile";
-const viewports: { id: Viewport; width: number | null; icon: typeof Monitor }[] = [
-  { id: "fit", width: null, icon: Monitor },
-  { id: "desktop", width: 1280, icon: Laptop },
-  { id: "tablet", width: 768, icon: Tablet },
-  { id: "mobile", width: 390, icon: Smartphone },
+type Viewport = "fit" | Breakpoint;
+/** Each breakpoint is previewed where it starts; base has no start, so it gets a phone's width. */
+const viewports: { id: Viewport; width: number | null }[] = [
+  { id: "fit", width: null },
+  ...breakpointNames.map((id) => ({ id, width: breakpoints[id] || 375 })),
 ];
 
 // ----------------------------------------------------------------- canvas ---
@@ -171,11 +167,17 @@ export function StudioEditor(props: StudioEditorProps) {
           duration: durationFieldAdapter,
           easing: easingFieldAdapter,
           preset: presetFieldAdapter,
+          responsive: responsiveFieldAdapter,
           decor: decorFieldAdapter({ slug: site.slug, documentId: doc.id }),
         },
       }) as Config,
     [site.capabilities, site.slug, site.id, doc.id, fieldTheme, audience, props.view.key],
   );
+
+  // "Fit" follows the window, so it edits the value for every width rather than
+  // an override for whatever width this screen happens to have.
+  const [viewport, setViewport] = useState<Viewport>("fit");
+  const canvasBreakpoint = useMemo(() => ({ breakpoint: viewport === "fit" ? ("base" as const) : viewport, show: setViewport }), [viewport]);
 
   const [canvasDoc, setCanvasDoc] = useState<Document | null>(null);
   const overrides = useMemo(
@@ -236,7 +238,9 @@ export function StudioEditor(props: StudioEditorProps) {
         overrides={overrides}
         permissions={following ? readOnlyPermissions : editPermissions}
       >
-        <StudioLayout {...props} canvasDoc={canvasDoc} theme={theme} themeEditor={themeEditor} sync={sync} mode={mode} setMode={setMode} replace={replace} lease={lease} pushRef={pushRef} />
+        <CanvasBreakpoint value={canvasBreakpoint}>
+          <StudioLayout {...props} viewport={viewport} setViewport={setViewport} canvasDoc={canvasDoc} theme={theme} themeEditor={themeEditor} sync={sync} mode={mode} setMode={setMode} replace={replace} lease={lease} pushRef={pushRef} />
+        </CanvasBreakpoint>
       </Puck>
     </TooltipProvider>
   );
@@ -260,7 +264,11 @@ function StudioLayout({
   lease,
   pushRef,
   canvasDoc,
+  viewport,
+  setViewport,
 }: StudioEditorProps & {
+  viewport: Viewport;
+  setViewport: (v: Viewport) => void;
   canvasDoc: Document | null;
   themeEditor: ThemeEditor;
   sync: DocumentSync;
@@ -275,7 +283,6 @@ function StudioLayout({
   const router = useRouter();
   const wide = useMedia("(min-width: 1024px)");
   const tabletUp = useMedia("(min-width: 768px)");
-  const [viewport, setViewport] = useState<Viewport>("fit");
   const params = useSearchParams();
   const [leftTab, setLeftTab] = useState<"sections" | "add" | "theme">(params.get("panel") === "theme" && themeEditor.draft ? "theme" : "sections");
   const [leftOpen, setLeftOpen] = useState(params.get("panel") === "theme");
@@ -644,11 +651,11 @@ function StudioLayout({
                       aria-label={t(`viewports.${v.id}`)}
                       onClick={() => setViewport(v.id)}
                       className={cn(
-                        "flex size-7 items-center justify-center rounded-md transition-colors",
+                        "flex h-7 min-w-7 items-center justify-center rounded-md px-1 text-[11px] tabular-nums transition-colors",
                         viewport === v.id ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      <v.icon className="size-3.5" />
+                      {v.width ?? <Monitor className="size-3.5" />}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>{t(`viewports.${v.id}`)}</TooltipContent>
@@ -777,15 +784,16 @@ function StudioLayout({
         ) : null}
 
         <main className="relative flex min-w-0 flex-1 flex-col overflow-auto">
-          <div className={cn("flex min-h-0 flex-1 justify-center", tabletUp && "p-3 lg:p-4 min-[1920px]:p-6")}>
+          <div className={cn("flex min-h-0 flex-1", tabletUp && "p-3 lg:p-4 min-[1920px]:p-6")}>
             <div
-              className="relative h-full min-h-0 transition-[width] duration-300 ease-out"
-              style={{ width: vp.width ? `min(100%, ${vp.width}px)` : "100%" }}
+              className="relative mx-auto h-full min-h-0 shrink-0 transition-[width] duration-300 ease-out"
+              style={{ width: vp.width ?? "100%" }}
             >
               <div
                 className={cn(
                   "studio-canvas relative z-10 h-full overflow-hidden bg-background",
-                  tabletUp && "rounded-xl border shadow-sm",
+                  // A ring, not a border: a border would make the canvas narrower than the breakpoint it shows.
+                  tabletUp && "rounded-xl shadow-sm ring-1 ring-border",
                   scrollDrag && "[&_iframe]:pointer-events-none",
                 )}
               >

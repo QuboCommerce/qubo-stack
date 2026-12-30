@@ -58,6 +58,12 @@
       "rollback": "Remettre en ligne"
     },
     "designFields": {
+      "all": "Tout",
+      "allWidths": "Toutes les largeurs",
+      "fromWidth": "À partir de {width} px",
+      "breakpointsOf": "{field} : largeurs d'écran",
+      "breakpointSet": "{name}, valeur propre",
+      "resetBreakpoint": "{name} : reprendre la valeur de la largeur inférieure",
       "missing": "Introuvable : « {value} »",
       "highlightStyle": "Style de surlignage",
       "noHighlight": "Aucun surlignage",
@@ -137,9 +143,12 @@
       "previewSize": "Taille de l'aperçu",
       "viewports": {
         "fit": "Ajuster à la fenêtre",
-        "desktop": "Ordinateur · 1280",
-        "tablet": "Tablette · 768",
-        "mobile": "Mobile · 390"
+        "base": "Téléphone · 375",
+        "sm": "Grand téléphone · 640",
+        "md": "Tablette · 768",
+        "lg": "Petit portable · 1024",
+        "xl": "Portable · 1280",
+        "2xl": "Ordinateur · 1536"
       },
       "playTransition": "Lire la transition de page",
       "playTransitionNamed": "Lire la transition de page : {name}",

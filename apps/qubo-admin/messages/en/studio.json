@@ -58,6 +58,12 @@
       "rollback": "Roll back live"
     },
     "designFields": {
+      "all": "All",
+      "allWidths": "All widths",
+      "fromWidth": "From {width} px",
+      "breakpointsOf": "{field}: screen widths",
+      "breakpointSet": "{name}, own value",
+      "resetBreakpoint": "{name}: use the value of the smaller width",
       "missing": "Missing “{value}”",
       "highlightStyle": "Highlight style",
       "noHighlight": "No highlight",
@@ -137,9 +143,12 @@
       "previewSize": "Preview size",
       "viewports": {
         "fit": "Fit to window",
-        "desktop": "Desktop · 1280",
-        "tablet": "Tablet · 768",
-        "mobile": "Mobile · 390"
+        "base": "Phone · 375",
+        "sm": "Large phone · 640",
+        "md": "Tablet · 768",
+        "lg": "Small laptop · 1024",
+        "xl": "Laptop · 1280",
+        "2xl": "Desktop · 1536"
       },
       "playTransition": "Play page transition",
       "playTransitionNamed": "Play page transition: {name}",
