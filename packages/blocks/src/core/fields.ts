@@ -130,10 +130,11 @@ export type DurationDef = Def<"duration", number, { min: number; max: number }>;
 export type EasingDef = Def<"easing", string>;
 
 /** Theme preset lists a field can point at. */
-export const presetKinds = ["gradient", "decor", "effect", "transition"] as const;
+export const presetKinds = ["gradient", "surface", "decor", "effect", "transition"] as const;
 export type PresetKind = (typeof presetKinds)[number];
 const presetSources: Record<PresetKind, string> = {
   gradient: "surfaces.gradients",
+  surface: "surfaces.presets",
   decor: "decor",
   effect: "effects.presets",
   transition: "motion.transitions",

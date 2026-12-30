@@ -190,6 +190,39 @@ describe("rendering", () => {
     expect(renderToString(<ThemeRoot theme={hmFroidTheme}>x</ThemeRoot>)).toContain(`data-scheme="${hmFroidTheme.defaultScheme}" data-frame="bands"`);
   });
 
+  describe("surfaces", () => {
+    const layers = (html: string) => [...html.matchAll(/class="qb-surface-layer" data-surface="([^"]+)" data-layer="(\d)"/g)].map((m) => `${m[1]}/${m[2]}`);
+    const render = (node: SlotNode) => renderToString(<QuboRender registry={registry} data={doc(node)} metadata={{ theme: hmFroidTheme }} />);
+
+    it("paints a section between its texture and its effect", () => {
+      const html = render({ type: "Hero", props: { id: "x", section: { background: { gradient: "glow", texture: "brushed-lines", surface: "grain-sand" }, effect: "first-snow" } } });
+      expect(layers(html)).toEqual(["grain-sand/0", "grain-sand/1", "grain-sand/2", "grain-sand/3"]);
+      const order = ['data-gradient="brushed-lines"', 'data-surface="grain-sand" data-layer="0"', 'data-layer="3"', 'data-effect="first-snow"'].map((s) => html.lastIndexOf(s));
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(order[0]).toBeGreaterThan(0);
+    });
+
+    it("paints a container, which then hosts the layers", () => {
+      const html = render({ type: "Container", props: { id: "x", surface: "grain-card" } });
+      expect(html).toMatch(/class="qb-box"[^>]*data-surface-host=""[^>]*><div class="qb-surface-layer" data-surface="grain-card"/);
+      expect(render({ type: "Container", props: { id: "x" } })).not.toMatch(/class="qb-box"[^>]*data-surface-host/);
+    });
+
+    it("paints the canvas of the page and pins viewport layers", () => {
+      const pinned = { ...hmFroidTheme.surfaces.presets.find((s) => s.id === "spotlight")!, id: "pinned" };
+      pinned.layers = pinned.layers.map((l) => ({ ...l, attach: "viewport" as const }));
+      const theme = { ...hmFroidTheme, surfaces: { ...hmFroidTheme.surfaces, presets: [pinned] }, frame: { ...hmFroidTheme.frame, canvasSurface: "pinned" } };
+      const html = renderToString(<ThemeRoot theme={theme}>x</ThemeRoot>);
+      expect(html).toMatch(/^<div[^>]*data-surface-host=""/);
+      expect(html).toContain('data-surface="pinned" data-layer="0" data-attach="viewport"');
+      expect(renderToString(<ThemeRoot theme={hmFroidTheme}>x</ThemeRoot>)).not.toMatch(/data-surface-host=""|class="qb-surface-layer"/);
+    });
+
+    it("renders nothing for a preset the theme no longer has", () => {
+      expect(layers(render({ type: "Hero", props: { id: "x", section: { background: { surface: "gone" } } } }))).toEqual([]);
+    });
+  });
+
   it("renders sparse props from Puck without crashing", () => {
     const sparse = doc({ type: "Heading", props: { id: "h", text: "Hi" } }, { type: "Section", props: { id: "s" } });
     expect(() => renderToString(<QuboRender registry={registry} data={sparse} metadata={{ theme: hmFroidTheme }} />)).not.toThrow();

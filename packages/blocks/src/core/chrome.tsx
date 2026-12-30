@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { nodeRoot, resolveMedia, type BlockContext } from "./context";
 import { entranceOptions, f, type InferValues } from "./fields";
 import { hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
+import { SurfaceLayers } from "./surface";
 
 /**
  * Section Chrome — the settings every section gets for free.
@@ -43,6 +44,7 @@ export const sectionChromeFields = {
       fit: f.select(["cover", "contain"], { label: "Fit", default: "cover" }),
       gradient: f.preset("gradient", { label: "Gradient", description: "Theme gradient painted over the background, in this section's colours." }),
       texture: f.preset("gradient", { label: "Texture", description: "A second, fine layer on top of the gradient: brushed lines, grain, ruling." }),
+      surface: f.preset("surface", { label: "Surface", description: "Theme surface painted over the gradient and texture: grain, spotlights, layered artwork." }),
     },
     { label: "Background", group: "style" },
   ),
@@ -213,6 +215,7 @@ export function SectionChrome({
       ) : null}
       {gradient ? <div className="qb-section-gradient" data-gradient={gradient} aria-hidden="true" /> : null}
       {texture ? <div className="qb-section-gradient" data-gradient={texture} aria-hidden="true" /> : null}
+      <SurfaceLayers theme={ctx.metadata.theme} surface={v.background?.surface} />
       {effect ? <div className="qb-effect" data-effect={effect.id} data-effect-kind={effect.kind} data-effect-scope="section" aria-hidden="true" /> : null}
       {art ? (
         // eslint-disable-next-line @next/next/no-img-element

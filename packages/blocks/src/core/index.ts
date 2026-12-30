@@ -4,6 +4,7 @@ export * from "./fields";
 export * from "./context";
 export * from "./define";
 export * from "./chrome";
+export * from "./surface";
 export * from "./document";
 export * from "./node-styles";
 export * from "./commands";

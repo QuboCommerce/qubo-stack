@@ -1,7 +1,7 @@
 import { baseCss, compileTheme, googleFontsUrl, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
-import type { RenderMetadata } from "./core";
+import { SurfaceLayers, type RenderMetadata } from "./core";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
@@ -148,6 +148,7 @@ export function ThemeRoot({
       data-frame={theme.frame.mode}
       data-mode={effectiveMode}
       data-button-style={theme.defaultButton}
+      data-surface-host={theme.frame.canvasSurface ? "" : undefined}
       className={className}
       style={{ minHeight: "100%" }}
       suppressHydrationWarning={dual && rememberMode}
@@ -157,6 +158,7 @@ export function ThemeRoot({
       {intro ? <Intro theme={theme} /> : null}
       {/* Later @view-transition rules win: this page opts out of the theme's crossfade. */}
       {pageBlocksNative(theme, page) ? <style>{"@view-transition { navigation: none; }"}</style> : null}
+      <SurfaceLayers theme={theme} surface={theme.frame.canvasSurface} />
       {children}
       <PageEffect theme={theme} page={page} />
     </div>

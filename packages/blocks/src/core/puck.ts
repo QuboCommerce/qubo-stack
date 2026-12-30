@@ -25,6 +25,8 @@ export function presetList(kind: PresetKind, theme: Theme | undefined): { id: st
   switch (kind) {
     case "gradient":
       return theme.surfaces.gradients;
+    case "surface":
+      return theme.surfaces.presets;
     case "decor":
       return theme.decor;
     case "effect":

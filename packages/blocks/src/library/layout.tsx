@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { defineBlock, f, hasOverrides, mapResponsive, nodeRoot, responsiveStyle, slotRoot, stepVars, toResponsive, valueAt } from "../core";
+import { defineBlock, f, hasOverrides, mapResponsive, nodeRoot, responsiveStyle, slotRoot, stepVars, SurfaceLayers, toResponsive, valueAt } from "../core";
 import { anchorSteps, cx, gap } from "./shared";
 
 const directionField = f.select(
@@ -128,6 +128,7 @@ export const Container = defineBlock({
   fields: {
     content: f.slot({ label: "Content" }),
     scheme: f.scheme({ label: "Color scheme" }),
+    surface: f.preset("surface", { label: "Surface", description: "Theme surface painted over the box colour: grain, spotlights, layered artwork.", group: "style" }),
     padding: f.responsive(f.step("space", { label: "Padding", default: "lg" }), { label: "Padding" }),
     radius: f.select(["none", "sm", "md", "lg", "xl"], { label: "Corners", default: "lg", group: "style" }),
     border: f.toggle({ label: "Border", group: "style" }),
@@ -139,12 +140,13 @@ export const Container = defineBlock({
       group: "layout",
     }),
   },
-  render: ({ content: Content, scheme, padding, radius, border, shadow, gap: g, maxWidth }, ctx) => (
+  render: ({ content: Content, scheme, surface, padding, radius, border, shadow, gap: g, maxWidth }, ctx) => (
     <div
       {...nodeRoot(ctx)}
       className="qb-box"
       data-scheme={scheme || undefined}
       data-border={border || undefined}
+      data-surface-host={surface ? "" : undefined}
       style={
         {
           ...stepVars("box-p", mapResponsive(padding, gap)),
@@ -154,6 +156,7 @@ export const Container = defineBlock({
         } as CSSProperties
       }
     >
+      <SurfaceLayers theme={ctx.metadata.theme} surface={surface} />
       <Content className="qb-stack" style={{ gap: gap(g) } as CSSProperties} />
     </div>
   ),
