@@ -13,6 +13,7 @@ import {
   resolveRoleColor,
   smossieTheme,
   toHex,
+  tokenHex,
   usedBy,
   type ThemeInput,
 } from "../src";
@@ -321,5 +322,79 @@ describe("design language sections", () => {
     expect(compileTheme(t).css).toContain("@view-transition { navigation: auto; }");
     const off = defineTheme({ ...minimal, motion: { transition: "native", profile: "none" } });
     expect(compileTheme(off).css).not.toContain("@view-transition");
+  });
+});
+
+describe("page frame", () => {
+  const night = { id: "night", name: "Night", light: { background: "ink", text: "paper", primary: "brand", onPrimary: "paper" } };
+  const framed = (frame: ThemeInput["frame"], extra: Partial<ThemeInput> = {}) => defineTheme({ ...minimal, schemes: [...minimal.schemes, night], frame, ...extra });
+
+  it("adds nothing to a theme that keeps the default frame", () => {
+    const css = compileTheme(defineTheme(minimal)).css;
+    expect(css).not.toContain("--qb-frame-");
+    expect(css).not.toContain("[data-frame]");
+    expect(css).not.toContain("::selection");
+  });
+
+  it("sets role variables for every scheme and paints every scheme except on bare sections", () => {
+    const css = compileTheme(framed({})).css;
+    const rules = css.split("\n\n");
+    const roles = rules.find((r) => r.includes('[data-scheme="night"]') && r.includes("--qb-background:"))!;
+    expect(roles).toContain("color: var(--qb-text);");
+    expect(roles).not.toContain("background-color:");
+    const paint = rules.filter((r) => r.includes("background-color:"));
+    expect(paint).toHaveLength(1);
+    expect(paint[0]).toContain('[data-scheme="base"]');
+    expect(paint[0]).toContain('[data-scheme="night"]');
+    expect(paint[0]).toContain(':where(:not([data-shape="bare"]))');
+  });
+
+  it("compiles steps and exact px per breakpoint", () => {
+    const css = compileTheme(
+      framed(
+        { mode: "cards", gutter: { base: { px: 10 }, md: { step: "lg" } }, radius: { base: { px: 28 }, "2xl": { step: "full" } }, shadow: "soft" },
+        { shape: { shadows: [{ id: "soft", name: "Soft", color: "ink" }] } },
+      ),
+    ).css;
+    expect(css).toMatch(/\[data-theme="mini"\] \{[^}]*--qb-frame-gutter: 10px;[^}]*--qb-frame-card-radius: 28px;/);
+    expect(css).toMatch(/@media \(min-width: 768px\) \{ \[data-theme="mini"\] \{ --qb-frame-gutter: var\(--qb-gap-lg\);/);
+    expect(css).toMatch(/@media \(min-width: 1536px\) \{ \[data-theme="mini"\] \{ --qb-frame-card-radius: var\(--qb-radius-full\);/);
+    expect(css).toContain("--qb-frame-card-shadow: var(--qb-shadow-soft);");
+  });
+
+  it("rounds the page only where the viewport radius is set", () => {
+    const css = compileTheme(framed({ viewportRadius: { base: { px: 32 }, sm: { px: 0 } } })).css;
+    expect(css).toContain('[data-theme="mini"][data-frame] { border-radius: 32px; overflow: clip; }');
+    expect(css).toContain('@media (min-width: 640px) { [data-theme="mini"][data-frame] { border-radius: 0; overflow: visible; } }');
+  });
+
+  it("writes the browser colours as plain values, outside the theme scope", () => {
+    const theme = framed({ viewportColor: "brand", selection: { background: "ink", text: "paper" }, scrollbar: { thumb: "ink", track: "paper" } });
+    const css = compileTheme(theme).css;
+    expect(css).toContain('body:has([data-theme="mini"][data-frame]) {\n  background-color: #1d4ed8;');
+    expect(css).toContain("scrollbar-color: #111111 #ffffff;");
+    expect(css).toMatch(/::selection \{\n  background-color: #111111;\n  color: #ffffff;/);
+    expect(tokenHex(theme, "brand")).toBe("#1d4ed8");
+    expect(tokenHex(theme, "gone")).toBeUndefined();
+  });
+
+  it("follows a renamed token and counts it as used", () => {
+    const theme = framed({ viewportColor: "brand", selection: { background: "brand", text: "paper" } });
+    expect(usedBy(theme, "brand").filter((u) => u.schemeId.startsWith("frame:"))).toHaveLength(2);
+    const { frame } = renameToken(theme, "brand", "navy");
+    expect(frame.viewportColor).toBe("navy");
+    expect(frame.selection).toEqual({ background: "navy", text: "paper" });
+  });
+
+  it("reports references that no longer exist", () => {
+    const checks = (frame: ThemeInput["frame"]) => diagnoseTheme(framed(frame)).findings.map((f) => f.check);
+    expect(checks({ canvasScheme: "gone" })).toContain("frame.scheme");
+    expect(checks({ shadow: "gone" })).toContain("frame.shadow");
+    expect(checks({ viewportColor: "gone" })).toContain("frame.unknown-token");
+    expect(checks({ canvasScheme: "night", viewportColor: "ink" }).filter((c) => c.startsWith("frame."))).toEqual([]);
+  });
+
+  it("refuses a value that is both a step and px", () => {
+    expect(() => framed({ gap: { base: { step: "sm", px: 4 } as never } })).toThrow();
   });
 });

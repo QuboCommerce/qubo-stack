@@ -1,5 +1,5 @@
 import { colorDistance, contrastRatio, parseColor } from "./color";
-import { activeModes, normalizeRef, resolveRoleColor, usedBy } from "./resolve";
+import { activeModes, frameTokens, normalizeRef, resolveRoleColor, usedBy } from "./resolve";
 import type { Mode, Role, Theme } from "./schema";
 import { roles } from "./schema";
 
@@ -137,6 +137,19 @@ export function diagnoseTheme(theme: Theme): DoctorReport {
         token,
         message: `Shadow "${shadow.name}" references missing token "${token}".`,
       });
+    }
+  }
+
+  const { canvasScheme, shadow: cardShadow } = theme.frame;
+  if (canvasScheme && !theme.schemes.some((s) => s.id === canvasScheme)) {
+    findings.push({ check: "frame.scheme", severity: "error", message: `The page canvas uses missing scheme "${canvasScheme}".` });
+  }
+  if (cardShadow && !theme.shape.shadows.some((s) => s.id === cardShadow)) {
+    findings.push({ check: "frame.shadow", severity: "error", message: `Section cards use missing shadow "${cardShadow}".` });
+  }
+  for (const { field, token } of frameTokens(theme.frame)) {
+    if (!tokenIds.has(token)) {
+      findings.push({ check: "frame.unknown-token", severity: "error", token, message: `Page frame › ${field} references missing token "${token}".` });
     }
   }
 

@@ -1,3 +1,4 @@
+import { breakpointNames, perBreakpoint, type Breakpoint } from "./breakpoints";
 import { formatOklch, parseColor } from "./color";
 import {
   activeModes,
@@ -5,32 +6,17 @@ import {
   resolveRoleColor,
   resolveRoleRef,
   roleMapFor,
+  tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Glyph, Gradient, Mode, Paint, Role, Scheme, Theme } from "./schema";
-import { fontRoles, roles } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Frame, Glyph, Gradient, Mode, Paint, RadiusStepOrPx, Role, Scheme, SpaceStepOrPx, Theme } from "./schema";
+import { fontRoles, FrameSchema, roles, spaceSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 export const roleVar = (role: Role) => `--${CSS_PREFIX}-${kebab(role)}`;
 export const tokenVar = (id: string) => `--${CSS_PREFIX}-color-${id}`;
-
-/** Named spacing steps (in space units) used by section chrome and layout blocks. */
-export const spaceSteps = {
-  none: 0,
-  "3xs": 1,
-  "2xs": 2,
-  xs: 3,
-  sm: 4,
-  md: 6,
-  lg: 8,
-  xl: 12,
-  "2xl": 16,
-  "3xl": 24,
-  "4xl": 32,
-} as const;
-export type SpaceStep = keyof typeof spaceSteps;
 
 /** Type scale steps; 0 is body text. */
 export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
@@ -295,6 +281,62 @@ function rootDeclarations(theme: Theme): string[] {
   return d;
 }
 
+/** CSS length of a frame value. */
+export const frameLength = (v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius"): string =>
+  "px" in v ? `${v.px}px` : `var(--${CSS_PREFIX}-${scale}-${v.step})`;
+
+const isSquare = (v: RadiusStepOrPx) => ("px" in v ? v.px === 0 : v.step === "none");
+
+/**
+ * The page frame. `--qb-frame-*` variables appear only when the theme moves
+ * away from the default frame: the base CSS carries the same defaults as
+ * fallbacks, so one section set to `card` works in a theme of bands.
+ * `[data-frame]` marks the real page root, which keeps the rules for the
+ * viewport off the theme previews inside the admin.
+ */
+function frameRules(theme: Theme): string[] {
+  const { frame } = theme;
+  const root = `[data-theme="${theme.id}"]`;
+  const page = `${root}[data-frame]`;
+  const out: string[] = [];
+
+  if (JSON.stringify(frame) !== JSON.stringify(FrameSchema.parse({}))) {
+    const steps: [string, Frame["gutter"] | Frame["radius"], "gap" | "radius"][] = [
+      ["gutter", frame.gutter, "gap"],
+      ["gap", frame.gap, "gap"],
+      ["card-radius", frame.radius, "radius"],
+    ];
+    const at = (bp: Breakpoint) =>
+      steps.flatMap(([name, value, scale]) => (value[bp] ? [`--${CSS_PREFIX}-frame-${name}: ${frameLength(value[bp], scale)};`] : [])).join(" ");
+    out.push(
+      perBreakpoint((bp) => (at(bp) ? `${root} { ${at(bp)} }` : "")),
+      block(root, [`--${CSS_PREFIX}-frame-card-shadow: ${frame.shadow ? `var(--${CSS_PREFIX}-shadow-${frame.shadow})` : "none"};`]),
+    );
+  }
+
+  // `clip`, not `hidden`: a scroll container here would break sticky headers.
+  const corners = frame.viewportRadius;
+  if (breakpointNames.some((bp) => corners[bp] && !isSquare(corners[bp]))) {
+    out.push(
+      perBreakpoint((bp) => {
+        const v = corners[bp];
+        if (!v) return "";
+        return isSquare(v) ? `${page} { border-radius: 0; overflow: visible; }` : `${page} { border-radius: ${frameLength(v, "radius")}; overflow: clip; }`;
+      }),
+    );
+  }
+
+  // Plain values: the palette variables do not exist outside the theme root.
+  const color = (id: string) => tokenHex(theme, id);
+  const viewport = color(frame.viewportColor);
+  if (viewport) out.push(block(`body:has(${page})`, [`background-color: ${viewport};`]));
+  const mark = frame.selection && ([color(frame.selection.background), color(frame.selection.text)] as const);
+  if (mark?.[0] && mark[1]) out.push(block(`${page} ::selection`, [`background-color: ${mark[0]};`, `color: ${mark[1]};`]));
+  const bar = frame.scrollbar && ([color(frame.scrollbar.thumb), color(frame.scrollbar.track)] as const);
+  if (bar?.[0] && bar[1]) out.push(block(`:root:has(${page})`, [`scrollbar-color: ${bar[0]} ${bar[1]};`]));
+  return out;
+}
+
 export type CompiledTheme = { css: string; hash: string };
 
 /**
@@ -316,12 +358,15 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
     const m = mode ? `[data-mode="${mode}"]` : "";
     return [`${t}${m} [data-scheme="${scheme}"]`, `${t}${m}[data-scheme="${scheme}"]`].join(",\n");
   };
-  const paint = [`background-color: var(${roleVar("background")});`, `color: var(${roleVar("text")});`];
+  const paintText = `color: var(${roleVar("text")});`;
 
   const [firstMode] = activeModes(theme);
   for (const scheme of theme.schemes) {
-    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(theme, scheme, firstMode!), ...paint]));
+    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(theme, scheme, firstMode!), paintText]));
   }
+  // Apart from the roles, so a bare section can carry a scheme and still show the canvas behind it.
+  const painted = `:is(${theme.schemes.map((s) => `[data-scheme="${s.id}"]`).join(", ")}):where(:not([data-shape="bare"]))`;
+  parts.push(block(`${t} ${painted},\n${t}${painted}`, [`background-color: var(${roleVar("background")});`]));
 
   if (theme.modeStrategy === "dual") {
     const dark = theme.schemes
@@ -336,6 +381,8 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
   for (const style of theme.buttons) {
     parts.push(block(`${t} [data-button-style="${style.id}"]`, buttonDeclarations(theme, style)));
   }
+
+  parts.push(...frameRules(theme));
 
   if (theme.brand.glyphs.length) parts.push(block(t, theme.brand.glyphs.map((g) => `--${CSS_PREFIX}-glyph-${g.id}: ${glyphUrl(g)};`)));
   for (const g of theme.surfaces.gradients) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { breakpointNames, type Breakpoint } from "./breakpoints";
 
 /**
  * StyleKit theme model, v1.
@@ -188,6 +189,22 @@ export type Typeset = z.infer<typeof TypesetSchema>;
 
 // ---------------------------------------------------------- space & shape ---
 
+/** Named spacing steps (in space units) used by section chrome, the page frame and layout blocks. */
+export const spaceSteps = {
+  none: 0,
+  "3xs": 1,
+  "2xs": 2,
+  xs: 3,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 12,
+  "2xl": 16,
+  "3xl": 24,
+  "4xl": 32,
+} as const;
+export type SpaceStep = keyof typeof spaceSteps;
+
 export const SpaceScaleSchema = z.object({
   /** Base unit in px at the smallest/largest viewport. */
   unitMin: z.number().min(2).max(16).default(4),
@@ -218,6 +235,51 @@ export type Shape = z.infer<typeof ShapeSchema>;
 
 export const radiusSteps = ["none", "sm", "md", "lg", "xl", "full"] as const;
 export type RadiusStep = (typeof radiusSteps)[number];
+
+// ------------------------------------------------------------------ frame ---
+
+/** `inner` once per breakpoint, mobile first; a step that is not set follows the one below it. */
+export const responsiveSchema = <T extends z.ZodType>(inner: T) => {
+  const steps = Object.fromEntries(breakpointNames.filter((b) => b !== "base").map((b) => [b, inner.optional()]));
+  return z.object({ base: inner, ...(steps as Record<Exclude<Breakpoint, "base">, z.ZodOptional<T>>) });
+};
+
+/** A step of a theme scale, or an exact number of px where the scale has no match. */
+const stepOrPx = <T extends z.ZodType>(step: T, max: number) =>
+  z.union([z.strictObject({ step }), z.strictObject({ px: z.number().min(0).max(max) })]);
+const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceStep, ...SpaceStep[]]), 400);
+const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
+export type SpaceStepOrPx = z.infer<typeof SpaceStepOrPx>;
+export type RadiusStepOrPx = z.infer<typeof RadiusStepOrPx>;
+
+/**
+ * How sections sit on the page: full-bleed bands, or cards on a canvas.
+ * The defaults are a page of bands with nothing around it.
+ */
+export const FrameSchema = z.object({
+  mode: z.enum(["bands", "cards"]).default("bands"),
+  /** Scheme painted behind every section; empty is the default scheme. */
+  canvasScheme: z.string().default(""),
+  /** Surface preset painted over the canvas scheme; empty is none. */
+  canvasSurface: z.string().default(""),
+  /** Space between the viewport edge and the cards. */
+  gutter: responsiveSchema(SpaceStepOrPx).default({ base: { step: "sm" } }),
+  /** Space between two cards that follow each other. */
+  gap: responsiveSchema(SpaceStepOrPx).default({ base: { step: "sm" } }),
+  /** Corner radius of a card. */
+  radius: responsiveSchema(RadiusStepOrPx).default({ base: { step: "xl" } }),
+  /** Card shadow, an id from `shape.shadows`; empty is none. */
+  shadow: z.string().default(""),
+  /** Rounds the page itself; the viewport colour shows in the corners. */
+  viewportRadius: responsiveSchema(RadiusStepOrPx).default({ base: { step: "none" } }),
+  /** Palette token for the browser's own surfaces: theme-color, overscroll and the area behind the notch. */
+  viewportColor: z.string().default(""),
+  /** Palette tokens for selected text; null keeps the browser's colours. */
+  selection: z.object({ background: slug, text: slug }).nullable().default(null),
+  /** Palette tokens for the page scrollbar; null keeps the browser's colours. */
+  scrollbar: z.object({ thumb: slug, track: slug }).nullable().default(null),
+});
+export type Frame = z.infer<typeof FrameSchema>;
 
 // ---------------------------------------------------------------- buttons ---
 
@@ -563,6 +625,7 @@ export const ThemeSchema = z.object({
   typeset: TypesetSchema,
   space: SpaceScaleSchema.default(SpaceScaleSchema.parse({})),
   shape: ShapeSchema.default(ShapeSchema.parse({})),
+  frame: FrameSchema.default(() => FrameSchema.parse({})),
   buttons: z.array(ButtonStyleSchema).min(1),
   defaultButton: slug,
   motion: MotionSchema.default(() => MotionSchema.parse({})),
