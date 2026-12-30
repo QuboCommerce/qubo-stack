@@ -2,7 +2,6 @@ import { startEffect, type EffectHandle } from "./effects";
 import { markCanvasActions } from "./actions";
 import { startMedia } from "./media";
 import { startVideos } from "./video";
-import { startVideos } from "./video";
 import { startNav } from "./nav";
 
 /**
@@ -40,7 +39,7 @@ export function startCanvasRuntime(doc: Document): () => void {
 
   const rebind = () => {
     binds.forEach((stop) => stop());
-    binds = [startNav(doc), startMedia(doc), startVideos(doc), startVideos(doc)];
+    binds = [startNav(doc), startMedia(doc), startVideos(doc)];
   };
 
   const refresh = () => {

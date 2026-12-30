@@ -7,7 +7,6 @@ import {
   Youtube, Search, Menu, Bike, BatteryCharging, Flower2, Dumbbell, Sparkle, Building2, Hammer,
   Beef, ChefHat, Croissant, FileText, Camera, Calculator, Dot, Refrigerator, Utensils, Scale, CookingPot, Store, Microwave,
   Play, Pause, Volume2, VolumeX,
-  Play, Pause, Volume2, VolumeX,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
@@ -32,7 +31,6 @@ export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = 
   bike: Bike, "battery-charging": BatteryCharging, flower: Flower2, dumbbell: Dumbbell, sparkle: Sparkle,
   building: Building2, hammer: Hammer, search: Search, menu: Menu,
   beef: Beef, "chef-hat": ChefHat, croissant: Croissant, "file-text": FileText, camera: Camera, calculator: Calculator,
-  play: Play, pause: Pause, volume: Volume2, "volume-off": VolumeX,
   play: Play, pause: Pause, volume: Volume2, "volume-off": VolumeX,
   dot: Dot, refrigerator: Refrigerator, utensils: Utensils, scale: Scale, "cooking-pot": CookingPot, store: Store, microwave: Microwave,
   "arrow-up": ArrowUp, "arrow-left": ArrowLeft, copy: Copy, "share-2": Share2,

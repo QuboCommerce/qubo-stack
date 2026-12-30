@@ -4,7 +4,6 @@ export * from "./site";
 export * from "./nav";
 export * from "./media";
 export * from "./video";
-export * from "./video";
 export * from "./canvas";
 export * from "./chapters";
 export * from "./actions";
