@@ -50,3 +50,34 @@ test("private URLs are refused only when the instance says so", async () => {
     delete process.env.AI_PRIVATE_URLS;
   }
 });
+
+test("completeStream reads both wire formats across chunk borders", async () => {
+  const { completeStream } = await import("./server");
+  const real = globalThis.fetch;
+  const body = (lines: unknown[]) => {
+    const bytes = new TextEncoder().encode(lines.map((l) => `event: x\r\ndata: ${typeof l === "string" ? l : JSON.stringify(l)}\r\n\r\n`).join(""));
+    return new ReadableStream<Uint8Array>({
+      start(c) {
+        for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7));
+        c.close();
+      },
+    });
+  };
+  const sse = { headers: { "content-type": "text/event-stream" } };
+  const turns = [{ role: "user" as const, content: "u" }];
+  try {
+    globalThis.fetch = (async () => new Response(body([{ choices: [{ delta: { content: "Hé" } }] }, { choices: [{ delta: { content: "llo" } }] }, { choices: [], usage: { prompt_tokens: 7, completion_tokens: 3 } }, "[DONE]"]), sse)) as unknown as typeof fetch;
+    const seen: string[] = [];
+    expect(await completeStream({ kind: "openai", baseUrl: "http://x/v1", apiKey: null, model: "m" }, turns, {}, (t) => seen.push(t))).toEqual({ text: "Héllo", inputTokens: 7, outputTokens: 3 });
+    expect(seen).toEqual(["Hé", "Héllo"]);
+
+    globalThis.fetch = (async () =>
+      new Response(body([{ type: "message_start", message: { usage: { input_tokens: 5, output_tokens: 1 } } }, { type: "content_block_delta", delta: { type: "text_delta", text: "hi" } }, { type: "message_delta", usage: { output_tokens: 2 } }]), sse)) as unknown as typeof fetch;
+    expect(await completeStream({ kind: "anthropic", baseUrl: "http://a/v1", apiKey: "k", model: "m" }, turns, {}, () => {})).toEqual({ text: "hi", inputTokens: 5, outputTokens: 2 });
+
+    globalThis.fetch = (async () => Response.json({ choices: [{ message: { content: "whole" } }], usage: { prompt_tokens: 1, completion_tokens: 1 } })) as unknown as typeof fetch;
+    expect((await completeStream({ kind: "openai", baseUrl: "http://x/v1", apiKey: null, model: "m" }, turns, {}, () => {})).text).toBe("whole");
+  } finally {
+    globalThis.fetch = real;
+  }
+});

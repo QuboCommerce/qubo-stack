@@ -23,12 +23,13 @@ export const PROVIDERS: Provider[] = [
   { id: "xai", label: "xAI (Grok)", kind: "openai", baseUrl: "https://api.x.ai/v1", models: ["grok-3-mini", "grok-3"], keyRequired: true, keyUrl: "https://console.x.ai" },
   { id: "mistral", label: "Mistral", kind: "openai", baseUrl: "https://api.mistral.ai/v1", models: ["mistral-small-latest", "mistral-medium-latest"], keyRequired: true, keyUrl: "https://console.mistral.ai/api-keys" },
   { id: "openrouter", label: "OpenRouter", kind: "openai", baseUrl: "https://openrouter.ai/api/v1", models: ["openai/gpt-4.1-mini", "anthropic/claude-haiku-4.5"], keyRequired: true, keyUrl: "https://openrouter.ai/keys" },
+  { id: "groq", label: "Groq", kind: "openai", baseUrl: "https://api.groq.com/openai/v1", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], keyRequired: true, keyUrl: "https://console.groq.com/keys" },
   { id: "custom", label: "OpenAI-compatible server", kind: "openai", baseUrl: null, models: [], keyRequired: false },
 ];
 
 export const providerById = (id: string) => PROVIDERS.find((p) => p.id === id) ?? null;
 
-export const AI_FEATURES = ["triage", "draft", "test"] as const;
+export const AI_FEATURES = ["triage", "draft", "assistant", "test"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 export const AI_LIMITS = {
@@ -42,6 +43,12 @@ export const AI_LIMITS = {
   /** Conversations triaged per sweep, so a backlog can't burn a budget in one go. */
   triageBatch: 10,
   requestTimeoutMs: 45_000,
+  /** Input + output tokens the visitor assistant may use per organisation and month, inside the organisation's own budget. */
+  assistantMonthlyTokens: 20_000_000,
+  /** Knowledge sent with a visitor question: at most this many entries once the whole no longer fits the token cap. */
+  knowledgeEntries: 8,
+  knowledgeTokens: 12_000,
+  knowledgeBodyChars: 8000,
 } as const;
 
 // ------------------------------------------------------------- triage ---
@@ -212,6 +219,15 @@ export function searchTerms(text: string, max = 6) {
   return [...seen];
 }
 
+/** Whether this month's usage rules out another call. The assistant has a cap of its own on top of the organisation's budget. */
+export function overBudget(feature: AiFeature, used: { tokens: number; assistantTokens: number }, monthlyTokens: number | null) {
+  if (feature === "test") return false;
+  if (monthlyTokens !== null && used.tokens >= monthlyTokens) return true;
+  return feature === "assistant" && used.assistantTokens >= AI_LIMITS.assistantMonthlyTokens;
+}
+
 export const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
 export const keyHint = (key: string) => (key.length > 8 ? `…${key.slice(-4)}` : "…");
+
+export * from "./assistant";
