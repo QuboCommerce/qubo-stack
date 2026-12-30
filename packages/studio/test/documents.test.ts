@@ -40,8 +40,8 @@ beforeAll(async () => {
   const [sa, sb] = await db
     .insert(site)
     .values([
-      { organizationId: orgId, name: "A", slug: `a-${tag}`, ownerId: userId, locale: "en" },
-      { organizationId: orgId, name: "B", slug: `b-${tag}`, ownerId: userId, locale: "en" },
+      { organizationId: orgId, name: "A", slug: `a-${tag}`, ownerId: userId, locale: "en", capabilities: ["commerce", "leads"] },
+      { organizationId: orgId, name: "B", slug: `b-${tag}`, ownerId: userId, locale: "en", capabilities: ["commerce", "leads"] },
     ])
     .returning();
   a = { siteId: sa!.id, userId };

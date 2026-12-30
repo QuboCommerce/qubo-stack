@@ -44,7 +44,7 @@ async function context(slug: string, needsPublish = false, scope: WriteScope = "
   const { user, site } = await requireSite(slug, "read");
   if (site.locked && scope === "content") throw new studio.StudioError("forbidden", (await getTranslations("studio.publishErrors"))("readOnly"));
   if (needsPublish && !canPublish(site.memberRole)) throw new studio.StudioError("forbidden", (await getTranslations("studio.publishErrors"))("forbidden"));
-  return { scope: { siteId: site.id, userId: user.id } satisfies studio.Scope, site };
+  return { scope: { siteId: site.id, userId: user.id, audience: studio.audienceOfRole(user.role) } satisfies studio.Scope, site };
 }
 
 async function conflictOf(e: studio.ConflictError): Promise<StudioConflict> {

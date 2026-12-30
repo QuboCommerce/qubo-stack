@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getDocument, getTheme, isStudioError, resolveView, viewIndex } from "@qubo/studio";
+import { audienceOfRole, getDocument, getTheme, isStudioError, resolveView, viewIndex } from "@qubo/studio";
 import { ThemeSchema, type Theme } from "@qubo/stylekit";
 import { requireSite } from "@/lib/admin";
 import { getActiveTheme } from "@/lib/queries";
@@ -66,7 +66,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
             }
           : null
       }
-      audience={user.role === "ADMIN" ? "builder" : "merchant"}
+      audience={audienceOfRole(user.role)}
       canPublish={!site.locked && (site.memberRole === "OWNER" || site.memberRole === "ADMIN")}
       readOnly={site.locked}
       locale={site.locale}

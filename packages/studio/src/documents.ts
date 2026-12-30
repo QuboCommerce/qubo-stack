@@ -1,8 +1,9 @@
+import { apply, registry, type Command } from "@qubo/blocks";
 import { asset, assetUsage, document, documentRevision, page, site, translation, user } from "@qubo/db/schema";
 import { and, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
-import { assetIdsOf, prepare, sameContent, stringsOf, translationPath, type DocumentData, type ValidationIssue } from "./content";
+import { assertDraftPolicy, assetIdsOf, prepare, sameContent, stringsOf, translationPath, type DocumentData, type ValidationIssue } from "./content";
 import { db, type Executor, type Scope, type Tx } from "./db";
-import { ConflictError, NotFoundError } from "./errors";
+import { ConflictError, NotFoundError, ValidationError } from "./errors";
 
 export type DocumentKind = (typeof document.$inferSelect)["kind"];
 export type RevisionKind = (typeof documentRevision.$inferSelect)["kind"];
@@ -82,51 +83,61 @@ export async function createDocument(
   return view(row!);
 }
 
+type DocumentRow = typeof document.$inferSelect;
+
+function assertVersion(row: DocumentRow, baseVersion: number) {
+  if (row.draftVersion === baseVersion) return;
+  throw new ConflictError({ version: row.draftVersion, updatedAt: row.updatedAt, updatedById: row.updatedById });
+}
+
+/** Writes prepared content over a locked row and refreshes everything derived from it. */
+async function writeDraft(tx: Tx, scope: Scope, row: DocumentRow, content: ReturnType<typeof prepare>): Promise<SaveResult> {
+  const { data, issues } = content;
+  const [saved] = await tx
+    .update(document)
+    .set({
+      draftData: data,
+      draftVersion: sql`${document.draftVersion} + 1`,
+      updatedAt: new Date(),
+      updatedById: scope.userId ?? null,
+    })
+    .where(eq(document.id, row.id))
+    .returning({ version: document.draftVersion, updatedAt: document.updatedAt });
+  await syncAssetUsage(tx, scope, row.id, data);
+  await markStaleTranslations(tx, scope, row.id, data);
+  return {
+    version: saved!.version,
+    updatedAt: saved!.updatedAt,
+    issues,
+    hasUnpublishedChanges: row.publishedData == null || !sameContent(data, row.publishedData),
+  };
+}
+
+async function siteCapabilities(tx: Tx, scope: Scope) {
+  const [s] = await tx.select({ capabilities: site.capabilities }).from(site).where(eq(site.id, scope.siteId));
+  return s!.capabilities;
+}
+
 /**
  * Saves the editor state. `baseVersion` is the draftVersion the editor loaded
  * or last saved; if someone else saved in between, a ConflictError carries the
- * winning version so the UI can offer "reload" or "overwrite".
+ * winning version so the UI can offer "reload" or "overwrite". Content is held
+ * to the same policy as commands (see `assertDraftPolicy`).
  */
 export async function saveDraft(
   scope: Scope,
   input: { id: string; data: unknown; baseVersion: number },
 ): Promise<SaveResult> {
-  const { data, issues } = prepare(input.data);
+  const content = prepare(input.data);
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .update(document)
-      .set({
-        draftData: data,
-        draftVersion: sql`${document.draftVersion} + 1`,
-        updatedAt: new Date(),
-        updatedById: scope.userId ?? null,
-      })
-      .where(
-        and(
-          eq(document.id, input.id),
-          eq(document.siteId, scope.siteId),
-          eq(document.draftVersion, input.baseVersion),
-        ),
-      )
-      .returning({ version: document.draftVersion, updatedAt: document.updatedAt, published: document.publishedData });
-
-    if (!row) {
-      const current = await load(tx, scope, input.id);
-      throw new ConflictError({
-        version: current.draftVersion,
-        updatedAt: current.updatedAt,
-        updatedById: current.updatedById,
-      });
-    }
-
-    await syncAssetUsage(tx, scope, input.id, data);
-    await markStaleTranslations(tx, scope, input.id, data);
-    return {
-      version: row.version,
-      updatedAt: row.updatedAt,
-      issues,
-      hasUnpublishedChanges: row.published == null || !sameContent(data, row.published),
-    };
+    const row = await load(tx, scope, input.id, true);
+    assertVersion(row, input.baseVersion);
+    assertDraftPolicy(content.data, {
+      audience: scope.audience,
+      capabilities: await siteCapabilities(tx, scope),
+      previous: [row.draftData as DocumentData, row.publishedData as DocumentData | null],
+    });
+    return writeDraft(tx, scope, row, content);
   });
 }
 
@@ -134,6 +145,37 @@ export async function saveDraft(
 export async function forceSaveDraft(scope: Scope, input: { id: string; data: unknown }) {
   const current = await load(db, scope, input.id);
   return saveDraft(scope, { ...input, baseVersion: current.draftVersion });
+}
+
+/** Puts a version from the document's own history back in the draft. It was accepted once, so no policy check. */
+async function writeStoredDraft(scope: Scope, id: string, data: unknown): Promise<SaveResult> {
+  const content = prepare(data);
+  return db.transaction(async (tx) => writeDraft(tx, scope, await load(tx, scope, id, true), content));
+}
+
+/**
+ * Applies commands to the draft and records the result as a checkpoint named
+ * `label`, all in one transaction. A refused command throws a ValidationError
+ * listing the reasons and nothing is written.
+ */
+export async function applyCommands(
+  scope: Scope,
+  input: { id: string; commands: readonly Command[]; baseVersion: number; label?: string; deny?: readonly string[] },
+): Promise<SaveResult & { created: string[]; revisionId: string }> {
+  return db.transaction(async (tx) => {
+    const row = await load(tx, scope, input.id, true);
+    assertVersion(row, input.baseVersion);
+    const result = apply(prepare(row.draftData).data, registry, input.commands, {
+      audience: scope.audience,
+      capabilities: await siteCapabilities(tx, scope),
+      deny: input.deny,
+    });
+    if (result.issues.length) throw new ValidationError(result.issues);
+    const content = prepare(result.data);
+    const saved = await writeDraft(tx, scope, row, content);
+    const revision = await writeCheckpoint(tx, scope, row.id, content.data, input.label);
+    return { ...saved, created: result.created, revisionId: revision.revisionId };
+  });
 }
 
 async function nextRevisionVersion(tx: Tx, documentId: string) {
@@ -154,9 +196,7 @@ export async function publish(
 ): Promise<{ revisionId: string; version: number; publishedAt: Date }> {
   return db.transaction(async (tx) => {
     const row = await load(tx, scope, input.id, true);
-    if (input.baseVersion != null && row.draftVersion !== input.baseVersion) {
-      throw new ConflictError({ version: row.draftVersion, updatedAt: row.updatedAt, updatedById: row.updatedById });
-    }
+    if (input.baseVersion != null) assertVersion(row, input.baseVersion);
     const { data } = prepare(row.draftData, { strict: true });
     const version = await nextRevisionVersion(tx, row.id);
     const publishedAt = new Date();
@@ -182,23 +222,27 @@ export async function publish(
   });
 }
 
+async function writeCheckpoint(tx: Tx, scope: Scope, documentId: string, data: unknown, label?: string) {
+  const version = await nextRevisionVersion(tx, documentId);
+  const [rev] = await tx
+    .insert(documentRevision)
+    .values({
+      documentId,
+      version,
+      kind: "checkpoint",
+      data,
+      label: label?.trim() || null,
+      createdById: scope.userId ?? null,
+    })
+    .returning({ id: documentRevision.id, createdAt: documentRevision.createdAt });
+  return { revisionId: rev!.id, version, createdAt: rev!.createdAt };
+}
+
 /** Named snapshot of the draft without publishing ("Save version"). */
 export async function createCheckpoint(scope: Scope, input: { id: string; label?: string }) {
   return db.transaction(async (tx) => {
     const row = await load(tx, scope, input.id, true);
-    const version = await nextRevisionVersion(tx, row.id);
-    const [rev] = await tx
-      .insert(documentRevision)
-      .values({
-        documentId: row.id,
-        version,
-        kind: "checkpoint",
-        data: row.draftData,
-        label: input.label?.trim() || null,
-        createdById: scope.userId ?? null,
-      })
-      .returning({ id: documentRevision.id, createdAt: documentRevision.createdAt });
-    return { revisionId: rev!.id, version, createdAt: rev!.createdAt };
+    return writeCheckpoint(tx, scope, row.id, row.draftData, input.label);
   });
 }
 
@@ -239,7 +283,7 @@ export async function getRevision(scope: Scope, id: string, revisionId: string) 
  */
 export async function restoreRevision(scope: Scope, input: { id: string; revisionId: string }): Promise<SaveResult> {
   const rev = await getRevision(scope, input.id, input.revisionId);
-  return forceSaveDraft(scope, { id: input.id, data: rev.data });
+  return writeStoredDraft(scope, input.id, rev.data);
 }
 
 /** Restore + publish in one step: the storefront returns to that revision. */
@@ -253,7 +297,7 @@ export async function rollback(scope: Scope, input: { id: string; revisionId: st
 export async function discardDraft(scope: Scope, id: string): Promise<SaveResult> {
   const row = await load(db, scope, id);
   if (row.publishedData == null) throw new NotFoundError("Published version");
-  return forceSaveDraft(scope, { id, data: row.publishedData });
+  return writeStoredDraft(scope, id, row.publishedData);
 }
 
 // ------------------------------------------------------------ side effects ---

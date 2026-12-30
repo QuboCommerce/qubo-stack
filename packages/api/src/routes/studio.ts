@@ -35,7 +35,7 @@ export const studioRoutes = new Elysia({ prefix: "/studio" })
     const gate = await assertSiteEditable(actor, site, read ? "read" : "write");
     if (gate === "locked") return status(402, { error: "site_locked" });
     if (gate !== "ok" || !actor) return status(403, { error: "forbidden" });
-    return { scope: { siteId: site.id, userId: actor.id } satisfies studio.Scope, siteSlug: site.slug };
+    return { scope: { siteId: site.id, userId: actor.id, audience: studio.audienceOfRole(actor.role) } satisfies studio.Scope, siteSlug: site.slug };
   })
 
   .get("/views", ({ scope }) => studio.viewIndex(scope))

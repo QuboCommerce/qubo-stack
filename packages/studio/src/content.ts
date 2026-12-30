@@ -1,10 +1,14 @@
 import {
+  checkDocument,
   collectAssetIds,
   collectTranslatableStrings,
   migrateDocument,
   registry,
   validateDocument,
+  type Audience,
+  type Capability,
   type DocumentData,
+  type IssueRule,
   type ValidationIssue,
 } from "@qubo/blocks";
 import { ValidationError } from "./errors";
@@ -28,6 +32,26 @@ export function prepare(input: unknown, opts: { strict?: boolean } = {}) {
   const issues = validateDocument(data, registry);
   if (opts.strict && issues.length) throw new ValidationError(issues);
   return { data, issues };
+}
+
+/**
+ * Rules a hand-edited draft may break. `value` is text or numbers still being
+ * typed; `top-level` is an element dropped straight on the page, which the
+ * Studio allows. Publishing still refuses bad values.
+ */
+const toleratedInDrafts: ReadonlySet<IssueRule> = new Set(["value", "top-level"]);
+
+/**
+ * Refuses a draft the command layer would refuse, except for what the stored
+ * versions in `previous` already contain: an older document stays editable.
+ */
+export function assertDraftPolicy(
+  data: DocumentData,
+  opts: { audience?: Audience; capabilities: readonly Capability[]; previous: readonly (DocumentData | null)[] },
+) {
+  const previous = opts.previous.filter((d) => d != null).map((d) => migrateDocument(d, registry).data);
+  const refused = checkDocument(data, registry, { ...opts, previous }).filter((i) => !toleratedInDrafts.has(i.rule));
+  if (refused.length) throw new ValidationError(refused);
 }
 
 export const assetIdsOf = (data: DocumentData) => collectAssetIds(data, registry);

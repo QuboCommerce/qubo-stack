@@ -1,5 +1,5 @@
 export * from "./errors";
-export type { Scope } from "./db";
+export { audienceOfRole, type Scope } from "./db";
 export * from "./content";
 export * from "./documents";
 export * from "./themes";
