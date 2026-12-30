@@ -192,6 +192,10 @@ export const siteSettings = pgTable("site_settings", {
   email: text("email"),
   /** schema.org type emitted for the business, e.g. "Store" or "Restaurant". Null = LocalBusiness. */
   businessType: text("business_type"),
+  /** Free text such as "€€" or "€50 to €200". */
+  priceRange: text("price_range"),
+  /** Full URLs of the business's own profiles elsewhere (schema.org `sameAs`). */
+  socialProfiles: jsonb("social_profiles").$type<string[]>().notNull().default([]),
   openingHours: jsonb("opening_hours").$type<OpeningHoursRule[]>().notNull().default([]),
   latitude: decimal("latitude", { precision: 9, scale: 6 }),
   longitude: decimal("longitude", { precision: 9, scale: 6 }),

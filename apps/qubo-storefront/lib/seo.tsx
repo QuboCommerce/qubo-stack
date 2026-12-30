@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import type { CategoryNode, ProductDetail } from "@qubo/storefront";
+import { activeModes, resolveRoleColor, toHex } from "@qubo/stylekit";
 import { tidyName } from "./names";
 import type { Storefront } from "./site";
 
@@ -48,6 +50,32 @@ export function JsonLd({ data }: { data: object | object[] }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+/** Pathname test: media URLs keep their extension, with or without a query. */
+const isSvg = (url: string | undefined): url is string => Boolean(url && /\.svg$/i.test(url.split(/[?#]/)[0]!));
+
+/** The primary colour as hex, which Safari paints a pinned tab's mask icon with. */
+function primaryHex(sf: Storefront) {
+  const scheme = sf.theme?.schemes.find((s) => s.id === sf.theme?.defaultScheme) ?? sf.theme?.schemes[0];
+  if (!sf.theme || !scheme) return undefined;
+  const color = resolveRoleColor(sf.theme, scheme, activeModes(sf.theme)[0] ?? "light", "primary");
+  return color ? toHex(color) : undefined;
+}
+
+/** Head tags every page of a site shares, whatever its content. */
+export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "formatDetection" | "referrer"> {
+  const brand = sf.theme?.brand;
+  const mark = brand?.mark?.url;
+  const icon = brand?.favicon?.url || mark;
+  return {
+    icons: icon ? { icon, apple: mark || icon, other: isSvg(mark) ? [{ rel: "mask-icon", url: mark, color: primaryHex(sf) }] : undefined } : undefined,
+    // iOS would otherwise restyle numbers and addresses as links of its own.
+    formatDetection: { telephone: false, address: false, email: false },
+    referrer: "strict-origin-when-cross-origin",
+  };
+}
+
+const sameAs = (sf: Storefront) => (sf.business.socialProfiles?.length ? sf.business.socialProfiles : undefined);
+
 const organizationId = (sf: Storefront) => `${sf.origin}/#organization`;
 
 const dayName: Record<string, string> = { mo: "Monday", tu: "Tuesday", we: "Wednesday", th: "Thursday", fr: "Friday", sa: "Saturday", su: "Sunday" };
@@ -80,6 +108,7 @@ export function organizationLd(sf: Storefront) {
     vatID: sf.business.vatNumber,
     taxID: sf.business.companyNumber,
     address: postalAddress(sf),
+    sameAs: sameAs(sf),
   });
 }
 
@@ -109,6 +138,7 @@ export function localBusinessLd(sf: Storefront) {
     image: absolute(sf, brand?.ogImage?.url || brand?.logo?.url),
     telephone: b.phone,
     email: b.email,
+    priceRange: b.priceRange,
     address: postalAddress(sf),
     geo: b.geo ? { "@type": "GeoCoordinates", latitude: b.geo.latitude, longitude: b.geo.longitude } : undefined,
     openingHoursSpecification: b.openingHours.length
@@ -119,6 +149,7 @@ export function localBusinessLd(sf: Storefront) {
           closes: rule.closes,
         }))
       : undefined,
+    sameAs: sameAs(sf),
     parentOrganization: { "@id": organizationId(sf) },
   });
 }

@@ -78,6 +78,12 @@ export default async function BusinessSettings({ params }: { params: Promise<{ s
                 <TextInput id="longitude" name="longitude" inputMode="decimal" defaultValue={settings?.longitude ?? ""} placeholder="4.3127" autoComplete="off" />
               </Field>
             </div>
+            <Field label={t("fields.priceRange")} htmlFor="priceRange" hint={t("business.priceRangeHint")}>
+              <TextInput id="priceRange" name="priceRange" defaultValue={settings?.priceRange ?? ""} maxLength={60} placeholder="€€" autoComplete="off" />
+            </Field>
+            <Field label={t("fields.socialProfiles")} htmlFor="socialProfiles" hint={t("business.socialProfilesHint")}>
+              <TextArea id="socialProfiles" name="socialProfiles" defaultValue={(settings?.socialProfiles ?? []).join("\n")} rows={3} placeholder="https://www.instagram.com/…" spellCheck={false} />
+            </Field>
           </Surface>
         </SettingsGroup>
 

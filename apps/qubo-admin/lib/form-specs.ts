@@ -112,6 +112,8 @@ type BusinessSettingsRow = {
   businessType: string | null;
   latitude: string | null;
   longitude: string | null;
+  priceRange: string | null;
+  socialProfiles: string[];
   openingHours: OpeningHoursRule[];
 };
 type OrganizationRow = {
@@ -137,6 +139,8 @@ export function businessValues(s: BusinessSettingsRow | null | undefined, o: Org
     businessType: s?.businessType ?? "",
     latitude: s?.latitude ?? "",
     longitude: s?.longitude ?? "",
+    priceRange: s?.priceRange ?? "",
+    socialProfiles: (s?.socialProfiles ?? []).join("\n"),
     legalName: o.legalName ?? "",
     legalForm: o.legalForm ?? "",
     companyNumber: o.companyNumber ?? "",
@@ -166,6 +170,8 @@ export function businessSpec(t: SettingsT): MergeSpec {
     businessType: { label: t("fields.businessType"), format: (v) => (v ? String(v) : t("fields.localBusiness")) },
     latitude: { label: t("fields.latitude") },
     longitude: { label: t("fields.longitude") },
+    priceRange: { label: t("fields.priceRange") },
+    socialProfiles: { label: t("fields.socialProfiles") },
     legalName: { label: t("fields.legalName") },
     legalForm: { label: t("fields.legalForm") },
     companyNumber: { label: t("fields.companyNumber") },

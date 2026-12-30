@@ -1,12 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import type { Storefront } from "./site";
-import { breadcrumbLd, categoryCrumbs, localBusinessLd, plainText, productLd } from "./seo";
+import { builtInThemes } from "@qubo/stylekit";
+import { breadcrumbLd, categoryCrumbs, localBusinessLd, plainText, productLd, siteHead, siteLd } from "./seo";
 
 const sf = {
   origin: "https://example.test",
+  locale: "fr-BE",
+  basePath: "",
   site: { id: "s", slug: "ex", name: "Example", type: "store", currency: "EUR", locale: "fr-BE", organizationId: "o", capabilities: [] },
   seo: { title: "Example, matériel horeca", description: null },
-  business: { legalName: null, companyNumber: null, vatNumber: null, phone: "+32 2 000 00 00", email: null, address: null, openingHours: [], geo: null, type: "Store" },
+  business: { legalName: null, companyNumber: null, vatNumber: null, phone: "+32 2 000 00 00", email: null, address: null, openingHours: [], geo: null, type: "Store", priceRange: null, socialProfiles: [] },
   theme: undefined,
 } as unknown as Storefront;
 
@@ -28,6 +31,47 @@ describe("seo", () => {
     const ld = breadcrumbLd(sf, crumbs);
     expect(ld.itemListElement[0]).toEqual({ "@type": "ListItem", position: 1, name: "Accueil", item: "https://example.test/" });
     expect(ld.itemListElement).toHaveLength(3);
+  });
+
+  it("describes a located business with its type, hours, price range and profiles", () => {
+    const profiles = ["https://www.instagram.com/example", "https://www.tiktok.com/@example"];
+    const located = {
+      ...sf,
+      business: {
+        ...sf.business,
+        type: "BeautySalon",
+        priceRange: "€€",
+        socialProfiles: profiles,
+        address: { line1: "Rue Haute 1", line2: null, postalCode: "1000", city: "Bruxelles", country: "BE" },
+        openingHours: [
+          { days: ["tu", "we"], opens: "10:00", closes: "18:00" },
+          { days: ["sa"], opens: "10:00", closes: "16:00" },
+        ],
+      },
+    } as Storefront;
+    const [organization, , business] = siteLd(located) as any[];
+    expect(organization.sameAs).toEqual(profiles);
+    expect(organization.priceRange).toBeUndefined();
+    expect(business).toMatchObject({ "@type": "BeautySalon", priceRange: "€€", sameAs: profiles, address: { "@type": "PostalAddress", addressLocality: "Bruxelles" } });
+    expect(business.openingHoursSpecification).toEqual([
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday"], opens: "10:00", closes: "18:00" },
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Saturday"], opens: "10:00", closes: "16:00" },
+    ]);
+  });
+
+  it("leaves price range and profiles out when they are not filled in", () => {
+    expect(JSON.stringify(siteLd({ ...sf, business: { ...sf.business, address: { line1: "Rue Haute 1", line2: null, postalCode: null, city: null, country: null } } }))).not.toMatch(/sameAs|priceRange/);
+  });
+
+  it("offers a mask icon only for an SVG brand mark, in the primary colour", () => {
+    const withMark = (url: string) => {
+      const theme = structuredClone(Object.values(builtInThemes)[0]!);
+      theme.brand = { ...theme.brand, mark: { url, alt: "" }, favicon: null };
+      return siteHead({ ...sf, theme }).icons as any;
+    };
+    expect(withMark("/api/media/o/mark.svg?v=2").other).toEqual([{ rel: "mask-icon", url: "/api/media/o/mark.svg?v=2", color: expect.stringMatching(/^#[0-9a-f]{6}$/) }]);
+    expect(withMark("/api/media/o/mark.png")).toEqual({ icon: "/api/media/o/mark.png", apple: "/api/media/o/mark.png", other: undefined });
+    expect(siteHead(sf).icons).toBeUndefined();
   });
 
   it("emits an Offer for one variant and an AggregateOffer for several", () => {

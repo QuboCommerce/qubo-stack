@@ -46,6 +46,7 @@ export const businessTypes = [
   { value: "ProfessionalService", key: "ProfessionalService" },
   { value: "HomeAndConstructionBusiness", key: "HomeAndConstructionBusiness" },
   { value: "HealthAndBeautyBusiness", key: "HealthAndBeautyBusiness" },
+  { value: "BeautySalon", key: "BeautySalon" },
   { value: "AutomotiveBusiness", key: "AutomotiveBusiness" },
   { value: "LodgingBusiness", key: "LodgingBusiness" },
   { value: "MedicalBusiness", key: "MedicalBusiness" },

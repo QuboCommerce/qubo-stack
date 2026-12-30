@@ -410,6 +410,8 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         openingHours: settings?.openingHours ?? [],
         geo: settings?.latitude && settings?.longitude ? { latitude: Number(settings.latitude), longitude: Number(settings.longitude) } : null,
         type: settings?.businessType ?? null,
+        priceRange: settings?.priceRange ?? null,
+        socialProfiles: settings?.socialProfiles ?? [],
       };
       const assistant = site.capabilities.includes("leads") ? await publicAssistant(site.organizationId, settings?.assistant, query.locale ?? primary ?? site.locale, primary ?? site.locale) : null;
       return { site, seo, business, header, footer, theme, maintenance, locales, ...(assistant ? { assistant } : {}) };

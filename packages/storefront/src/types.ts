@@ -154,6 +154,10 @@ export type SiteBusiness = {
   geo: { latitude: number; longitude: number } | null;
   /** schema.org type, e.g. "Store". Null = LocalBusiness. */
   type: string | null;
+  /** Free text such as "€€" or "€50 to €200". */
+  priceRange: string | null;
+  /** Full URLs of the business's own profiles elsewhere. */
+  socialProfiles: string[];
 };
 
 export type LayoutResponse = {
