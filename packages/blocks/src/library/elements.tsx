@@ -527,7 +527,7 @@ export const Video = defineBlock({
     ctx,
   ) => {
     const sources = videoSources({ wide: [video, videoAlt], phone: [mobileVideo, mobileVideoAlt] }, ctx.metadata);
-    const main = sources.findLast((s) => !s.media);
+    const main = sources.filter((s) => !s.media).at(-1);
     if (!main) return <Empty label="Choose a video" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const posterMedia = resolveMedia(poster, ctx.metadata);
     const ambient = mode === "ambient";

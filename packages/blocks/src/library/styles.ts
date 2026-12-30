@@ -287,6 +287,46 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
   .qb-video[data-ready] ~ .qb-video-loader::before, .qb-video[data-ready] ~ .qb-video-loader > * { animation: none; }
 }
 
+/* ---- video player ------------------------------------------------------- */
+.qb-media-frame:has(> .qb-video[data-shadow="sm"]) { box-shadow: var(--qb-shadow-sm, none); }
+.qb-media-frame:has(> .qb-video[data-shadow="md"]) { box-shadow: var(--qb-shadow-md, none); }
+.qb-media-frame:has(> .qb-video[data-shadow="lg"]) { box-shadow: var(--qb-shadow-lg, none); }
+.qb-video-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: var(--qb-gap-xs); padding: var(--qb-gap-md); }
+.qb-video-overlay:not([data-puck-dropzone]) { pointer-events: none; }
+.qb-video-overlay > * { max-width: 100%; pointer-events: auto; }
+.qb-video-ui { position: absolute; inset: 0; z-index: 2; }
+.qb-video-ui:has(~ .qb-video-overlay[data-puck-dropzone]) { pointer-events: none; }
+.qb-video-toggle { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.qb-video-glyph { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 999px; background: rgb(0 0 0 / 0.45); color: #fff; transition: opacity var(--qb-duration-base) var(--qb-ease), background-color var(--qb-duration-fast) var(--qb-ease); }
+.qb-video-glyph > svg { grid-area: 1 / 1; width: 40%; height: 40%; }
+.qb-video-toggle > .qb-video-glyph > svg { fill: currentColor; }
+.qb-video-mute.qb-video-glyph { position: absolute; z-index: 2; inset-block-end: var(--qb-gap-sm); inset-inline-end: var(--qb-gap-sm); width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; border: 0; cursor: pointer; }
+.qb-video-ui[data-mute-side="start"] .qb-video-mute { inset-inline: var(--qb-gap-sm) auto; }
+.qb-video-ui[data-state="playing"] .qb-video-toggle > .qb-video-glyph { opacity: 0; }
+.qb-video-ui[data-state="playing"] .qb-video-toggle svg:first-child, .qb-video-ui[data-state="paused"] .qb-video-toggle svg:last-child { display: none; }
+.qb-video-ui[data-muted="true"] .qb-video-mute svg:first-child, .qb-video-ui[data-muted="false"] .qb-video-mute svg:last-child { display: none; }
+.qb-video-toggle:focus-visible { outline: none; }
+.qb-video-ui .qb-video-toggle:focus-visible > .qb-video-glyph { opacity: 1; outline: 2px solid #fff; outline-offset: 3px; }
+.qb-video-mute:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (hover: hover) {
+  .qb-video-ui .qb-video-toggle:hover > .qb-video-glyph { opacity: 1; }
+  .qb-video-toggle:hover > .qb-video-glyph, .qb-video-mute:hover { background: rgb(0 0 0 / 0.65); }
+}
+.qb-video-progress { position: absolute; inset: auto 0 0; height: 3px; background: rgb(255 255 255 / 0.3); pointer-events: none; }
+.qb-video-progress::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; scale: var(--qb-video-progress, 0) 1; transition: scale 0.25s linear; }
+.qb-video-loader { display: none; position: absolute; inset: 0; z-index: 1; place-items: center; pointer-events: none; color: var(--qb-text-muted); transition: opacity var(--qb-duration-base) var(--qb-ease), visibility var(--qb-duration-base); }
+.qb-video-loader::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--qb-text) 14%, var(--qb-surface)); }
+.qb-video[poster] ~ .qb-video-loader::before { opacity: 0.55; }
+.qb-video-loader > * { position: relative; width: clamp(3rem, 18%, 8rem); height: auto; }
+.qb-video[data-ready] ~ .qb-video-loader { opacity: 0; visibility: hidden; }
+@media (scripting: enabled) { .qb-video-loader { display: grid; } }
+@media (scripting: none) { .qb-video-ui { display: none; } }
+@keyframes qb-video-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: no-preference) {
+  .qb-video-loader[data-look="pulse"]::before, .qb-video-loader > * { animation: qb-video-pulse calc(var(--qb-duration-slow) * 3) ease-in-out infinite; }
+  .qb-video[data-ready] ~ .qb-video-loader::before, .qb-video[data-ready] ~ .qb-video-loader > * { animation: none; }
+}
+
 /* ---- section building blocks -------------------------------------------- */
 .qb-section-header { display: flex; flex-direction: column; gap: var(--qb-gap-xs); margin-bottom: var(--qb-gap-lg); max-width: 48rem; }
 .qb-section-header[data-align="center"] { text-align: center; align-items: center; margin-inline: auto; }
