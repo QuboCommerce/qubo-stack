@@ -396,7 +396,7 @@ function run(data: DocumentData, registry: BlockRegistry, command: Command, opts
   if (command.op === "set") {
     if (!isObject(command.props)) fail("command", "props", "Props must be an object");
     else checkPatch(fields, command.props, patchContext(false));
-    return failed ? stay : { data: editNode(data, registry, command.id, (props) => deepMerge(props, structuredClone(command.props))) };
+    return failed ? stay : { data: editNode(data, registry, command.id, (props) => fillDefaults(fields, deepMerge(props, structuredClone(command.props)))) };
   }
 
   if (command.op === "unset") {

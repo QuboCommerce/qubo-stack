@@ -49,7 +49,7 @@ export function assertDraftPolicy(
   data: DocumentData,
   opts: { audience?: Audience; capabilities: readonly Capability[]; previous: readonly (DocumentData | null)[] },
 ) {
-  const previous = opts.previous.filter((d) => d != null).map((d) => migrateDocument(d, registry).data);
+  const previous = opts.previous.filter((d) => d != null).map(upgraded);
   const refused = checkDocument(data, registry, { ...opts, previous }).filter((i) => !toleratedInDrafts.has(i.rule));
   if (refused.length) throw new ValidationError(refused);
 }
@@ -79,3 +79,10 @@ export function stableStringify(value: unknown): string {
 }
 
 export const sameContent = (a: unknown, b: unknown) => stableStringify(a) === stableStringify(b);
+
+/** A stored document in the shape the current blocks expect. Nothing is written back until the next save. */
+export const upgraded = (data: DocumentData) => migrateDocument(data, registry).data;
+
+/** `sameContent` for documents: one saved before a block changed shape equals its upgraded copy. */
+export const sameDocument = (a: unknown, b: unknown) =>
+  sameContent(a, b) || sameContent(upgraded(a as DocumentData), upgraded(b as DocumentData));

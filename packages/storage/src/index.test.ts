@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assetIdFromUrl, checkFile, cleanFilename, extOf, formatBytes, mediaKeyFromPath, mediaUrl, mediaVariantUrl, snapWidth } from "./index";
+import { assetIdFromUrl, checkFile, cleanFilename, exceedsLimit, extOf, formatBytes, isLargeVideo, mediaKeyFromPath, mediaUrl, mediaVariantUrl, parseRange, problemMessage, snapWidth } from "./index";
 
 const bytes = (...b: (number | string)[]) => new Uint8Array(b.flatMap((x) => (typeof x === "string" ? [...x].map((c) => c.charCodeAt(0)) : [x])));
 const png = bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a);
@@ -27,6 +27,50 @@ describe("checkFile", () => {
     const big = new Uint8Array(11e6);
     big.set(png);
     expect(checkFile("chat", "a.png", big)).toEqual({ ok: false, problem: "size" });
+  });
+});
+
+describe("video uploads", () => {
+  test("takes QuickTime with and without a file type box", () => {
+    const mov = { ok: true, file: { ext: "mov", mime: "video/quicktime", kind: "video" } } as const;
+    expect(checkFile("media", "Clip.MOV", bytes(0, 0, 0, 0x14, "ftypqt  "))).toEqual(mov);
+    expect(checkFile("media", "old.mov", bytes(0, 0, 0, 8, "wide", 0, 0, 0, 0, "mdat"))).toEqual(mov);
+    expect(checkFile("media", "fake.mov", png)).toEqual({ ok: false, problem: "content" });
+    expect(checkFile("inbox", "clip.mov", bytes(0, 0, 0, 0x14, "ftypqt  "))).toEqual({ ok: false, problem: "type" });
+  });
+  test("refuses videos over 200 MB and warns over 25 MB", () => {
+    expect(exceedsLimit("media", "a.mp4", 200_000_000)).toBe(false);
+    expect(exceedsLimit("media", "a.mp4", 200_000_001)).toBe(true);
+    expect(isLargeVideo("video", 25_000_000)).toBe(false);
+    expect(isLargeVideo("video", 25_000_001)).toBe(true);
+    expect(isLargeVideo("image", 25_000_001)).toBe(false);
+  });
+  test("the size message names the limit for that kind of file", () => {
+    expect(problemMessage("size", "a.mp4", "media")).toContain("max 200 MB");
+    expect(problemMessage("size", "a.jpg", "media")).toContain("max 20 MB");
+  });
+});
+
+describe("parseRange", () => {
+  test.each([
+    ["bytes=0-99", { start: 0, end: 99 }],
+    ["bytes=900-", { start: 900, end: 999 }],
+    ["bytes=990-5000", { start: 990, end: 999 }],
+    ["bytes=-100", { start: 900, end: 999 }],
+    ["bytes=-5000", { start: 0, end: 999 }],
+    ["Bytes=0-0", { start: 0, end: 0 }],
+  ])("%s of 1000 bytes", (header, range) => {
+    expect(parseRange(header, 1000)).toEqual(range);
+  });
+  test.each(["bytes=1000-", "bytes=1000-1001", "bytes=-0"])("%s is unsatisfiable", (header) => {
+    expect(parseRange(header, 1000)).toBe("unsatisfiable");
+  });
+  test("nothing is satisfiable in an empty file", () => {
+    expect(parseRange("bytes=0-", 0)).toBe("unsatisfiable");
+    expect(parseRange("bytes=-5", 0)).toBe("unsatisfiable");
+  });
+  test.each([null, "", "bytes=-", "bytes=9-3", "bytes=a-b", "items=0-9", "bytes=0-1,5-6"])("%p is ignored", (header) => {
+    expect(parseRange(header, 1000)).toBeNull();
   });
 });
 

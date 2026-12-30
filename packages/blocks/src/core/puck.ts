@@ -1,6 +1,6 @@
 import type { Config, Field, Fields } from "@puckeditor/core";
 import type { Theme } from "@qubo/stylekit";
-import { buttonEmphases, easingPresets, fontRoles } from "@qubo/stylekit";
+import { breakpointNames, breakpoints, buttonEmphases, easingPresets, fontRoles } from "@qubo/stylekit";
 import type { Capability } from "./context";
 import { blockCategories, type BlockDefinition, type BlockRegistry } from "./define";
 import { anchorPoints, defaultsOf, linkKinds, type AnyFieldDef, type FieldKind, type FieldMap, type PresetKind } from "./fields";
@@ -12,8 +12,11 @@ export type FieldAdapterContext = {
   audience: "merchant" | "builder";
 };
 
-/** Override how a field kind is edited (Plan B plugs shadcn custom fields in here). */
-export type FieldAdapters = Partial<{ [K in FieldKind]: (def: Extract<AnyFieldDef, { kind: K }>, ctx: FieldAdapterContext) => Field }>;
+/**
+ * Override how a field kind is edited (Plan B plugs shadcn custom fields in here).
+ * `editorField` builds the editor of a nested field, for kinds that wrap another one.
+ */
+export type FieldAdapters = Partial<{ [K in FieldKind]: (def: Extract<AnyFieldDef, { kind: K }>, ctx: FieldAdapterContext, editorField: (def: AnyFieldDef) => Field) => Field }>;
 
 const opt = (value: string, label: string) => ({ value, label });
 
@@ -40,8 +43,8 @@ export function presetEmptyOptions(empty: "none" | "inherit" | "theme"): { value
 const presetOptions = (kind: PresetKind, theme: Theme | undefined) => presetList(kind, theme).map((p) => opt(p.id, p.name));
 
 function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: FieldAdapters): Field {
-  const custom = adapters[def.kind] as ((d: AnyFieldDef, c: FieldAdapterContext) => Field) | undefined;
-  if (custom) return custom(def, ctx);
+  const custom = adapters[def.kind] as ((d: AnyFieldDef, c: FieldAdapterContext, nested: (d: AnyFieldDef) => Field) => Field) | undefined;
+  if (custom) return custom(def, ctx, (d) => editorField(d, ctx, adapters));
   const label = def.meta.label;
   switch (def.kind) {
     case "text":
@@ -132,11 +135,9 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
       return {
         type: "object",
         label,
-        objectFields: {
-          base: editorField(def.inner, ctx, adapters),
-          md: { ...editorField(def.inner, ctx, adapters), label: "Tablet (≥768px)" },
-          lg: { ...editorField(def.inner, ctx, adapters), label: "Desktop (≥1024px)" },
-        },
+        objectFields: Object.fromEntries(
+          breakpointNames.map((bp) => [bp, { ...editorField(def.inner, ctx, adapters), label: bp === "base" ? "All widths" : `From ${breakpoints[bp]}px` }]),
+        ),
       } as Field;
   }
 }

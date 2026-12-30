@@ -52,7 +52,7 @@
       "tags": "Étiquettes",
       "dismiss": "Fermer",
       "noMatch": "Aucun résultat pour cette recherche.",
-      "limits": "Images jusqu'à 20 Mo (JPG, PNG, WebP, AVIF, GIF, SVG), MP4/WebM jusqu'à 100 Mo, PDF, TXT, MD, CSV et JSON.",
+      "limits": "Images jusqu'à {image} Mo (JPG, PNG, WebP, AVIF, GIF, SVG), MP4, WebM et MOV jusqu'à {video} Mo, PDF, TXT, MD, CSV et JSON.",
       "files": "Fichiers",
       "shared": "Partagé",
       "select": "Sélectionner {name}",
@@ -66,6 +66,14 @@
       "uploadFailedGeneric": "Échec de l'importation.",
       "uploadedToTag": "Importé dans l'étiquette « {tag} ». Ajoutez les fichiers à un produit ou à une page pour les y classer.",
       "uploadedToScratch": "Importé dans « En vrac ». Ajoutez les fichiers à un produit ou à une page pour les y classer."
+    },
+    "upload": {
+      "type": "{name} : ce type de fichier n'est pas accepté ici ({types}).",
+      "content": "{name} : le contenu du fichier ne correspond pas à son extension.",
+      "size": "{name} est trop volumineux. La limite pour ce type de fichier est de {max} Mo.",
+      "empty": "{name} : le fichier est vide.",
+      "batch": "Importez moins de fichiers à la fois ({max} Mo par envoi).",
+      "largeVideo": "{name} pèse {size} Mo, ce qui est lourd en données mobiles. Une version plus courte ou plus compressée se chargera plus vite."
     },
     "bulk": {
       "label": "Fichiers sélectionnés",

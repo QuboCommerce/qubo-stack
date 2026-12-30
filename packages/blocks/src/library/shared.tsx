@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Anchor } from "../core";
+import { mapResponsive, type Anchor, type Responsive } from "../core";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -10,13 +10,19 @@ export const typeSize = (step: string | number) => {
 };
 
 /** Maps a 9-point anchor to flex alignment for a given direction. */
-export function anchorFlex(anchor: Anchor, direction: "column" | "row"): CSSProperties {
+export function anchorFlex(anchor: Anchor, direction: "column" | "row") {
   const [v, h] = anchorParts(anchor);
   const main = direction === "column" ? v : h;
   const cross = direction === "column" ? h : v;
   const map = { start: "flex-start", center: "center", end: "flex-end" } as const;
   return { justifyContent: map[main], alignItems: map[cross] };
 }
+
+/** `anchorFlex` for an alignment that may differ per breakpoint. */
+export const anchorSteps = (align: Responsive<Anchor>, direction: "column" | "row") => ({
+  justify: mapResponsive(align, (a) => anchorFlex(a, direction).justifyContent),
+  items: mapResponsive(align, (a) => anchorFlex(a, direction).alignItems),
+});
 
 export function anchorParts(anchor: Anchor): ["start" | "center" | "end", "start" | "center" | "end"] {
   const v = anchor.startsWith("top") ? "start" : anchor.startsWith("bottom") ? "end" : "center";

@@ -57,6 +57,34 @@ database and the installed Chromium, so it is only valid on the machine that wro
 `masks` and `hide` entries are a selector for both sides, or `{ref, candidate}`. Mask the same
 box on both sides. Every accepted difference also gets a row in `.plans/lume-deviations.md`.
 
+## Inventory
+
+Reads the numbers and the content off the live site of a target, so a rebuild copies values
+instead of guessing them.
+
+```sh
+export QUBO_INVENTORY_SOURCE=<repository of the live site>
+node scripts/parity/inventory.mjs lume               # every page at every width, content, assets
+node scripts/parity/inventory.mjs lume --page /faq   # one page, then assets.json again
+node scripts/parity/inventory.mjs lume --skip-pages  # content and assets.json only
+```
+
+Output is customer data and stays in `.private/<target>/` (gitignored):
+
+- `inventory/<page>.json`: `views.<view>.<width>` holds the header, the sections in order and the
+  floating widgets. Each section has its box, style, painted layers behind it (`backdrop`), texts
+  with line breaks, media, buttons and links with hover styles, fields and transforms.
+  `states.<name>.<width>` holds what opens on demand (intro, menu, chat, consent).
+- `content/`: posts, questions, reviews, legal documents, assistant texts, wave art and
+  `assets.json`, which maps each live file to a file in the source repository or in `content/`.
+
+Hover styles are forced through the browser at widths with a mouse. `pointerHover` at 1440 comes
+from a real pointer and also sees hover effects written in script. `random: true` marks content
+the harness masks. Exit code 1 means a page failed or an asset has no file.
+
+`lib/inventory-<target>.mjs` holds what is specific to one site: consent views, states and content
+extraction. The page list, regions and masks come from the target JSON.
+
 ## Determinism
 
 Reduced motion, animations and transitions off. Page timers of 3 seconds or more never fire, so a

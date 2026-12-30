@@ -1,7 +1,7 @@
 import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
-import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type SlotNode } from "../../core";
-import { anchorFlex, anchorParts, aspectOptions, cx, Empty, gap, radiusOptions } from "../shared";
+import { defineSection, f, linkTarget, mapResponsive, resolveLink, resolveMedia, responsiveStyle, textOf, toResponsive, type SlotNode } from "../../core";
+import { anchorFlex, anchorParts, anchorSteps, aspectOptions, cx, Empty, gap, radiusOptions } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 
 const node = (type: string, props: Record<string, unknown> = {}): SlotNode => ({ type, props });
@@ -26,10 +26,12 @@ export const Section = defineSection({
       label: "Content",
       default: [node("Heading", { text: "New section" }), node("Text", {})],
     }),
-    align: f.anchor({ label: "Content alignment", default: "top-left" }),
-    gap: f.step("space", { label: "Gap", default: "sm" }),
-    minHeight: f.select(["auto", "50vh", "75vh", "100vh"], { label: "Minimum height", default: "auto", group: "layout" }),
+    align: f.responsive(f.anchor({ label: "Content alignment", default: "top-left" })),
+    gap: f.responsive(f.step("space", { label: "Gap", default: "sm" })),
+    minHeight: f.responsive(f.select(["auto", "50vh", "75vh", "100vh"], { label: "Minimum height", default: "auto", group: "layout" })),
   },
+  version: 2,
+  migrate: { 2: toResponsive("align", "gap", "minHeight") },
   presets: [
     {
       id: "not-found",
@@ -50,20 +52,15 @@ export const Section = defineSection({
       },
     },
   ],
-  render: ({ content: Content, align, gap: g, minHeight }) => (
-    <Content
-      className="qb-stack"
-      style={
-        {
-          "--qb-dir": "column",
-          gap: gap(g),
-          minHeight: minHeight === "auto" ? undefined : `calc(${minHeight} - var(--qb-section-pt) - var(--qb-section-pb))`,
-          textAlign: anchorParts(align)[1] === "center" ? "center" : undefined,
-          ...anchorFlex(align, "column"),
-        } as CSSProperties
-      }
-    />
-  ),
+  render: ({ content: Content, align, gap: g, minHeight }) => {
+    const responsive = responsiveStyle({
+      gap: mapResponsive(g, gap),
+      minh: mapResponsive(minHeight, (h) => (h === "auto" ? undefined : `calc(${h} - var(--qb-section-pt) - var(--qb-section-pb))`)),
+      text: mapResponsive(align, (a) => (anchorParts(a)[1] === "center" ? "center" : undefined)),
+      ...anchorSteps(align, "column"),
+    });
+    return <Content className={cx("qb-stack", responsive.className)} style={{ "--qb-dir": "column", ...responsive.style } as CSSProperties} />;
+  },
 });
 
 export const Hero = defineSection({

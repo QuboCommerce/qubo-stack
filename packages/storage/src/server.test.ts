@@ -112,3 +112,103 @@ describe("serveMedia variants", () => {
     expect((await meta(all[0]!)).width).toBe(800);
   });
 });
+
+describe("serveMedia originals", () => {
+  const org = "0b6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e44";
+  const id = "4c6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e48";
+  const path = [org, `${id}.mp4`];
+  const root = join(import.meta.dir, "../../../.scratch", `test-storage-${Math.random().toString(36).slice(2)}`);
+  const video = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
+  const saved = { ...process.env };
+  let mod: typeof import("./server");
+  const ask = (headers: Record<string, string> = {}, method = "GET") => mod.serveMedia(path, new Request(`http://x/api/media/${path.join("/")}`, { method, headers }));
+  const body = async (res: Response) => new Uint8Array(await res.arrayBuffer());
+
+  beforeAll(async () => {
+    process.env.STORAGE_DIR = root;
+    mod = await import("./server");
+    mod.resetStorageForTests();
+    await mod.storage().put(`media/${path.join("/")}`, video, "video/mp4");
+  });
+  afterAll(async () => {
+    for (const k of ["STORAGE_ENDPOINT", "STORAGE_BUCKET", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"]) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    mod.resetStorageForTests();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  test("the whole file advertises ranges and stays immutable", async () => {
+    const res = await ask();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("accept-ranges")).toBe("bytes");
+    expect(res.headers.get("content-length")).toBe("1000");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(await body(res)).toEqual(video);
+  });
+
+  test("a range returns only those bytes", async () => {
+    const res = await ask({ range: "bytes=100-199" });
+    expect(res.status).toBe(206);
+    expect(res.headers.get("content-range")).toBe("bytes 100-199/1000");
+    expect(res.headers.get("content-length")).toBe("100");
+    expect(res.headers.get("content-type")).toBe("video/mp4");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(await body(res)).toEqual(video.slice(100, 200));
+    const tail = await ask({ range: "bytes=-10" });
+    expect(tail.headers.get("content-range")).toBe("bytes 990-999/1000");
+    expect(await body(tail)).toEqual(video.slice(990));
+  });
+
+  test("416 past the end, whole file for several ranges", async () => {
+    const past = await ask({ range: "bytes=1000-" });
+    expect(past.status).toBe(416);
+    expect(past.headers.get("content-range")).toBe("bytes */1000");
+    expect(past.headers.get("cache-control")).toBe("no-store");
+    const multi = await ask({ range: "bytes=0-1,5-6" });
+    expect(multi.status).toBe(200);
+    expect((await body(multi)).byteLength).toBe(1000);
+  });
+
+  test("HEAD describes the whole file without a body", async () => {
+    const res = await ask({ range: "bytes=0-99" }, "HEAD");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-length")).toBe("1000");
+    expect(res.headers.get("accept-ranges")).toBe("bytes");
+    expect(res.body).toBeNull();
+    expect((await mod.serveMedia([org, `${id}.webm`], new Request("http://x/", { method: "HEAD" }))).status).toBe(404);
+  });
+
+  test("conditional requests", async () => {
+    const etag = (await ask()).headers.get("etag")!;
+    const same = await ask({ "if-none-match": `"other", W/${etag}`, range: "bytes=0-99" });
+    expect(same.status).toBe(304);
+    expect(same.headers.get("etag")).toBe(etag);
+    expect(same.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect((await ask({ "if-range": etag, range: "bytes=0-99" })).status).toBe(206);
+    expect((await ask({ "if-range": '"other"', range: "bytes=0-99" })).status).toBe(200);
+  });
+
+  test("a bucket is asked for the range only", async () => {
+    const seen: (string | null)[] = [];
+    const bucket = Bun.serve({
+      port: 0,
+      fetch(req) {
+        if (req.method === "HEAD") return new Response(null, { headers: { "content-length": "1000" } });
+        seen.push(req.headers.get("range"));
+        return new Response(video.slice(100, 200), { status: 206, headers: { "content-range": "bytes 100-199/1000" } });
+      },
+    });
+    try {
+      Object.assign(process.env, { STORAGE_ENDPOINT: `http://127.0.0.1:${bucket.port}`, STORAGE_BUCKET: "b", STORAGE_ACCESS_KEY: "k", STORAGE_SECRET_KEY: "s" });
+      mod.resetStorageForTests();
+      const res = await ask({ range: "bytes=100-199" });
+      expect([res.status, res.headers.get("content-range"), res.headers.get("content-length")]).toEqual([206, "bytes 100-199/1000", "100"]);
+      expect(await body(res)).toEqual(video.slice(100, 200));
+      expect(seen).toEqual(["bytes=100-199"]);
+    } finally {
+      await bucket.stop(true);
+    }
+  });
+});

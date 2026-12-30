@@ -1,13 +1,14 @@
 import { uploadAsset, type MediaItem } from "@qubo/storage/media";
-import { storageConfigured, UPLOAD_PROFILES } from "@qubo/storage/server";
+import { isLargeVideo, MAX_VIDEO_BYTES, maxBytesFor, storageConfigured, toMb, UPLOAD_PROFILES } from "@qubo/storage/server";
+import { getTranslations } from "next-intl/server";
 import { readOnlyResponse, requireSite } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const MAX_FILES = 20;
-/** Whole request; the body is buffered, so keep it bounded. */
-const MAX_REQUEST_BYTES = 2 * UPLOAD_PROFILES.media.maxBytes.video;
+/** Whole request: one video of the largest size plus the form around it. The body is buffered, so keep it bounded. */
+const MAX_REQUEST_BYTES = MAX_VIDEO_BYTES + 1e6;
 
 /**
  * Media upload (multipart: `site`, `scope` = site|shared, `files`). A file whose
@@ -16,8 +17,9 @@ const MAX_REQUEST_BYTES = 2 * UPLOAD_PROFILES.media.maxBytes.video;
  */
 export async function POST(req: Request) {
   if (!storageConfigured()) return Response.json({ error: "File storage isn't configured on this instance (STORAGE_DIR or STORAGE_ENDPOINT)." }, { status: 503 });
+  const t = await getTranslations("media.upload");
   const length = Number(req.headers.get("content-length") ?? 0);
-  if (length > MAX_REQUEST_BYTES) return Response.json({ error: "Upload fewer files at once (200 MB per batch)." }, { status: 413 });
+  if (length > MAX_REQUEST_BYTES) return Response.json({ error: t("batch", { max: toMb(MAX_VIDEO_BYTES) }) }, { status: 413 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return Response.json({ error: "Invalid upload." }, { status: 400 });
@@ -42,10 +44,11 @@ export async function POST(req: Request) {
       filename: file.name,
       bytes: new Uint8Array(await file.arrayBuffer()),
     });
-    if (!res.ok) errors.push(res.error);
+    if (!res.ok) errors.push(t(res.problem, { name: file.name, max: toMb(maxBytesFor("media", file.name)), types: UPLOAD_PROFILES.media.types.join(", ") }));
     else {
       items.push(res.item);
       if (res.duplicate) notes.push(`${file.name} was already in the library as ${res.item.filename}, so that file is used.`);
+      if (isLargeVideo(res.item.kind, res.item.size)) notes.push(t("largeVideo", { name: file.name, size: toMb(res.item.size) }));
     }
   }
   return Response.json({ items, errors, notes }, { status: items.length ? 200 : 400 });

@@ -1,9 +1,12 @@
+import { responsivePropertyCss, stepRules, stepVarRegistrations } from "../core/responsive";
+
 /**
  * Static CSS for the block library. Theme-independent: consumes `--qb-*`
  * variables from compileTheme. Blocks ship their own CSS (instead of relying
  * on the host's Tailwind) so they render identically in the Studio iframe,
  * any storefront and future client sites without `@source` scanning.
- * Responsive values travel as CSS variables set inline (`--qb-cols-md`…).
+ * Responsive values travel as CSS variables set inline (`--qb-cols-md`...);
+ * `core/responsive.ts` writes both the variables and the rules reading them.
  */
 export const blockCss = /* css */ `
 .qb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -25,27 +28,19 @@ export const blockCss = /* css */ `
 [data-theme] :where(h1, h2, h3, h4):not(:where([data-kit] *)) { overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 12 5 5; }
 
 /* ---- layout ------------------------------------------------------------ */
-.qb-stack { display: flex; flex-direction: var(--qb-dir, column); min-width: 0; }
-.qb-grid { display: grid; grid-template-columns: repeat(var(--qb-cols, 1), minmax(0, 1fr)); list-style: none; padding: 0; }
-@media (min-width: 768px) {
-  .qb-stack { flex-direction: var(--qb-dir-md, var(--qb-dir, column)); }
-  .qb-grid { grid-template-columns: repeat(var(--qb-cols-md, var(--qb-cols, 1)), minmax(0, 1fr)); }
-}
-@media (min-width: 1024px) {
-  .qb-stack { flex-direction: var(--qb-dir-lg, var(--qb-dir-md, var(--qb-dir, column))); }
-  .qb-grid { grid-template-columns: repeat(var(--qb-cols-lg, var(--qb-cols-md, var(--qb-cols, 1))), minmax(0, 1fr)); }
-}
+${stepVarRegistrations("dir", "cols", "box-p", "spacer")}
+.qb-stack { display: flex; min-width: 0; }
+.qb-grid { display: grid; list-style: none; padding: 0; }
+${stepRules("dir", { base: "column" }, (dir) => `.qb-stack { flex-direction: ${dir}; }`)}
+${stepRules("cols", { base: 1 }, (cols) => `.qb-grid { grid-template-columns: repeat(${cols}, minmax(0, 1fr)); }`)}
 .qb-columns { display: grid; grid-template-columns: minmax(0, 1fr); }
 .qb-column { display: flex; flex-direction: column; gap: var(--qb-gap-sm); min-width: 0; }
 @media (max-width: 767px) { .qb-columns[data-reverse-mobile] > :first-child { order: 2; } }
 @media (min-width: 768px) { .qb-columns { grid-template-columns: var(--qb-col-a) var(--qb-col-b); } }
-.qb-box { padding: var(--qb-box-p); background: var(--qb-background); color: var(--qb-text); }
+.qb-box { background: var(--qb-background); color: var(--qb-text); }
 .qb-box[data-border] { border: var(--qb-border-width) solid var(--qb-border); }
-@media (min-width: 768px) { .qb-box { padding: var(--qb-box-p-md, var(--qb-box-p)); } }
-@media (min-width: 1024px) { .qb-box { padding: var(--qb-box-p-lg, var(--qb-box-p-md, var(--qb-box-p))); } }
-.qb-spacer { height: var(--qb-spacer); }
-@media (min-width: 768px) { .qb-spacer { height: var(--qb-spacer-md, var(--qb-spacer)); } }
-@media (min-width: 1024px) { .qb-spacer { height: var(--qb-spacer-lg, var(--qb-spacer-md, var(--qb-spacer))); } }
+${stepRules("box-p", {}, (p) => `.qb-box { padding: ${p}; }`)}
+${stepRules("spacer", {}, (h) => `.qb-spacer { height: ${h}; }`)}
 .qb-divider { border: 0; border-top: var(--qb-border-width, 1px) solid var(--qb-border); width: 100%; }
 .qb-divider[data-style="dashed"] { border-top-style: dashed; }
 .qb-divider[data-style="dotted"] { border-top-style: dotted; border-top-width: 2px; }
@@ -57,12 +52,11 @@ export const blockCss = /* css */ `
 }
 .qb-rail {
   display: grid; grid-auto-flow: column; list-style: none; padding: 0 0 var(--qb-gap-xs);
-  grid-auto-columns: calc((100% - (var(--qb-cols, 1) - 1) * var(--qb-gap-md)) / var(--qb-cols, 1) * 0.9);
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin;
 }
 .qb-rail > * { scroll-snap-align: start; }
-@media (min-width: 768px) { .qb-rail { grid-auto-columns: calc((100% - (var(--qb-cols-md, 2) - 1) * var(--qb-gap-md)) / var(--qb-cols-md, 2)); } }
-@media (min-width: 1024px) { .qb-rail { grid-auto-columns: calc((100% - (var(--qb-cols-lg, 3) - 1) * var(--qb-gap-md)) / var(--qb-cols-lg, 3)); } }
+/* Below md the next card peeks in, a hint that the row scrolls. */
+${stepRules("cols", { base: 1, md: 2, lg: 3 }, (cols, bp) => `.qb-rail { grid-auto-columns: calc((100% - (${cols} - 1) * var(--qb-gap-md)) / ${cols}${bp === "base" || bp === "sm" ? " * 0.9" : ""}); }`)}
 
 /* ---- elements ---------------------------------------------------------- */
 .qb-eyebrow { color: var(--qb-accent-text); font-size: var(--qb-step-n1); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -269,6 +263,7 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-hero[data-layout="overlay"] .qb-heading, .qb-hero[data-layout="overlay"] .qb-muted, .qb-hero[data-layout="overlay"] .qb-eyebrow { color: inherit; }
 .qb-hero-backdrop { position: absolute; inset: 0; overflow: hidden; border-radius: var(--qb-media-radius); }
 .qb-section[data-width="full"] .qb-hero-backdrop { border-radius: 0; }
+.qb-r-backdrop .qb-hero-backdrop { border-radius: var(--qb-backdrop-radius); }
 .qb-hero-backdrop .qb-hero-media { height: 100%; aspect-ratio: auto; border-radius: 0; }
 .qb-hero-backdrop::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--qb-overlay, 0.4); }
 
@@ -389,10 +384,9 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-gallery { list-style: none; padding: 0; }
 .qb-gallery figure { display: flex; flex-direction: column; gap: var(--qb-gap-3xs); }
 .qb-gallery img { width: 100%; aspect-ratio: var(--qb-media-aspect, auto); object-fit: cover; border-radius: var(--qb-media-radius); }
-.qb-gallery[data-layout="masonry"] { display: block; columns: var(--qb-cols, 2); column-gap: var(--qb-gap-xs); }
+.qb-gallery[data-layout="masonry"] { display: block; column-gap: var(--qb-gap-xs); }
 .qb-gallery[data-layout="masonry"] > li { break-inside: avoid; margin-bottom: var(--qb-gap-xs); }
-@media (min-width: 768px) { .qb-gallery[data-layout="masonry"] { columns: var(--qb-cols-md, 3); } }
-@media (min-width: 1024px) { .qb-gallery[data-layout="masonry"] { columns: var(--qb-cols-lg, 3); } }
+${stepRules("cols", { base: 2, md: 3 }, (cols) => `.qb-gallery[data-layout="masonry"] { columns: ${cols}; }`)}
 .qb-gallery-open { all: unset; display: block; cursor: zoom-in; width: 100%; }
 .qb-gallery-open:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
 .qb-lightbox { border: 0; padding: 0; background: transparent; max-width: 92vw; max-height: 92vh; overflow: visible; }
@@ -853,4 +847,8 @@ html:has(.qb-site-menu-panel:popover-open:is([data-menu="sheet"], [data-menu="fu
 .qb-account-order-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4em var(--qb-gap-sm); }
 .qb-account-order-total { margin-left: auto; }
 .qb-account-status { font-size: var(--qb-step-n1); font-weight: 600; padding: 0.1em 0.6em; border-radius: 999px; background: var(--qb-border); }
+
+/* ---- per-breakpoint values ---------------------------------------------- */
+${responsivePropertyCss}
+.qb-r-gutter.qb-r-gutter > .qb-container { padding-inline: var(--qb-gutter); }
 `;

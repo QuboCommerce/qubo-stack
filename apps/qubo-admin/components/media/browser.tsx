@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Check, FileText, LayoutGrid, LayoutTemplate, Loader2, Newspaper, Package, Palette, Search, Shapes, Share2, Tag, Trash2, Upload, X, type LucideIcon } from "lucide-react";
-import { formatBytes } from "@qubo/storage";
+import { exceedsLimit, formatBytes, maxBytesFor, toMb, UPLOAD_PROFILES } from "@qubo/storage";
 import type { MediaItem, MediaLens, MediaScope } from "@qubo/storage/media";
 import { cn } from "@qubo/shared/utils";
 import { deleteManyMediaAction, listMediaAction, mediaFacetsAction, shareMediaAction, tagMediaAction, type MediaFacets } from "@/app/media-actions";
@@ -33,8 +33,8 @@ export const LENS_ICONS: Record<MediaLens, LucideIcon> = {
   documents: FileText,
 };
 
-const ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,.mp4,.webm,.pdf,.txt,.md,.csv,.json";
-const ACCEPT_BY_KIND: Record<Kind, string> = { image: ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg", video: ".mp4,.webm", document: ".pdf,.txt,.md,.csv,.json" };
+const ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,.mp4,.webm,.mov,.pdf,.txt,.md,.csv,.json";
+const ACCEPT_BY_KIND: Record<Kind, string> = { image: ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg", video: ".mp4,.webm,.mov", document: ".pdf,.txt,.md,.csv,.json" };
 /** Lenses an upload can't land in (they come from links), so a fresh upload shows up in Scratch. */
 const LINKED_LENSES = new Set<MediaLens>(["products", "pages", "design", "blog"]);
 
@@ -68,6 +68,7 @@ export function MediaBrowser({
   className,
 }: QuickPickOptions & { onPick?: (items: MediaItem[]) => void; onCancel?: () => void; className?: string }) {
   const t = useTranslations("media.browser");
+  const tu = useTranslations("media.upload");
   const picking = Boolean(onPick);
   const [facets, setFacets] = useState<MediaFacets | null>(null);
   const [lens, setLens] = useState<MediaLens>(picking && contextLens ? contextLens : "all");
@@ -138,8 +139,16 @@ export function MediaBrowser({
   }, [load, cards]);
 
   const upload = useCallback(
-    async (files: File[]) => {
-      if (!files.length) return;
+    async (chosen: File[]) => {
+      if (!chosen.length) return;
+      // Checked before sending, so nobody waits for a long upload to be refused.
+      const tooLarge = chosen.filter((f) => exceedsLimit("media", f.name, f.size)).map((f) => tu("size", { name: f.name, max: toMb(maxBytesFor("media", f.name)) }));
+      const files = chosen.filter((f) => !exceedsLimit("media", f.name, f.size));
+      if (!files.length) {
+        setNotes([]);
+        setErrors(tooLarge);
+        return;
+      }
       const batch = files.map((f) => ({ id: crypto.randomUUID(), name: f.name }));
       setPending((p) => [...batch, ...p]);
       setErrors([]);
@@ -160,7 +169,7 @@ export function MediaBrowser({
           added = added.map((a) => tagged.find((t) => t.id === a.id) ?? a);
           loadFacets();
         }
-        setErrors([...(json.errors ?? []), ...(json.error ? [json.error] : [])]);
+        setErrors([...tooLarge, ...(json.errors ?? []), ...(json.error ? [json.error] : [])]);
         if (!picking && LINKED_LENSES.has(lens) && added.length) {
           setNotes([...notes, tag ? t("uploadedToTag", { tag }) : t("uploadedToScratch")]);
           setLens(tag ? "all" : "scratch");
@@ -173,12 +182,12 @@ export function MediaBrowser({
           if (picking) setSelected((s) => (multiple ? [...new Set([...s, ...added.map((a) => a.id)])] : [added[0]!.id]));
         }
       } catch (e) {
-        setErrors([e instanceof Error ? e.message : t("uploadFailedGeneric")]);
+        setErrors([...tooLarge, e instanceof Error ? e.message : t("uploadFailedGeneric")]);
       } finally {
         setPending((p) => p.filter((x) => !batch.some((b) => b.id === x.id)));
       }
     },
-    [site, scope, picking, multiple, tag, lens, loadFacets, t],
+    [site, scope, picking, multiple, tag, lens, loadFacets, t, tu],
   );
 
   // Paste images from the clipboard anywhere in the browser.
@@ -378,7 +387,7 @@ export function MediaBrowser({
               <span>
                 <Upload className="mx-auto mb-2 size-6" />
                 {query || tag ? t("noMatch") : t(`lenses.${lens}.empty`)}
-                <span className="mt-1 block text-xs">{t("limits")}</span>
+                <span className="mt-1 block text-xs">{t("limits", { image: toMb(UPLOAD_PROFILES.media.maxBytes.image), video: toMb(UPLOAD_PROFILES.media.maxBytes.video) })}</span>
               </span>
             </button>
           ) : list ? (

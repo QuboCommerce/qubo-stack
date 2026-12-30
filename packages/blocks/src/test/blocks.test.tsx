@@ -54,9 +54,9 @@ describe("registry", () => {
   it("sections get the chrome group with per-section overrides", () => {
     const hero = registry.get("Hero")!;
     const bar = registry.get("AnnouncementBar")!;
-    expect((hero.defaults as Record<string, any>).section.spacingTop).toBe("2xl");
-    expect((bar.defaults as Record<string, any>).section.spacingTop).toBe("2xs");
-    expect((registry.get("Faq")!.defaults as Record<string, any>).section.spacingTop).toBe("xl");
+    expect((hero.defaults as Record<string, any>).section.spacingTop).toEqual({ base: "2xl" });
+    expect((bar.defaults as Record<string, any>).section.spacingTop).toEqual({ base: "2xs" });
+    expect((registry.get("Faq")!.defaults as Record<string, any>).section.spacingTop).toEqual({ base: "xl" });
     expect("section" in registry.get("Heading")!.defaults).toBe(false);
   });
 });
@@ -87,9 +87,9 @@ describe("documents", () => {
     const { data, changed } = migrateDocument(doc({ type: "Faq", props: { id: "f1" } }), registry);
     expect(changed).toBe(true);
     const props = data.content[0]!.props as Record<string, any>;
-    expect(props._v).toBe(1);
+    expect(props._v).toBe(2);
     expect(props.items).toHaveLength(3);
-    expect(props.section.width).toBe("content");
+    expect(props.section.width).toEqual({ base: "content" });
     expect(validateDocument(data, registry)).toEqual([]);
   });
 });
@@ -289,7 +289,7 @@ describe("decor", () => {
     const v1 = { id: "Heading-1", text: "Le froid professionnel", highlight: "froid", level: "h2", _v: 1 };
     const { data } = migrateDocument({ root: { props: {} }, content: [{ type: "Heading", props: v1 }] }, registry);
     const props = data.content[0]!.props as Record<string, unknown>;
-    expect(props._v).toBe(2);
+    expect(props._v).toBe(3);
     expect(props.highlight).toBeUndefined();
     expect(props.decor).toEqual({ preset: "accent", match: "froid", ranges: [] });
     expect(renderToString(heading.component({ ...v1, puck: { metadata: { theme: hmFroidTheme } } }) as never)).toContain(

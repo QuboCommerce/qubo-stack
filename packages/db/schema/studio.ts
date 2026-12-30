@@ -226,6 +226,7 @@ export const asset = pgTable(
     size: integer("size").notNull(),
     width: integer("width"),
     height: integer("height"),
+    /** Video length in whole seconds; null when unknown (no ffmpeg on the server). */
     duration: integer("duration"),
     /** Default alt text; blocks may override per placement. */
     alt: text("alt").notNull().default(""),

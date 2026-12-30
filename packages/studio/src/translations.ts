@@ -1,7 +1,7 @@
 import { registry, applyTranslations, hashText, type DocumentData } from "@qubo/blocks";
 import { document, page, siteLocale, translation } from "@qubo/db/schema";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { splitTranslationPath, stringsOf, translationPath } from "./content";
+import { splitTranslationPath, stringsOf, translationPath, upgraded } from "./content";
 import { db, type Scope } from "./db";
 import { NotFoundError, ValidationError } from "./errors";
 import { PAGE_FIELDS, type PageField } from "./views";
@@ -266,7 +266,8 @@ export async function renderableDocument(siteId: string, documentId: string, loc
     .from(document)
     .where(and(eq(document.id, documentId), eq(document.siteId, siteId)))
     .limit(1);
-  const data = ((opts.draft ? (row?.draft ?? row?.published) : row?.published) as DocumentData | null) ?? null;
+  const stored = ((opts.draft ? (row?.draft ?? row?.published) : row?.published) as DocumentData | null) ?? null;
+  const data = stored && upgraded(stored);
   if (!data || !locale) return data;
   const rows = await db
     .select({ path: translation.path, value: translation.value })

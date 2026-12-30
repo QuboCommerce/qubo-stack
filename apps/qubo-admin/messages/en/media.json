@@ -52,7 +52,7 @@
       "tags": "Tags",
       "dismiss": "Dismiss",
       "noMatch": "Nothing matches that search.",
-      "limits": "Images up to 20 MB (JPG, PNG, WebP, AVIF, GIF, SVG), MP4/WebM up to 100 MB, PDF, TXT, MD, CSV and JSON.",
+      "limits": "Images up to {image} MB (JPG, PNG, WebP, AVIF, GIF, SVG), MP4, WebM and MOV up to {video} MB, PDF, TXT, MD, CSV and JSON.",
       "files": "Files",
       "shared": "Shared",
       "select": "Select {name}",
@@ -66,6 +66,14 @@
       "uploadFailedGeneric": "Upload failed.",
       "uploadedToTag": "Uploaded to the “{tag}” tag. Add the files to a product or a page to file them there.",
       "uploadedToScratch": "Uploaded to Scratch. Add the files to a product or a page to file them there."
+    },
+    "upload": {
+      "type": "{name}: this file type isn't supported here ({types}).",
+      "content": "{name}: the file doesn't match its extension.",
+      "size": "{name} is too large. The limit for this kind of file is {max} MB.",
+      "empty": "{name}: the file is empty.",
+      "batch": "Upload fewer files at once ({max} MB per batch).",
+      "largeVideo": "{name} is {size} MB, which is large for mobile data. A shorter or more compressed version loads faster."
     },
     "bulk": {
       "label": "Selected files",

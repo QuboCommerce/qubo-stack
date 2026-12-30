@@ -2,7 +2,7 @@ import { page, sectionGroup, site, siteLocale, template, translation } from "@qu
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { Capability } from "@qubo/blocks";
 import { document } from "@qubo/db/schema";
-import { sameContent } from "./content";
+import { sameDocument } from "./content";
 import { db, type Scope } from "./db";
 import { NotFoundError } from "./errors";
 
@@ -41,7 +41,7 @@ export type ViewIndex = {
   sectionGroups: ViewEntry[];
 };
 
-const dirty = (d: { draft: unknown; published: unknown }) => d.published == null || !sameContent(d.draft, d.published);
+const dirty = (d: { draft: unknown; published: unknown }) => d.published == null || !sameDocument(d.draft, d.published);
 
 export async function viewIndex(scope: Scope): Promise<ViewIndex> {
   const [s] = await db.select({ capabilities: site.capabilities }).from(site).where(eq(site.id, scope.siteId));

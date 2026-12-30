@@ -11,8 +11,9 @@ import { newNodeId, registry, setPath, slotPaths, type Command } from "@qubo/blo
  *     ]),
  *   ]) });
  *
- * Props merge over the block's defaults, so a responsive value that should stop
- * at `md` must say what `lg` is when the default has one.
+ * Props merge over the block's defaults. A bare value for a responsive prop means
+ * every width. A `{ base, md }` object merges with the default, so it must say
+ * what `lg` is when the default has one.
  */
 export type Block = {
   id: string;

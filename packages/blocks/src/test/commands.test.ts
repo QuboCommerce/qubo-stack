@@ -97,7 +97,7 @@ describe("apply: operations", () => {
       { op: "unset", id: "faq", paths: ["items.0.answer"] },
     ]);
     expect(issues).toEqual([]);
-    expect(props(data, "hero").section).toMatchObject({ spacingTop: "2xl", scheme: "deep" });
+    expect(props(data, "hero").section).toMatchObject({ spacingTop: { base: "2xl" }, scheme: "deep" });
     expect(props(data, "faq").items[0].question).toBe("Q");
     expect(props(data, "faq").items[0].answer).not.toBe("A");
     for (const path of ["nope", "items.4.answer", "items.0"]) refused(start, [{ op: "unset", id: "faq", paths: [path] }]);

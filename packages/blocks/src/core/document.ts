@@ -1,4 +1,5 @@
 import { deepMerge, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
+import { breakpointNames } from "@qubo/stylekit";
 import { fillDefaults, isTranslatable, type AnyFieldDef, type FieldMap, type MediaValue, type SlotContent, type SlotNode } from "./fields";
 
 /** Puck document shape (subset we rely on). */
@@ -25,7 +26,7 @@ export function walkFields(fields: FieldMap, props: Record<string, unknown>, vis
     } else if (def.kind === "group" && value && typeof value === "object") {
       walkFields(def.fields, value as Record<string, unknown>, visit, path);
     } else if (def.kind === "responsive" && value && typeof value === "object") {
-      for (const bp of ["base", "md", "lg"] as const) {
+      for (const bp of breakpointNames) {
         const v = (value as Record<string, unknown>)[bp];
         if (v !== undefined) visit(def.inner, v, `${path}.${bp}`);
       }

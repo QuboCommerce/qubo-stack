@@ -1,5 +1,6 @@
-import { buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps } from "@qubo/stylekit";
+import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps } from "@qubo/stylekit";
 import { z } from "zod";
+import type { Responsive } from "./responsive";
 
 /**
  * Field DSL.
@@ -106,7 +107,6 @@ export interface GroupDef<F extends FieldMap = FieldMap> extends Def<"group", In
   collapsed: boolean;
 }
 
-export type Responsive<T> = { base: T; md?: T; lg?: T };
 export interface ResponsiveDef<T = unknown> extends Def<"responsive", Responsive<T>> {
   inner: AnyFieldDef;
 }
@@ -497,10 +497,10 @@ export const f = {
     };
   },
 
-  /** Per-breakpoint value; `base` is mobile-first, md ≥768px, lg ≥1024px. */
+  /** One value per breakpoint of the shared list, mobile first; only `base` is required. */
   responsive<D extends AnyFieldDef>(inner: D, o: Opts<Responsive<D["default"]>> = {}): ResponsiveDef<D["default"]> {
     const m = meta(o, inner.meta.label);
-    const s = z.object({ base: inner.schema, md: inner.schema.optional(), lg: inner.schema.optional() });
+    const s = z.object(Object.fromEntries(breakpointNames.map((bp) => [bp, bp === "base" ? inner.schema : inner.schema.optional()])));
     return {
       kind: "responsive",
       schema: describe(s, m) as unknown as z.ZodType<Responsive<D["default"]>>,
@@ -528,12 +528,16 @@ export function defaultsOf<F extends FieldMap>(fields: F): InferValues<F> {
   return out as InferValues<F>;
 }
 
-/** Fills missing props (recursing into groups and list items) from field defaults. */
+/**
+ * Fills missing props (recursing into groups and list items) from field defaults.
+ * A bare value for a responsive field means "at every width".
+ */
 export function fillDefaults(fields: FieldMap, props: Record<string, unknown> | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = { ...(props ?? {}) };
   for (const [key, def] of Object.entries(fields)) {
     const v = out[key];
     if (v === undefined) out[key] = structuredClone(def.default);
+    else if (def.kind === "responsive" && typeof v !== "object") out[key] = { base: v };
     else if (def.kind === "group" && v && typeof v === "object") out[key] = fillDefaults(def.fields, v as Record<string, unknown>);
     else if (def.kind === "list" && Array.isArray(v))
       out[key] = v.map((it) => (it && typeof it === "object" ? fillDefaults(def.item, it as Record<string, unknown>) : it));

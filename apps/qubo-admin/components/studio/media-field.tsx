@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 
 type MediaDefLike = Parameters<NonNullable<FieldAdapters["media"]>>[0];
 
-const kindOfUrl = (url: string) => (/\.(mp4|webm)(\?|$)/i.test(url) ? "video" : /\.pdf(\?|$)/i.test(url) ? "document" : "image");
+const kindOfUrl = (url: string) => (/\.(mp4|webm|mov)(\?|$)/i.test(url) ? "video" : /\.pdf(\?|$)/i.test(url) ? "document" : "image");
 
 /** Studio media fields open QuickPick instead of asking for a URL. */
 export function mediaFieldAdapter(site: { slug: string; id: string }): NonNullable<FieldAdapters["media"]> {
