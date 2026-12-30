@@ -137,9 +137,24 @@ export type DefaultMode = (typeof defaultModes)[number];
 export const fontRoles = ["display", "heading", "body", "accent", "mono"] as const;
 export type FontRole = (typeof fontRoles)[number];
 
+/** A colour taken from the scheme the effect sits in, so presets recolour per section. */
+export const PaintSchema = z.object({
+  role: z.enum(roles).default("primary"),
+  alpha: z.number().min(0).max(1).default(1),
+});
+export type Paint = z.infer<typeof PaintSchema>;
+
+/** `inner` once per breakpoint, mobile first; a step that is not set follows the one below it. */
+export const responsiveSchema = <T extends z.ZodType>(inner: T) => {
+  const steps = Object.fromEntries(breakpointNames.filter((b) => b !== "base").map((b) => [b, inner.optional()]));
+  return z.object({ base: inner, ...(steps as Record<Exclude<Breakpoint, "base">, z.ZodOptional<T>>) });
+};
+
 export const FontFaceFileSchema = z.object({
-  /** Asset id (media service) or absolute URL for bundled/system fonts. */
+  /** Library URL (`/api/media/...`), or an absolute URL for bundled fonts. */
   src: z.string().min(1),
+  /** Library asset behind `src`, so the file counts as used by the theme. */
+  assetId: z.string().optional(),
   weight: z.union([z.number(), z.string()]).default(400),
   style: z.enum(["normal", "italic"]).default("normal"),
   format: z.enum(["woff2", "woff", "truetype", "opentype"]).default("woff2"),
@@ -164,9 +179,20 @@ export const FontRoleSettingSchema = z.object({
   tracking: z.number().min(-0.2).max(0.5).default(0),
   lineHeight: z.number().min(0.8).max(2.4).default(1.5),
   uppercase: z.boolean().default(false),
+  /** Unset follows the text around it. */
+  style: z.enum(["normal", "italic"]).optional(),
 });
 
-/** Fluid type scale (Utopia-style): each step interpolates min→max viewport. */
+/** Type scale steps; 0 is body text. */
+export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
+export type TypeStep = (typeof typeSteps)[number];
+const typeStepKeys = typeSteps.map(String) as [`${TypeStep}`, ...`${TypeStep}`[]];
+
+/**
+ * `fluid` (Utopia-style): each step interpolates min→max viewport.
+ * `steps`: each step has an exact size in px from a breakpoint up; a step
+ * without one keeps its fluid size.
+ */
 export const TypeScaleSchema = z.object({
   baseMin: z.number().min(10).max(28).default(16),
   baseMax: z.number().min(10).max(32).default(18),
@@ -174,7 +200,10 @@ export const TypeScaleSchema = z.object({
   ratioMax: z.number().min(1).max(2).default(1.25),
   viewportMin: z.number().default(360),
   viewportMax: z.number().default(1280),
+  mode: z.enum(["fluid", "steps"]).default("fluid"),
+  steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400))).default({}),
 });
+export type TypeScale = z.infer<typeof TypeScaleSchema>;
 
 export const TypesetSchema = z.object({
   fonts: z.array(FontSchema).min(1),
@@ -225,11 +254,23 @@ export const ShadowSchema = z.object({
 });
 export type Shadow = z.infer<typeof ShadowSchema>;
 
+/** A shadow behind letters. Its colour is a scheme role, so it follows the section it is used in. */
+export const TextShadowSchema = z.object({
+  id: slug,
+  name: z.string(),
+  x: z.number().min(-40).max(40).default(0),
+  y: z.number().min(-40).max(40).default(1),
+  blur: z.number().min(0).max(80).default(2),
+  color: PaintSchema,
+});
+export type TextShadow = z.infer<typeof TextShadowSchema>;
+
 export const ShapeSchema = z.object({
   /** Base radius in px; the scale is derived from it. */
   radius: z.number().min(0).max(48).default(8),
   borderWidth: z.number().min(0).max(8).default(1),
   shadows: z.array(ShadowSchema).default([]),
+  textShadows: z.array(TextShadowSchema).default([]),
 });
 export type Shape = z.infer<typeof ShapeSchema>;
 
@@ -237,12 +278,6 @@ export const radiusSteps = ["none", "sm", "md", "lg", "xl", "full"] as const;
 export type RadiusStep = (typeof radiusSteps)[number];
 
 // ------------------------------------------------------------------ frame ---
-
-/** `inner` once per breakpoint, mobile first; a step that is not set follows the one below it. */
-export const responsiveSchema = <T extends z.ZodType>(inner: T) => {
-  const steps = Object.fromEntries(breakpointNames.filter((b) => b !== "base").map((b) => [b, inner.optional()]));
-  return z.object({ base: inner, ...(steps as Record<Exclude<Breakpoint, "base">, z.ZodOptional<T>>) });
-};
 
 /** A step of a theme scale, or an exact number of px where the scale has no match. */
 const stepOrPx = <T extends z.ZodType>(step: T, max: number) =>
@@ -323,13 +358,6 @@ export const easingPresets = {
   "ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
   overshoot: "cubic-bezier(0.34, 1.56, 0.64, 1)",
 } as const;
-
-/** A colour taken from the scheme the effect sits in, so presets recolour per section. */
-export const PaintSchema = z.object({
-  role: z.enum(roles).default("primary"),
-  alpha: z.number().min(0).max(1).default(1),
-});
-export type Paint = z.infer<typeof PaintSchema>;
 
 const ms = (max: number, d: number) => z.number().int().min(0).max(max).default(d);
 

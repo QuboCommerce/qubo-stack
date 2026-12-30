@@ -27,6 +27,7 @@ export const baseCss = /* css */ `
   font-weight: var(--${p}-font-body-weight);
   letter-spacing: var(--${p}-font-body-tracking);
   line-height: var(--${p}-font-body-leading);
+  font-style: var(--${p}-font-body-style, normal);
   font-size: var(--${p}-step-0);
   -webkit-font-smoothing: antialiased;
 }
@@ -42,6 +43,7 @@ export const baseCss = /* css */ `
   letter-spacing: var(--${p}-font-role-tracking);
   line-height: var(--${p}-font-role-leading);
   text-transform: var(--${p}-font-role-case);
+  font-style: var(--${p}-font-role-style, inherit);
 }
 ${["display", "heading", "body", "accent", "mono"]
   .map(
@@ -51,6 +53,7 @@ ${["display", "heading", "body", "accent", "mono"]
   --${p}-font-role-tracking: var(--${p}-font-${r}-tracking);
   --${p}-font-role-leading: var(--${p}-font-${r}-leading);
   --${p}-font-role-case: var(--${p}-font-${r}-case);
+  --${p}-font-role-style: var(--${p}-font-${r}-style);
 }`,
   )
   .join("\n")}

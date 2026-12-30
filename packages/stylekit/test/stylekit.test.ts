@@ -7,14 +7,18 @@ import {
   defineTheme,
   diagnoseTheme,
   expandToDual,
+  extraFontUrls,
+  fontPreloads,
   frameLengthPx,
   googleFontsUrl,
   parseColor,
   renameToken,
   resolveRoleColor,
   smossieTheme,
+  themeFontUses,
   toHex,
   tokenHex,
+  typeStepPx,
   usedBy,
   type ThemeInput,
 } from "../src";
@@ -475,5 +479,56 @@ describe("page frame", () => {
 
   it("refuses a value that is both a step and px", () => {
     expect(() => framed({ gap: { base: { step: "sm", px: 4 } as never } })).toThrow();
+  });
+});
+
+describe("type precision", () => {
+  const typeset = minimal.typeset;
+  const google = { id: "inter", family: "Inter", source: "google" as const, weights: [300, 400, 700] };
+
+  it("compiles text shadows on the element, so the colour follows the scheme", () => {
+    const css = compileTheme(defineTheme({ ...minimal, shape: { textShadows: [{ id: "soft", name: "Soft", x: 2, y: 1, blur: 1, color: { role: "text", alpha: 0.15 } }] } })).css;
+    expect(css).toContain(`[data-text-shadow="soft"] {\n  text-shadow: 2px 1px 1px oklch(from var(--qb-text) l c h / 0.15);`);
+  });
+
+  it("writes exact sizes per breakpoint in steps mode and keeps the fluid size of steps without one", () => {
+    const fluid = compileTheme(defineTheme(minimal)).css;
+    const theme = defineTheme({ ...minimal, typeset: { ...typeset, scale: { mode: "steps", steps: { "5": { base: 36, md: 48, xl: 72 } } } } });
+    const css = compileTheme(theme).css;
+    expect(css).toContain("--qb-step-5: 2.25rem;");
+    expect(css).toContain(`@media (min-width: 768px) { [data-theme="mini"] { --qb-step-5: 3rem; } }`);
+    expect(css).toContain(`@media (min-width: 1280px) { [data-theme="mini"] { --qb-step-5: 4.5rem; } }`);
+    const step4 = /--qb-step-4: .*/.exec(fluid)![0];
+    expect(css).toContain(step4);
+    expect([700, 768, 1100, 1280].map((w) => typeStepPx(theme.typeset.scale, 5, w))).toEqual([36, 48, 48, 72]);
+  });
+
+  it("ignores stored steps while the scale is fluid", () => {
+    const stored = { ...minimal, typeset: { ...typeset, scale: { steps: { "5": { base: 36, md: 48 } } } } };
+    expect(compileTheme(defineTheme(stored)).css).toBe(compileTheme(defineTheme(minimal)).css);
+  });
+
+  it("asks for cuts the theme does not load in requests of their own", () => {
+    const theme = defineTheme({ ...minimal, typeset: { fonts: [google], roles: { ...Object.fromEntries(Object.keys(typeset.roles).map((r) => [r, { font: "inter" }])), heading: { font: "inter", weight: 700, style: "italic" } } as never } });
+    expect(googleFontsUrl(theme)).toBe("https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap");
+    expect(extraFontUrls(theme, [...themeFontUses(theme), { role: "body", weight: 200, italic: false }, { role: "body", weight: 700, italic: false }])).toEqual([
+      "https://fonts.googleapis.com/css2?family=Inter:wght@300&display=swap",
+      "https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,700&display=swap",
+    ]);
+  });
+
+  it("preloads the uploaded files the display, heading and body roles are set in", () => {
+    const files = [
+      { src: "/a-300.ttf", weight: 300, format: "truetype" as const },
+      { src: "/a-300i.ttf", weight: 300, style: "italic" as const, format: "truetype" as const },
+      { src: "/a-700.otf", weight: 700, format: "opentype" as const },
+    ];
+    const roles = { ...typeset.roles, heading: { font: "own", weight: 300, style: "italic" as const }, display: { font: "own", weight: 600 } };
+    const theme = defineTheme({ ...minimal, typeset: { fonts: [...typeset.fonts, { id: "own", family: "Own", source: "asset", files }], roles } });
+    expect(fontPreloads(theme)).toEqual([
+      { href: "/a-700.otf", type: "font/otf" },
+      { href: "/a-300i.ttf", type: "font/ttf" },
+    ]);
+    expect(compileTheme(theme).css).toContain("--qb-font-heading-style: italic;");
   });
 });

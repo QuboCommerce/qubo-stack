@@ -1,4 +1,4 @@
-import { baseCss, compileTheme, googleFontsUrl, type CompileOptions, type Theme } from "@qubo/stylekit";
+import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
 import { SurfaceLayers, type RenderMetadata } from "./core";
@@ -20,7 +20,7 @@ export function themeCss(theme: Theme, opts?: CompileOptions): string {
 }
 
 /**
- * Theme CSS plus its Google Fonts stylesheet. Apps that self-host the same
+ * Theme CSS plus its Google Fonts stylesheets and preloads of uploaded font files. Apps that self-host the same
  * fonts (e.g. via next/font) pass `fonts={false}`.
  */
 export function ThemeStyles({ theme, includeBase = true, fonts = true }: { theme: Theme; includeBase?: boolean; fonts?: boolean }) {
@@ -28,7 +28,9 @@ export function ThemeStyles({ theme, includeBase = true, fonts = true }: { theme
   const href = fonts ? googleFontsUrl(theme) : null;
   return (
     <>
+      {fonts ? fontPreloads(theme).map((f) => <link key={f.href} rel="preload" as="font" type={f.type} href={f.href} crossOrigin="anonymous" />) : null}
       {href ? <link rel="stylesheet" href={href} data-qubo-fonts={theme.id} /> : null}
+      {fonts ? extraFontUrls(theme, themeFontUses(theme)).map((url) => <link key={url} rel="stylesheet" href={url} />) : null}
       <style data-qubo-theme={theme.id} dangerouslySetInnerHTML={{ __html: css }} />
     </>
   );

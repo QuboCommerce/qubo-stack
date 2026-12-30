@@ -9,8 +9,8 @@ import {
   tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, SurfaceLayer, Theme } from "./schema";
-import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Font, FontRole, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, SurfaceLayer, TextShadow, Theme, TypeStep } from "./schema";
+import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps, typeSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
 
@@ -18,9 +18,6 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 export const roleVar = (role: Role) => `--${CSS_PREFIX}-${kebab(role)}`;
 export const tokenVar = (id: string) => `--${CSS_PREFIX}-color-${id}`;
 
-/** Type scale steps; 0 is body text. */
-export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
-export type TypeStep = (typeof typeSteps)[number];
 export const typeStepVar = (step: number) => `--${CSS_PREFIX}-step-${step < 0 ? `n${-step}` : step}`;
 
 const round = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
@@ -217,20 +214,79 @@ export function googleFontsUrl(theme: Theme): string | null {
   const used = new Set(Object.values(theme.typeset.roles).map((r) => r.font));
   const google = theme.typeset.fonts.filter((f) => f.source === "google" && used.has(f.id));
   if (!google.length) return null;
-  const families = google.map((font) => {
-    const available = font.weights;
-    const snap = (w: number) =>
-      available ? available.reduce((best, a) => (Math.abs(a - w) < Math.abs(best - w) ? a : best)) : w;
-    const weights = new Set<number>();
-    for (const role of Object.values(theme.typeset.roles)) if (role.font === font.id) weights.add(snap(role.weight));
-    if (theme.typeset.roles.body.font === font.id) [400, 700].forEach((w) => weights.add(snap(w)));
-    // Kit CSS sets its own weights, so a kit theme loads every weight the font declares.
-    if (theme.kits?.length && available) available.forEach((w) => weights.add(w));
-    if (!weights.size) weights.add(snap(400));
-    const list = [...weights].sort((a, b) => a - b).join(";");
-    return `family=${encodeURIComponent(font.family).replace(/%20/g, "+")}:wght@${list}`;
+  return googleCssUrl(google.map((font) => `${googleFamily(font)}:wght@${uprightWeights(theme, font).join(";")}`));
+}
+
+const googleCssUrl = (families: string[]) => `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
+const googleFamily = (font: Font) => `family=${encodeURIComponent(font.family).replace(/%20/g, "+")}`;
+
+const snapWeight = (font: Font, weight: number): number =>
+  font.weights ? font.weights.reduce((best, a) => (Math.abs(a - weight) < Math.abs(best - weight) ? a : best)) : weight;
+
+/** Weights of a Google family the theme's own stylesheet asks for. */
+function uprightWeights(theme: Theme, font: Font): number[] {
+  const { roles } = theme.typeset;
+  const weights = new Set<number>();
+  for (const role of Object.values(roles)) if (role.font === font.id) weights.add(snapWeight(font, role.weight));
+  if (roles.body.font === font.id) [400, 700].forEach((w) => weights.add(snapWeight(font, w)));
+  // Kit CSS sets its own weights, so a kit theme loads every weight the font declares.
+  if (theme.kits?.length && font.weights) font.weights.forEach((w) => weights.add(w));
+  if (!weights.size) weights.add(snapWeight(font, 400));
+  return [...weights].sort((a, b) => a - b);
+}
+
+/** A cut of a font role something on the page is set in. */
+export type FontUse = { role: FontRole; weight: number; italic: boolean };
+
+/** The italics the theme's own roles are set in. */
+export const themeFontUses = (theme: Theme): FontUse[] =>
+  fontRoles.flatMap((role) => (theme.typeset.roles[role].style === "italic" ? [{ role, weight: theme.typeset.roles[role].weight, italic: true }] : []));
+
+/**
+ * Google stylesheets for cuts `googleFontsUrl` does not load. One URL per family
+ * and style: Google answers a request for a cut that does not exist with an
+ * error for all of it, and that must not take the other fonts down.
+ */
+export function extraFontUrls(theme: Theme, uses: FontUse[]): string[] {
+  const { fonts, roles } = theme.typeset;
+  const active = new Set(Object.values(roles).map((r) => r.font));
+  return fonts.flatMap((font) => {
+    if (font.source !== "google") return [];
+    const loaded = active.has(font.id) ? uprightWeights(theme, font) : [];
+    const cuts = uses.filter((u) => roles[u.role].font === font.id).map((u) => ({ ...u, weight: snapWeight(font, u.weight) }));
+    const weights = (italic: boolean) =>
+      [...new Set(cuts.filter((c) => c.italic === italic && (italic || !loaded.includes(c.weight))).map((c) => c.weight))].sort((a, b) => a - b);
+    const upright = weights(false);
+    const italic = weights(true);
+    return [
+      ...(upright.length ? [googleCssUrl([`${googleFamily(font)}:wght@${upright.join(";")}`])] : []),
+      ...(italic.length ? [googleCssUrl([`${googleFamily(font)}:ital,wght@${italic.map((w) => `1,${w}`).join(";")}`])] : []),
+    ];
   });
-  return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
+}
+
+/**
+ * Uploaded files the first screen needs: the cut the display, heading and body
+ * roles are set in. Browsers find font files only after the CSS and the text,
+ * so these are worth a preload.
+ */
+export function fontPreloads(theme: Theme, opts: CompileOptions = {}): { href: string; type: string }[] {
+  const resolve = opts.resolveAssetUrl ?? ((s: string) => s);
+  const out = new Map<string, string>();
+  for (const role of ["display", "heading", "body"] as const) {
+    const setting = theme.typeset.roles[role];
+    const font = theme.typeset.fonts.find((f) => f.id === setting.font);
+    if (font?.source !== "asset" || !font.files.length) continue;
+    const style = setting.style ?? "normal";
+    const matching = font.files.filter((f) => f.style === style);
+    const distance = (weight: string | number) => {
+      const [from, to = from] = String(weight).split(" ").map(Number) as [number, number?];
+      return setting.weight < from ? from - setting.weight : setting.weight > to! ? setting.weight - to! : 0;
+    };
+    const file = (matching.length ? matching : font.files).reduce((best, f) => (distance(f.weight) < distance(best.weight) ? f : best));
+    out.set(resolve(file.src), { woff2: "font/woff2", woff: "font/woff", truetype: "font/ttf", opentype: "font/otf" }[file.format]);
+  }
+  return [...out].map(([href, type]) => ({ href, type }));
 }
 
 function fontFaces(theme: Theme, opts: CompileOptions): string[] {
@@ -302,13 +358,15 @@ function rootDeclarations(theme: Theme): string[] {
       `${p}-tracking: ${setting.tracking}em;`,
       `${p}-leading: ${setting.lineHeight};`,
       `${p}-case: ${setting.uppercase ? "uppercase" : "none"};`,
+      ...(setting.style ? [`${p}-style: ${setting.style};`] : []),
     );
   }
 
   const s = typeset.scale;
   for (const step of typeSteps) {
+    const fixed = s.mode === "steps" ? s.steps[`${step}`] : undefined;
     d.push(
-      `${typeStepVar(step)}: ${fluid(s.baseMin * s.ratioMin ** step, s.baseMax * s.ratioMax ** step, s.viewportMin, s.viewportMax)};`,
+      `${typeStepVar(step)}: ${fixed ? `${round(fixed.base / 16)}rem` : fluid(s.baseMin * s.ratioMin ** step, s.baseMax * s.ratioMax ** step, s.viewportMin, s.viewportMax)};`,
     );
   }
 
@@ -347,6 +405,31 @@ function rootDeclarations(theme: Theme): string[] {
   d.push(`color-scheme: ${theme.modeStrategy === "dual" ? "light dark" : theme.modeStrategy};`);
   return d;
 }
+
+/** Fixed type sizes from the second breakpoint up; the first is with the root variables. */
+function typeStepRules(theme: Theme): string {
+  const { mode, steps } = theme.typeset.scale;
+  if (mode !== "steps") return "";
+  return perBreakpoint((bp) => {
+    if (bp === "base") return "";
+    const sizes = typeSteps.flatMap((step) => {
+      const px = steps[`${step}`]?.[bp];
+      return px === undefined ? [] : [`${typeStepVar(step)}: ${round(px / 16)}rem;`];
+    });
+    return sizes.length ? `[data-theme="${theme.id}"] { ${sizes.join(" ")} }` : "";
+  });
+}
+
+/** Size of a type step in px at a viewport width, for previews drawn at another size. */
+export function typeStepPx(scale: Theme["typeset"]["scale"], step: TypeStep, width: number): number {
+  const fixed = scale.mode === "steps" ? scale.steps[`${step}`] : undefined;
+  if (fixed) return breakpointNames.filter((bp) => breakpoints[bp] <= width).reduce((px, bp) => fixed[bp] ?? px, fixed.base);
+  const along = Math.min(1, Math.max(0, (width - scale.viewportMin) / (scale.viewportMax - scale.viewportMin)));
+  const [min, max] = [scale.baseMin * scale.ratioMin ** step, scale.baseMax * scale.ratioMax ** step];
+  return round(min + (max - min) * along, 2);
+}
+
+const textShadowValue = (s: TextShadow) => `${s.x}px ${s.y}px ${s.blur}px ${paintExpression(s.color)}`;
 
 /** CSS length of a frame value. */
 export const frameLength = (v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius"): string =>
@@ -428,7 +511,7 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
   const parts: string[] = [];
 
   parts.push(...fontFaces(theme, opts));
-  parts.push(block(t, rootDeclarations(theme)));
+  parts.push(block(t, rootDeclarations(theme)), typeStepRules(theme));
 
   const schemeSel = (scheme: string, mode?: string) => {
     const m = mode ? `[data-mode="${mode}"]` : "";
@@ -465,6 +548,7 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
     parts.push(block(`${t} [data-gradient="${g.id}"]`, [`background-image: ${gradientExpression(g)};`]));
   }
   parts.push(...surfaceRules(theme));
+  for (const s of theme.shape.textShadows) parts.push(block(`${t} [data-text-shadow="${s.id}"]`, [`text-shadow: ${textShadowValue(s)};`]));
   for (const d of theme.decor) parts.push(block(`${t} [data-decor="${d.id}"]`, decorDeclarations(d)));
   for (const e of theme.effects.presets) parts.push(block(`${t} [data-effect="${e.id}"]`, effectDeclarations(e)));
 
