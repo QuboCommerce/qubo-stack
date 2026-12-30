@@ -44,6 +44,7 @@ import { AddSectionDialog } from "./add-section-dialog";
 import { CanvasBreakpoint } from "./breakpoint-steps";
 import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
 import { mediaFieldAdapter } from "./media-field";
+import { CanvasNodeStyles, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
 import { loadThemeAction, publishThemeAction } from "@/app/theme-actions";
 import { Button } from "@/components/ui/button";
@@ -169,6 +170,8 @@ export function StudioEditor(props: StudioEditorProps) {
           easing: easingFieldAdapter,
           preset: presetFieldAdapter,
           responsive: responsiveFieldAdapter,
+          tune: tuneFieldAdapter,
+          css: cssFieldAdapter,
           decor: decorFieldAdapter({ slug: site.slug, documentId: doc.id }),
         },
       }) as Config,
@@ -184,8 +187,12 @@ export function StudioEditor(props: StudioEditorProps) {
   const overrides = useMemo(
     () => ({
       iframe: ({ children, document: d }: { children: React.ReactNode; document?: Document }) => (
-        <CanvasRuntime document={d} onDocument={setCanvasDoc}>{children}</CanvasRuntime>
+        <CanvasRuntime document={d} onDocument={setCanvasDoc}>
+          {children}
+          <CanvasNodeStyles />
+        </CanvasRuntime>
       ),
+      actionBar: TunedActionBar,
     }),
     [],
   );
@@ -570,7 +577,10 @@ function StudioLayout({
       ) : (
         <div className={cn("studio-puck-panel min-h-0 flex-1 overflow-y-auto", leftTab === "add" && "px-3 py-2")}>
           {leftTab === "sections" ? (
-            <Puck.Outline />
+            <>
+              <OutlineTunedBadges />
+              <Puck.Outline />
+            </>
           ) : (
             <>
               {following ? (

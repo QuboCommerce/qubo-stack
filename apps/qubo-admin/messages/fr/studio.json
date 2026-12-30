@@ -610,7 +610,13 @@
         "gridDescription": "Chaque paire texte et arrière-plan de chaque jeu de couleurs. Cliquez sur une cellule pour la corriger.",
         "light": "Clair",
         "dark": "Sombre",
-        "contrastTitle": "{label} : {ratio}:1 (minimum {min}:1)"
+        "contrastTitle": "{label} : {ratio}:1 (minimum {min}:1)",
+        "customCss": {
+          "title": "CSS personnalisé",
+          "summary": "{count, plural, one {# bloc} other {# blocs}} sur cette page, {bytes, plural, one {# octet} other {# octets}} au total.",
+          "warning": "Non couvert par les changements de thème ni par l'assistant.",
+          "bytes": "{bytes, plural, one {# octet} other {# octets}}"
+        }
       },
       "palette": {
         "groups": {
@@ -1019,6 +1025,57 @@
         "scrollbarHint": "Vos couleurs pour la barre de défilement.",
         "thumb": "Curseur",
         "track": "Piste"
+      }
+    },
+    "tune": {
+      "title": "Réglage fin",
+      "tuned": "Ajusté",
+      "tunedLabel": "{label} · ajusté",
+      "hint": "Petites corrections de ce bloc à la largeur d'écran choisie. Quand ce groupe a le focus, les flèches déplacent le bloc de 1 px, ou de 10 avec Maj.",
+      "auto": "Auto",
+      "unitOf": "{field} : unité",
+      "resetBreakpoint": "Réinitialiser cette largeur",
+      "resetAll": "Tout réinitialiser",
+      "keys": {
+        "x": "Décalage X",
+        "y": "Décalage Y",
+        "scale": "Échelle",
+        "rotate": "Rotation",
+        "origin": "Pivot",
+        "width": "Largeur",
+        "maxWidth": "Largeur max.",
+        "minWidth": "Largeur min.",
+        "minHeight": "Hauteur min.",
+        "mt": "Marge haute",
+        "mb": "Marge basse",
+        "ml": "Marge de début",
+        "mr": "Marge de fin",
+        "order": "Ordre",
+        "z": "Plan",
+        "opacity": "Opacité",
+        "hide": "Visibilité"
+      },
+      "hide": {
+        "followShown": "Affiché (comme en plus étroit)",
+        "followHidden": "Masqué (comme en plus étroit)",
+        "hidden": "Masqué",
+        "shown": "Affiché"
+      },
+      "origins": {
+        "top-left": "Haut gauche",
+        "top": "Haut",
+        "top-right": "Haut droite",
+        "left": "Gauche",
+        "center": "Centre",
+        "right": "Droite",
+        "bottom-left": "Bas gauche",
+        "bottom": "Bas",
+        "bottom-right": "Bas droite"
+      },
+      "css": {
+        "label": "CSS personnalisé",
+        "hint": "S'applique à ce bloc uniquement. Écrivez des déclarations et des règles imbriquées ; & désigne le bloc lui-même.",
+        "rejected": "Non appliqué : {reason}"
       }
     }
   }

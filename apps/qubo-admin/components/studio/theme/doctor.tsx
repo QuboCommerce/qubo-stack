@@ -1,9 +1,11 @@
 "use client";
 
+import { createUsePuck } from "@puckeditor/core";
+import { collectCustomCss, registry, type DocumentData } from "@qubo/blocks";
 import { contrastPairs, type DoctorReport, type Finding, type Mode, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { AlertCircle, AlertTriangle, ArrowRight, Check, Info } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Group } from "./controls";
@@ -34,6 +36,46 @@ const severityMeta = {
   warning: { icon: AlertTriangle, tone: "text-amber-600" },
   info: { icon: Info, tone: "text-muted-foreground" },
 } as const;
+
+const usePuck = createUsePuck();
+
+/** CSS boxes of the open document: outside what the theme and the assistant can change, so they are listed. */
+function CustomCss() {
+  const t = useTranslations("studio.theme.doctor.customCss");
+  const data = usePuck((s) => s.appState.data);
+  const dispatch = usePuck((s) => s.dispatch);
+  const getSelectorForId = usePuck((s) => s.getSelectorForId);
+  const entries = useMemo(() => collectCustomCss(data as DocumentData, registry), [data]);
+  if (!entries.length) return null;
+  const bytes = entries.reduce((sum, e) => sum + e.bytes, 0);
+  const M = severityMeta.warning;
+  return (
+    <Group title={t("title")} description={t("summary", { count: entries.length, bytes })}>
+      <p className="flex items-start gap-2 text-xs" data-doctor-custom-css>
+        <M.icon className={cn("mt-0.5 size-3.5 shrink-0", M.tone)} />
+        {t("warning")}
+      </p>
+      <ul className="-mx-2 space-y-0.5">
+        {entries.map((e) => (
+          <li key={e.nodeId}>
+            <button
+              type="button"
+              onClick={() => {
+                const itemSelector = e.nodeId ? getSelectorForId(e.nodeId) : undefined;
+                if (itemSelector) dispatch({ type: "setUi", ui: { itemSelector } });
+              }}
+              className="group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-muted"
+            >
+              <span className="min-w-0 flex-1 truncate">{e.label}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{t("bytes", { bytes: e.bytes })}</span>
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Group>
+  );
+}
 
 export function findingTarget(f: Finding): string | null {
   if (f.scheme) return "scheme";
@@ -101,6 +143,7 @@ export function DoctorPage({ theme, report, nav, mode }: { theme: Theme; report:
           </Group>
         );
       })}
+      <CustomCss />
       {counts.error + counts.warning + counts.info === 0 && (
         <p className="flex items-center gap-2 border-b px-4 py-4 text-[13px] text-emerald-700"><Check className="size-4" /> {t("noFindings")}</p>
       )}

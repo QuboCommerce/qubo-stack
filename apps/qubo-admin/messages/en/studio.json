@@ -610,7 +610,13 @@
         "gridDescription": "Every text and background pair in every scheme. Click a cell to fix it.",
         "light": "Light",
         "dark": "Dark",
-        "contrastTitle": "{label}: {ratio}:1 (needs {min}:1)"
+        "contrastTitle": "{label}: {ratio}:1 (needs {min}:1)",
+        "customCss": {
+          "title": "Custom CSS",
+          "summary": "{count, plural, one {# block} other {# blocks}} on this page, {bytes, plural, one {# byte} other {# bytes}} in total.",
+          "warning": "Not covered by theme changes or by the assistant.",
+          "bytes": "{bytes, plural, one {# byte} other {# bytes}}"
+        }
       },
       "palette": {
         "groups": {
@@ -1019,6 +1025,57 @@
         "scrollbarHint": "Own colours for the page scrollbar.",
         "thumb": "Handle",
         "track": "Track"
+      }
+    },
+    "tune": {
+      "title": "Fine-tune",
+      "tuned": "Tuned",
+      "tunedLabel": "{label} · tuned",
+      "hint": "Small corrections to this block at the selected screen width. With this group focused, the arrow keys move the block by 1 px, or 10 with Shift.",
+      "auto": "Auto",
+      "unitOf": "{field}: unit",
+      "resetBreakpoint": "Reset this width",
+      "resetAll": "Reset all",
+      "keys": {
+        "x": "Offset X",
+        "y": "Offset Y",
+        "scale": "Scale",
+        "rotate": "Rotate",
+        "origin": "Pivot",
+        "width": "Width",
+        "maxWidth": "Max width",
+        "minWidth": "Min width",
+        "minHeight": "Min height",
+        "mt": "Margin top",
+        "mb": "Margin bottom",
+        "ml": "Margin start",
+        "mr": "Margin end",
+        "order": "Order",
+        "z": "Layer",
+        "opacity": "Opacity",
+        "hide": "Visibility"
+      },
+      "hide": {
+        "followShown": "Shown (as on smaller widths)",
+        "followHidden": "Hidden (as on smaller widths)",
+        "hidden": "Hidden",
+        "shown": "Shown"
+      },
+      "origins": {
+        "top-left": "Top left",
+        "top": "Top",
+        "top-right": "Top right",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right",
+        "bottom-left": "Bottom left",
+        "bottom": "Bottom",
+        "bottom-right": "Bottom right"
+      },
+      "css": {
+        "label": "Custom CSS",
+        "hint": "Applies to this block only. Write declarations and nested rules; & is the block itself.",
+        "rejected": "Not applied: {reason}"
       }
     }
   }
