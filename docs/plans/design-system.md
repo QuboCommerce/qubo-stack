@@ -166,6 +166,15 @@ Built: stored on the document root (`root.props`), empty means "follow the theme
 transition plays when a visitor leaves that page (the next page uncovers with the same
 preset). A page effect is always on; only the theme's own effect follows its date window.
 
+### 2.9 Actions, toasts and the overlay
+A link can also be a WhatsApp chat (`arg` is the message), directions in the maps app, or an
+action on the page: `share`, `copy`, `scroll-top`, `back`, `open-chat`, `install-app`,
+`open-consent`. A feature answers with `registerAction(doc, name, handler)`; the answered names
+are listed on `<html data-qb-actions>`, and CSS hides a trigger nobody answers. In the Studio
+canvas it stays visible, with a dashed outline. Short messages come from `showToast`, placed by
+`theme.frame.toast`. What floats over every page (`ScrollTop`, later bars and banners) goes in the
+`overlay` section group, rendered after the footer; older sites get theirs when it is first opened.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already

@@ -26,6 +26,8 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Effects (snow, particles...), schedule | `theme.effects` | Chrome `effect`, theme page effect | `runtime/effects.ts`, `PageEffect` |
 | Nav patterns | SiteHeader `pattern`, `menu`, `side` | `theme.motion.nav` | native `popover` + `runtime/nav.ts` |
 | Media modifiers | Image/Video `mask`, `hover`, `reveal`, `parallax`; Card `hover` | | `.qb-media-frame` CSS + `runtime/media.ts` |
+| Actions (share, copy, back to top, back, open chat...), toasts | link value `{ kind: "action", value, arg }`; `theme.frame.toast` | any `f.link` | `linkTarget` writes `data-qb-action`, `registerAction` in `runtime/actions.ts` answers, `showToast` in `runtime/toast.ts` |
+| Overlay (what floats over every page) | section group `overlay` | Studio view "Overlay" | storefront `lib/render.tsx`, after the footer |
 | Fine-tune and node CSS (per node, per breakpoint: offset, scale, rotate, size, margins, order, layer, hide; builder-only CSS box) | node props `tune`, `css` (added to every block in `core/define.tsx`) | `nodeRoot(ctx)` / `slotRoot(ctx)` on each block root, the Doctor ("Custom CSS") | `nodeCss` in `core/node-styles.ts`, one `<style data-qb-nodes>` per document, selector `[data-qb-node="<id>"]` |
 
 Editor surfaces: theme panel tabs in `apps/qubo-admin/components/studio/theme/` (brand,
