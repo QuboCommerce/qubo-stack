@@ -1,6 +1,6 @@
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linkTarget, resolveLink, resolveMedia } from "../core";
+import { Decorated, defineBlock, f, linkTarget, mapResponsive, resolveLink, resolveMedia, responsiveStyle, toResponsive, type Responsive } from "../core";
 import { IconGlyph, iconNames } from "./icons";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize } from "./shared";
 
@@ -43,26 +43,30 @@ export const Heading = defineBlock({
       description: "Marks words of the heading with a theme highlight (colour, squiggle, brush, circle...). Pick the words per language.",
     }),
     level: f.select(["h1", "h2", "h3", "h4", "p"], { label: "Level", default: "h2", group: "style" }),
-    size: f.select(["auto", "1", "2", "3", "4", "5", "6"], { label: "Size", default: "auto", group: "style" }),
+    size: f.responsive(f.select(["auto", "1", "2", "3", "4", "5", "6"], { label: "Size", default: "auto", group: "style" })),
     font: f.select(["heading", "display", "accent", "body"], { label: "Font", default: "heading", group: "style" }),
-    align: align(),
+    align: f.responsive(align()),
     balance: f.toggle({ label: "Balance lines", default: true, group: "advanced" }),
   },
-  version: 2,
+  version: 3,
   migrate: {
     // v1 painted the first match of `highlight` in the accent colour.
     2: ({ highlight, ...props }) => ({
       ...props,
       decor: { preset: typeof highlight === "string" && highlight.trim() ? "accent" : "", match: typeof highlight === "string" ? highlight : "", ranges: [] },
     }),
+    3: toResponsive("size", "align"),
   },
   render: ({ text, decor, level, size, font, align: a, balance }, ctx) => {
     const Tag = level as "h1";
-    const step = size === "auto" ? levelDefaults[level]! : Number(size);
+    const responsive = responsiveStyle({
+      size: mapResponsive(size, (s) => typeSize(s === "auto" ? levelDefaults[level]! : s)),
+      text: mapResponsive(a, textAlign),
+    });
     return (
       <Tag
-        className={cx("qb-heading", `qb-font-${font}`)}
-        style={{ fontSize: typeSize(step), textAlign: textAlign(a), textWrap: balance ? "balance" : "wrap" }}
+        className={cx("qb-heading", `qb-font-${font}`, responsive.className)}
+        style={{ ...responsive.style, textWrap: balance ? "balance" : "wrap" }}
       >
         <Decorated text={text} decor={decor} metadata={ctx.metadata} />
       </Tag>
@@ -78,31 +82,37 @@ export const Text = defineBlock({
   icon: "text",
   fields: {
     body: f.richtext({ label: "Text", default: "<p>Tell your story in a sentence or two. Keep it short and specific.</p>" }),
-    size: f.select(
-      [
-        { value: "-1", label: "Small" },
-        { value: "0", label: "Body" },
-        { value: "1", label: "Lead" },
-        { value: "2", label: "Large" },
-      ],
-      { label: "Size", default: "0", group: "style" },
+    size: f.responsive(
+      f.select(
+        [
+          { value: "-1", label: "Small" },
+          { value: "0", label: "Body" },
+          { value: "1", label: "Lead" },
+          { value: "2", label: "Large" },
+        ],
+        { label: "Size", default: "0", group: "style" },
+      ),
     ),
     tone: f.select(["default", "muted"], { label: "Tone", default: "default", group: "style" }),
-    align: align(),
+    align: f.responsive(align()),
     measure: f.select(["prose", "full"], { label: "Line length", default: "prose", group: "layout" }),
   },
-  render: ({ body, size, tone, align: a, measure }) => (
-    <Richtext
-      value={body}
-      className={cx(tone === "muted" && "qb-muted")}
-      style={{
-        fontSize: typeSize(size),
-        textAlign: textAlign(a),
-        maxWidth: measure === "full" ? "none" : undefined,
-        marginInline: a === "center" && measure === "prose" ? "auto" : undefined,
-      }}
-    />
-  ),
+  version: 2,
+  migrate: { 2: toResponsive("size", "align") },
+  render: ({ body, size, tone, align: a, measure }) => {
+    const responsive = responsiveStyle({
+      size: mapResponsive(size, typeSize),
+      text: mapResponsive(a, textAlign),
+      ...(measure === "prose" ? { mx: mapResponsive(a, (v) => (v === "center" ? "auto" : undefined)) } : {}),
+    });
+    return (
+      <Richtext
+        value={body}
+        className={cx(tone === "muted" && "qb-muted", responsive.className)}
+        style={{ ...responsive.style, maxWidth: measure === "full" ? "none" : undefined }}
+      />
+    );
+  },
 });
 
 export const Button = defineBlock({
@@ -157,16 +167,16 @@ export const ButtonGroup = defineBlock({
         { type: "Button", props: { label: "Learn more", emphasis: "outline", link: { kind: "anchor", value: "details" } } },
       ],
     }),
-    align: f.select(["start", "center", "end"], { label: "Alignment", default: "start", group: "layout" }),
+    align: f.responsive(f.select(["start", "center", "end"], { label: "Alignment", default: "start", group: "layout" })),
     gap: f.step("space", { label: "Gap", default: "xs", max: "lg" }),
     stackOnMobile: f.toggle({ label: "Stack on mobile", group: "layout" }),
   },
-  render: ({ buttons: Buttons, align: a, gap: g, stackOnMobile }) => (
-    <Buttons
-      className={cx("qb-button-group", stackOnMobile && "qb-stack-mobile")}
-      style={{ justifyContent: a === "start" ? "flex-start" : a === "end" ? "flex-end" : "center", gap: gap(g) }}
-    />
-  ),
+  version: 2,
+  migrate: { 2: toResponsive("align") },
+  render: ({ buttons: Buttons, align: a, gap: g, stackOnMobile }) => {
+    const { className, style } = responsiveStyle({ justify: mapResponsive(a, (v) => (v === "start" ? "flex-start" : v === "end" ? "flex-end" : "center")) });
+    return <Buttons className={cx("qb-button-group", stackOnMobile && "qb-stack-mobile", className)} style={{ ...style, gap: gap(g) }} />;
+  },
 });
 
 export const mediaMasks = ["none", "circle", "arch", "squircle", "blob", "slant", "custom"] as const;
@@ -219,7 +229,7 @@ function MediaFigure({
   children,
 }: {
   fx: MediaFxValues;
-  aspect: string;
+  aspect: Responsive<string>;
   radius: string;
   hover?: string;
   caption?: string;
@@ -308,7 +318,7 @@ function MediaFigureBase({
   children,
 }: {
   fx: MediaFxValues;
-  aspect: string;
+  aspect: Responsive<string>;
   radius: string;
   hover?: string;
   caption?: string;
@@ -323,7 +333,8 @@ function MediaFigureBase({
   children: ReactNode;
 }) {
   const maskSrc = fx.mask === "custom" ? resolveMedia(fx.maskImage, ctx.metadata)?.src : undefined;
-  const ratio = frameRatio(aspect, fx.mask);
+  const ratio = mapResponsive(aspect, (a) => frameRatio(a, fx.mask));
+  const responsive = responsiveStyle({ aspect: ratio });
   const overlay = caption && captionPosition === "overlay";
   return (
     <figure
@@ -333,13 +344,13 @@ function MediaFigureBase({
       data-hover={hover && hover !== "none" ? hover : undefined}
     >
       <div
-        className="qb-media-frame"
+        className={cx("qb-media-frame", responsive.className)}
         data-mask={fx.mask !== "none" && (fx.mask !== "custom" || maskSrc) ? fx.mask : undefined}
         data-parallax={fx.parallax !== "none" ? fx.parallax : undefined}
-        data-ratio={ratio ? true : undefined}
+        data-ratio={Object.values(ratio).some(Boolean) || undefined}
         style={
           {
-            aspectRatio: ratio,
+            ...responsive.style,
             "--qb-frame-radius": `var(--qb-radius-${radius})`,
             ...(maskSrc ? { "--qb-mask-image": `url(${JSON.stringify(maskSrc)})` } : {}),
           } as CSSProperties
@@ -367,7 +378,7 @@ export const Image = defineBlock({
   icon: "image",
   fields: {
     image: f.media({ label: "Image" }),
-    aspect: f.select(aspectOptions.map((o) => o), { label: "Aspect ratio", default: "auto", group: "style" }),
+    aspect: f.responsive(f.select(aspectOptions, { label: "Aspect ratio", default: "auto", group: "style" })),
     fit: f.select(["cover", "contain"], { label: "Fit", default: "cover", group: "style" }),
     blend: f.select(
       [
@@ -402,6 +413,8 @@ export const Image = defineBlock({
     ...annotationFields,
     priority: f.toggle({ label: "Load first (above the fold)", group: "advanced" }),
   },
+  version: 2,
+  migrate: { 2: toResponsive("aspect") },
   render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority }, ctx) => {
     const media = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
@@ -462,11 +475,13 @@ export const Video = defineBlock({
       ],
       { label: "Mode", default: "ambient", description: "Loops play muted, pause off-screen and show the poster when reduced motion is on." },
     ),
-    aspect: f.select(aspectOptions.map((o) => o), { label: "Aspect ratio", default: "16/9", group: "style" }),
+    aspect: f.responsive(f.select(aspectOptions, { label: "Aspect ratio", default: "16/9", group: "style" })),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
     ...mediaFx,
     caption: f.text({ label: "Caption" }),
   },
+  version: 2,
+  migrate: { 2: toResponsive("aspect") },
   render: ({ video, mobileVideo, poster, mode, aspect, radius, mask, maskImage, reveal, parallax, caption }, ctx) => {
     const src = resolveMedia(video, ctx.metadata);
     if (!src) return <Empty label="Choose a video" ctx={ctx} minHeight={180} />;

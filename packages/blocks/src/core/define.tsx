@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { z } from "zod";
-import { SectionChrome, sectionChrome, sectionChromeFields, type SectionChromeValue } from "./chrome";
+import { chromeToResponsive, SectionChrome, sectionChrome, sectionChromeFields, type SectionChromeValue } from "./chrome";
 import type { BlockContext, Capability, RenderMetadata } from "./context";
 import {
   defaultsOf,
@@ -54,7 +54,8 @@ type RenderValue<D extends AnyFieldDef> = D extends SlotDef
 /** Props as a block's render function receives them (slots are components, richtext is nodes). */
 export type RenderValues<F extends FieldMap> = { [K in keyof F]: RenderValue<F[K]> };
 
-type DeepPartial<T> = T extends unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
+/** A responsive value may also be written bare: one value for every width. */
+type DeepPartial<T> = T extends unknown[] ? T : T extends { base: infer V } ? V | Partial<T> : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 
 export type BlockPreset<F extends FieldMap = FieldMap> = {
   id: string;
@@ -155,10 +156,16 @@ export function defineSection<F extends FieldMap>(
     ? f.group(sectionChromeFields, {
         label: "Section",
         collapsed: false,
-        default: deepMerge(sectionChrome.default, chromeDefaults),
+        default: fillDefaults(sectionChromeFields, deepMerge(sectionChrome.default, chromeDefaults) as Record<string, unknown>) as SectionChromeValue,
       })
     : sectionChrome;
-  input = rest as BlockInput<F>;
+  // v2 of every section: width and spacing in the chrome became responsive.
+  const own = rest.migrate?.[2];
+  input = {
+    ...rest,
+    version: Math.max(rest.version ?? 1, 2),
+    migrate: { ...rest.migrate, 2: (props) => chromeToResponsive(own ? own(props) : props) },
+  } as BlockInput<F>;
   const fields = { ...input.fields, section: chrome };
   return build<F & { section: typeof sectionChrome }>(
     { ...input, fields } as unknown as BlockInput<F & { section: typeof sectionChrome }>,

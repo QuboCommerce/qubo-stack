@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { defineBlock, f } from "../core";
-import { anchorFlex, cx, gap } from "./shared";
+import { defineBlock, f, hasOverrides, mapResponsive, responsiveStyle, stepVars, toResponsive, valueAt } from "../core";
+import { anchorSteps, cx, gap } from "./shared";
 
 const directionField = f.select(
   [
@@ -23,23 +23,22 @@ export const Stack = defineBlock({
   fields: {
     items: f.slot({ label: "Items" }),
     direction: f.responsive(directionField, { label: "Direction" }),
-    gap: f.step("space", { label: "Gap", default: "sm" }),
-    align: f.anchor({ label: "Alignment", default: "top-left" }),
+    gap: f.responsive(f.step("space", { label: "Gap", default: "sm" })),
+    align: f.responsive(f.anchor({ label: "Alignment", default: "top-left" })),
     wrap: f.toggle({ label: "Wrap", group: "layout" }),
     maxWidth: f.select(["none", ...(Object.keys(maxWidths) as (keyof typeof maxWidths)[])], { label: "Max width", default: "none", group: "layout" }),
   },
+  version: 2,
+  migrate: { 2: toResponsive("gap", "align") },
   render: ({ items: Items, direction, gap: g, align, wrap, maxWidth }) => {
-    const base = direction.base as "column" | "row";
+    const responsive = responsiveStyle({ gap: mapResponsive(g, gap), ...anchorSteps(align, direction.base as "column" | "row") });
     const style = {
-      "--qb-dir": base,
-      "--qb-dir-md": direction.md ?? base,
-      "--qb-dir-lg": direction.lg ?? direction.md ?? base,
-      gap: gap(g),
+      ...stepVars("dir", direction),
+      ...responsive.style,
       flexWrap: wrap ? "wrap" : undefined,
-      ...anchorFlex(align, base),
       ...(maxWidth !== "none" ? { maxWidth: maxWidths[maxWidth], marginInline: "auto", width: "100%" } : {}),
     } as CSSProperties;
-    return <Items className={cx("qb-stack")} style={style} />;
+    return <Items className={cx("qb-stack", responsive.className)} style={style} />;
   },
 });
 
@@ -61,9 +60,7 @@ export const Grid = defineBlock({
   },
   render: ({ items: Items, columns, gap: g, alignItems }) => {
     const style = {
-      "--qb-cols": columns.base,
-      "--qb-cols-md": columns.md ?? columns.base,
-      "--qb-cols-lg": columns.lg ?? columns.md ?? columns.base,
+      ...stepVars("cols", columns),
       gap: gap(g),
       alignItems,
     } as CSSProperties;
@@ -79,6 +76,9 @@ const ratios = {
   "2:3": [2, 3],
 } as const;
 
+const stacked = "minmax(0, 1fr)";
+const columnTemplate = (ratio: keyof typeof ratios) => ratios[ratio].map((n) => `${n}fr`).join(" ");
+
 export const Columns = defineBlock({
   name: "Columns",
   kind: "layout",
@@ -89,18 +89,26 @@ export const Columns = defineBlock({
   fields: {
     left: f.slot({ label: "Left" }),
     right: f.slot({ label: "Right" }),
-    ratio: f.select(Object.keys(ratios) as (keyof typeof ratios)[], { label: "Ratio", default: "1:1", group: "layout" }),
-    gap: f.step("space", { label: "Gap", default: "lg" }),
+    ratio: f.responsive(f.select(Object.keys(ratios) as (keyof typeof ratios)[], { label: "Ratio", default: "1:1", group: "layout" })),
+    gap: f.responsive(f.step("space", { label: "Gap", default: "lg" })),
     alignItems: f.select(["start", "center", "end", "stretch"], { label: "Vertical alignment", default: "center", group: "layout" }),
     reverseOnMobile: f.toggle({ label: "Right column first on mobile", group: "layout" }),
   },
+  version: 2,
+  migrate: { 2: toResponsive("ratio", "gap") },
   render: ({ left: Left, right: Right, ratio, gap: g, alignItems, reverseOnMobile }) => {
-    const [a, b] = ratios[ratio];
+    const [a, b] = ratios[ratio.base];
+    const template = mapResponsive(ratio, columnTemplate);
+    const responsive = responsiveStyle({
+      gap: mapResponsive(g, gap),
+      // Stacked below md whatever the ratio says.
+      ...(hasOverrides(ratio) ? { columns: { ...template, base: stacked, sm: stacked, md: columnTemplate(valueAt(ratio, "md")) } } : {}),
+    });
     return (
       <div
-        className="qb-columns"
+        className={cx("qb-columns", responsive.className)}
         data-reverse-mobile={reverseOnMobile || undefined}
-        style={{ "--qb-col-a": `${a}fr`, "--qb-col-b": `${b}fr`, gap: gap(g), alignItems } as CSSProperties}
+        style={{ "--qb-col-a": `${a}fr`, "--qb-col-b": `${b}fr`, ...responsive.style, alignItems } as CSSProperties}
       >
         <Left className="qb-column" />
         <Right className="qb-column" />
@@ -137,9 +145,7 @@ export const Container = defineBlock({
       data-border={border || undefined}
       style={
         {
-          "--qb-box-p": gap(padding.base),
-          "--qb-box-p-md": gap(padding.md ?? padding.base),
-          "--qb-box-p-lg": gap(padding.lg ?? padding.md ?? padding.base),
+          ...stepVars("box-p", mapResponsive(padding, gap)),
           borderRadius: `var(--qb-radius-${radius})`,
           boxShadow: shadow === "none" ? undefined : `var(--qb-shadow-${shadow}, none)`,
           ...(maxWidth !== "none" ? { maxWidth: maxWidths[maxWidth], marginInline: "auto" } : {}),
@@ -165,13 +171,7 @@ export const Spacer = defineBlock({
     <div
       aria-hidden="true"
       className="qb-spacer"
-      style={
-        {
-          "--qb-spacer": gap(size.base),
-          "--qb-spacer-md": gap(size.md ?? size.base),
-          "--qb-spacer-lg": gap(size.lg ?? size.md ?? size.base),
-        } as CSSProperties
-      }
+      style={stepVars("spacer", mapResponsive(size, gap))}
     />
   ),
 });

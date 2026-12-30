@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { f, resolveLink, linkTarget, type BlockContext, type LinkValue } from "../../core";
+import { f, resolveLink, linkTarget, stepVars, type BlockContext, type LinkValue, type Responsive } from "../../core";
 import { cx, gap } from "../shared";
 
 /**
@@ -75,10 +75,4 @@ export const columnsField = (base = 1, md = 2, lg = 3) =>
     default: { base, md, lg },
   });
 
-export const colsStyle = (cols: { base: number; md?: number; lg?: number }, g = "md"): CSSProperties =>
-  ({
-    "--qb-cols": cols.base,
-    "--qb-cols-md": cols.md ?? cols.base,
-    "--qb-cols-lg": cols.lg ?? cols.md ?? cols.base,
-    gap: gap(g),
-  }) as CSSProperties;
+export const colsStyle = (cols: Responsive<number>, g = "md"): CSSProperties => ({ ...stepVars("cols", cols), gap: gap(g) });

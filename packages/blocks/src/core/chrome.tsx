@@ -2,6 +2,7 @@ import { imgSource } from "./image";
 import type { CSSProperties, ReactNode } from "react";
 import { resolveMedia, type BlockContext } from "./context";
 import { entranceOptions, f, type InferValues } from "./fields";
+import { hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
 
 /**
  * Section Chrome — the settings every section gets for free.
@@ -16,9 +17,9 @@ export type EdgeShape = (typeof edgeShapes)[number];
 
 export const sectionChromeFields = {
   scheme: f.scheme({ label: "Color scheme", description: "Named palette from the theme. Empty inherits the page scheme." }),
-  width: f.select(["narrow", "content", "wide", "full"], { label: "Width", default: "content", group: "layout" }),
-  spacingTop: f.step("space", { label: "Top spacing", default: "xl", group: "layout" }),
-  spacingBottom: f.step("space", { label: "Bottom spacing", default: "xl", group: "layout" }),
+  width: f.responsive(f.select(["narrow", "content", "wide", "full"], { label: "Width", default: "content", group: "layout" })),
+  spacingTop: f.responsive(f.step("space", { label: "Top spacing", default: "xl", group: "layout" })),
+  spacingBottom: f.responsive(f.step("space", { label: "Bottom spacing", default: "xl", group: "layout" })),
   background: f.group(
     {
       media: f.media({ label: "Background media", accept: "any", translatableAlt: false }),
@@ -68,6 +69,13 @@ export const sectionChromeFields = {
 
 export const sectionChrome = f.group(sectionChromeFields, { label: "Section", collapsed: false });
 export type SectionChromeValue = InferValues<typeof sectionChromeFields>;
+
+const chromeMigration = toResponsive("width", "spacingTop", "spacingBottom");
+export const chromeToResponsive = (props: Record<string, unknown>) =>
+  props.section && typeof props.section === "object" ? { ...props, section: chromeMigration(props.section as Record<string, unknown>) } : props;
+
+const spaceVar = (step: string) => `var(--qb-gap-${step})`;
+const containers = { narrow: "44rem", content: "72rem", wide: "88rem", full: "none" } as const;
 
 // Edge paths in a 100×10 box, drawn in the section's own background colour
 // and protruding outside it (bottom edge below, top edge mirrored above).
@@ -120,19 +128,31 @@ export function SectionChrome({
   const art = resolveMedia(v.art?.media, ctx.metadata);
   const isVideo = bg && /\.(mp4|webm|mov)(\?|$)/i.test(bg.src);
   const hasEdges = v.edges?.top !== "none" || v.edges?.bottom !== "none";
+  // One width for the whole page keeps the attribute the theme CSS reads.
+  const steppedWidth = hasOverrides(v.width);
+  const responsive = responsiveStyle({
+    "section-pt": mapResponsive(v.spacingTop, spaceVar),
+    "section-pb": mapResponsive(v.spacingBottom, spaceVar),
+    ...(steppedWidth
+      ? {
+          container: mapResponsive(v.width, (w) => containers[w]),
+          gutter: mapResponsive(v.width, (w) => (w === "full" ? "0px" : "var(--qb-gap-sm)")),
+          backdrop: mapResponsive(v.width, (w) => (w === "full" ? "0px" : "var(--qb-media-radius)")),
+        }
+      : {}),
+  });
   const style = {
-    "--qb-section-pt": `var(--qb-gap-${v.spacingTop})`,
-    "--qb-section-pb": `var(--qb-gap-${v.spacingBottom})`,
+    ...responsive.style,
     ...(hasEdges ? { "--qb-edge-height": `var(--qb-gap-${v.edges?.height ?? "lg"})` } : {}),
   } as CSSProperties;
 
   return (
     <section
       id={v.anchorId || undefined}
-      className="qb-section"
+      className={["qb-section", responsive.className].filter(Boolean).join(" ")}
       data-block={type}
       data-scheme={v.scheme || undefined}
-      data-width={v.width}
+      data-width={steppedWidth ? undefined : v.width.base}
       data-entrance={v.entrance === "inherit" ? undefined : v.entrance}
       data-edges={hasEdges || undefined}
       data-hide-mobile={v.hideOn?.mobile || undefined}
