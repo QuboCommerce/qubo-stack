@@ -2,7 +2,8 @@ import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
 import { Decorated, defineBlock, f, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive } from "../core";
 import { IconGlyph, iconNames } from "./icons";
-import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize } from "./shared";
+import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
+import { VideoControls, VideoLoader, videoSources } from "./video-player";
 
 const align = () => f.select(alignOptions, { label: "Alignment", default: "inherit", group: "layout" });
 
@@ -471,51 +472,96 @@ export const Image = defineBlock({
 export const Video = defineBlock({
   name: "Video",
   label: "Video",
-  description: "Self-hosted video file with poster; plays muted on a loop like a GIF or shows controls. Same shapes, reveal and parallax as images.",
+  description:
+    "Self-hosted video file with poster: a muted loop like a GIF, or a player with browser, minimal or no controls. Free content can sit on top. Same shapes, reveal and parallax as images.",
   category: "elements",
   icon: "video",
   fields: {
     video: f.media({ label: "Video", accept: "video", translatableAlt: false }),
+    videoAlt: f.media({
+      label: "Second format (optional)",
+      accept: "video",
+      translatableAlt: false,
+      description: "The same video as WebM next to MP4, or the other way round. Each browser loads only one: WebM when it can.",
+    }),
     mobileVideo: f.media({ label: "Mobile video (optional)", accept: "video", translatableAlt: false }),
+    mobileVideoAlt: f.media({ label: "Mobile video, second format (optional)", accept: "video", translatableAlt: false }),
     poster: f.media({ label: "Poster image", translatableAlt: false }),
     mode: f.select(
       [
         { value: "ambient", label: "Loop like a GIF" },
         { value: "player", label: "Player with controls" },
       ],
-      { label: "Mode", default: "ambient", description: "Loops play muted, pause off-screen and show the poster when reduced motion is on." },
+      { label: "Mode", default: "ambient", description: "Both pause off-screen. Loops play muted and show the poster when reduced motion is on." },
     ),
+    controls: f.select(
+      [
+        { value: "native", label: "Browser" },
+        { value: "minimal", label: "Minimal" },
+        { value: "none", label: "None" },
+      ],
+      { label: "Controls (player)", default: "native", description: "Minimal: a play button on the picture, mute and a progress line. None: starts on its own, muted." },
+    ),
+    autoplay: f.toggle({ label: "Start on its own (player)", description: "Starts muted, because browsers block sound until the visitor taps." }),
+    loop: f.toggle({ label: "Repeat (player)", description: "Off: the video stops at the end." }),
+    overlay: f.slot({ label: "On top of the video" }),
+    overlayAnchor: f.anchor({ label: "Position on the video", default: "bottom-left" }),
     aspect: f.responsive(f.select(aspectOptions, { label: "Aspect ratio", default: "16/9", group: "style" })),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
+    shadow: f.select(["none", "sm", "md", "lg"], { label: "Shadow", default: "none", group: "style" }),
+    loading: f.select(
+      [
+        { value: "none", label: "None" },
+        { value: "pulse", label: "Pulse" },
+        { value: "icon", label: "Brand mark" },
+      ],
+      { label: "While loading", default: "none", group: "style", description: "Shown on the frame until the video can play." },
+    ),
     ...mediaFx,
     caption: f.text({ label: "Caption" }),
   },
   version: 2,
   migrate: { 2: toResponsive("aspect") },
-  render: ({ video, mobileVideo, poster, mode, aspect, radius, mask, maskImage, reveal, parallax, caption }, ctx) => {
-    const src = resolveMedia(video, ctx.metadata);
-    if (!src) return <Empty label="Choose a video" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
-    const mobile = resolveMedia(mobileVideo, ctx.metadata);
+  render: (
+    { video, videoAlt, mobileVideo, mobileVideoAlt, poster, mode, controls, autoplay, loop, overlay: Overlay, overlayAnchor, aspect, radius, shadow, loading, mask, maskImage, reveal, parallax, caption },
+    ctx,
+  ) => {
+    const sources = videoSources({ wide: [video, videoAlt], phone: [mobileVideo, mobileVideoAlt] }, ctx.metadata);
+    const main = sources.findLast((s) => !s.media);
+    if (!main) return <Empty label="Choose a video" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const posterMedia = resolveMedia(poster, ctx.metadata);
     const ambient = mode === "ambient";
+    // Without controls nobody could start it. Autoplay is always muted.
+    const auto = ambient || autoplay || controls === "none";
     return (
       <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} caption={caption} ctx={ctx} root={nodeRoot(ctx)}>
         <video
+          // A playing element ignores new sources, so the editor needs a fresh one.
+          key={sources.map((s) => s.src).join()}
           className="qb-video"
           poster={posterMedia?.src}
-          autoPlay={ambient}
-          muted={ambient}
-          loop={ambient}
+          autoPlay={auto}
+          muted={auto}
+          loop={ambient || loop}
           playsInline
-          controls={!ambient}
+          controls={!ambient && controls === "native"}
           disablePictureInPicture={ambient || undefined}
           data-ambient={ambient || undefined}
-          preload={ambient ? "auto" : "metadata"}
+          data-player={ambient ? undefined : controls}
+          data-loading={loading !== "none" ? loading : undefined}
+          data-shadow={shadow !== "none" ? shadow : undefined}
+          preload={auto || loading !== "none" ? "auto" : "metadata"}
           style={{ objectPosition: posterMedia?.objectPosition }}
         >
-          {mobile ? <source src={mobile.src} media="(max-width: 767px)" /> : null}
-          <source src={src.src} />
+          {sources.map((s, i) => (
+            <source key={i} src={s.src} type={s.type} media={s.media} />
+          ))}
         </video>
+        {loading !== "none" ? <VideoLoader look={loading} meta={ctx.metadata} /> : null}
+        {!ambient && controls === "minimal" ? (
+          <VideoControls autoplay={auto} src={main.src} muteSide={overlayAnchor === "bottom-right" ? "start" : "end"} meta={ctx.metadata} />
+        ) : null}
+        <Overlay className="qb-video-overlay" minEmptyHeight={48} style={{ ...anchorFlex(overlayAnchor, "column"), textAlign: textAlignOf(overlayAnchor) }} />
       </MediaFigure>
     );
   },

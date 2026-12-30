@@ -416,9 +416,10 @@ describe("SiteHeader navigation patterns", () => {
 });
 
 describe("media modifiers", () => {
-  const render = (name: string, props: Record<string, unknown>) => {
+  const render = (name: string, props: Record<string, unknown>, metadata: Record<string, unknown> = {}) => {
     const def = registry.get(name)!;
-    return renderToString(def.component({ ...def.defaults, id: `${name}-t`, ...props, puck: { metadata: { theme: hmFroidTheme } } }) as never);
+    const slots = Object.fromEntries(Object.entries(def.fields).flatMap(([k, d]) => (d.kind === "slot" ? [[k, () => null]] : [])));
+    return renderToString(def.component({ ...def.defaults, ...slots, id: `${name}-t`, ...props, puck: { metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
   };
   const image = { url: "https://example.com/a.jpg", alt: "Oven" };
 
@@ -496,6 +497,38 @@ describe("media modifiers", () => {
     expect(out).toContain("data-ambient");
     expect(out).toMatch(/data-reveal="fade"[^]*data-mask="squircle"/);
     expect(render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mode: "player" })).not.toContain("data-ambient");
+  });
+
+  it("offers WebM before MP4 and the phone files before both", () => {
+    const file = (name: string) => ({ url: `https://example.com/${name}`, alt: "" });
+    const sources = (out: string) => [...out.matchAll(/<source src="[^"]*\/([^"/]+)"([^>]*)>/g)].map((m) => [m[1], /type="([^"]+)"/.exec(m[2]!)?.[1], m[2]!.includes("media=")]);
+    const all = { video: file("wide.mp4"), videoAlt: file("wide.webm"), mobileVideo: file("tall.mp4"), mobileVideoAlt: file("tall.webm") };
+    expect(sources(render("Video", all))).toEqual([
+      ["tall.webm", "video/webm", true],
+      ["tall.mp4", "video/mp4", true],
+      ["wide.webm", "video/webm", false],
+      ["wide.mp4", "video/mp4", false],
+    ]);
+    // Chrome refuses the QuickTime type but plays most MOV files, so those carry no type.
+    expect(sources(render("Video", { video: file("wide.mov") }))).toEqual([["wide.mov", undefined, false]]);
+    expect(sources(render("Video", { videoAlt: file("only.webm") }))).toEqual([["only.webm", "video/webm", false]]);
+  });
+
+  it("starts a player on its own only when it is muted", () => {
+    const player = (props: Record<string, unknown>) => /<video[^>]*>/.exec(render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mode: "player", ...props }))![0];
+    expect(player({})).toMatch(/controls=""/);
+    expect(player({})).not.toMatch(/autoplay|muted|loop/i);
+    expect(player({ autoplay: true, loop: true })).toMatch(/(?=.*autoplay)(?=.*muted)(?=.*loop)/i);
+    expect(player({ controls: "none" })).toMatch(/(?=.*autoplay)(?=.*muted)/i);
+    expect(player({ controls: "none" })).not.toContain("controls=");
+    expect(player({ controls: "minimal" })).not.toMatch(/controls=|autoplay|muted/i);
+  });
+
+  it("labels the minimal controls in the language of the page", () => {
+    const out = render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mode: "player", controls: "minimal" }, { locale: "nl-BE" });
+    expect(out).toMatch(/aria-label="Afspelen"[^>]*data-play="Afspelen" data-pause="Pauzeren"/);
+    expect(out).toContain('aria-label="Geluid uit"');
+    expect(render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, controls: "minimal" })).not.toContain("qb-video-ui");
   });
 
   it("keeps the linked card lift by default and offers other hovers", () => {
