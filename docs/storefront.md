@@ -49,6 +49,7 @@ Both need the `blog` capability (404 `not_found` without it). Services: `package
 - Drafts show in both routes when the site preview is unlocked (`x-qubo-preview`), and in the detail route with a token from `createPreviewToken({ siteId, documentId: post.id })`.
 - `bodyHtml` is sanitised on save. It may hold `page:<slug>` and `product:<slug>` links, which the page that renders it must turn into paths. Covers and galleries come back as media URLs with width, height and alt.
 - There is no draft copy of a live post: saving a published post updates the page and revalidates the site.
+- Posts are written in the admin under `/[site]/blog`, shown when the Blog feature is on (Settings, General). Its preview link redirects to `/blog/<slug>` on the site, with a fresh `?preview=` token for a draft, so the post page must pass `preview` on to `getPost`.
 
 ## Languages
 
