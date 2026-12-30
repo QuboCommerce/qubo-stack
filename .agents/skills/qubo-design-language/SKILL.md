@@ -17,7 +17,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Palette, schemes | `theme.palette`, `theme.schemes` | `f.scheme`, `f.token`, RoleRef | `compileTheme` vars |
 | Type (font roles, fluid steps) | `theme.typeset` | `f.fontRole`, `f.step("type")` | `compileTheme` (`--qb-font-<role>*`) |
 | Space, shape, buttons | `theme.space`, `theme.shape`, `theme.buttons` | `f.step("space")` | `compileTheme` |
-| Surfaces (gradients, patterns, grain) | `theme.surfaces` | Chrome `background` | `SectionChrome` |
+| Surfaces (gradients, textures, layered presets: gradient, radial, noise, sparkle, art) | `theme.surfaces` | Chrome `background`, Container `surface`, `theme.frame.canvasSurface` | `SectionChrome`, `SurfaceLayers` (`core/surface.tsx`), one CSS rule per layer from `compileTheme` |
 | Page frame (cards on a canvas, gutters, corners, browser colour, selection, scrollbar) | `theme.frame` | Chrome `shape`, `corners`, `clip` | stylekit `frameRules` + base CSS, `ThemeRoot`, storefront `generateViewport` |
 | Edges, art, entrance | Section Chrome fields | every section | `core/chrome.tsx`, stylekit base CSS |
 | Decor (word highlights per locale) | `theme.decor` | `f.decor` on text fields | `Decorated` / `DecorMark` (`core/decor.tsx`) |

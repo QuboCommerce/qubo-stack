@@ -93,6 +93,20 @@ gradient?: presetId | inline, media?, overlay, grain?: 0..1, pattern?: presetId,
 Theme holds gradient and pattern presets built from palette roles so they recolor per scheme.
 `edges` and `art` stay; `art` gains `parallax` (0..1) and `blend`.
 
+Layered surfaces, as built: `theme.surfaces.presets = [{ id, name, layers }]`, up to six
+layers, painted bottom to top. A layer is `gradient` (a theme gradient by id), `radial`
+(position, shape, stops that are a role at an alpha, `attach` to the section, the page or the
+viewport), `noise`, `sparkle` or `art` (a media asset, a second one from `lg`, fit, position,
+flip, `clipTo` one half), each with an opacity and a blend mode. Built in: `grain-fine`,
+`grain-sand`, `grain-card`, `spotlight`. They are used by id in Chrome `background.surface`,
+Container `surface` and `frame.canvasSurface`; `gradient` and `texture` keep working.
+
+Paint order in a section: media, overlay, gradient, texture, surface, effect, art, content.
+`SurfaceLayers` renders each layer as a direct child of the box it paints, because a wrapper
+would isolate the blend modes from the box's background. A box without a stacking context of
+its own takes `data-surface-host`. A surface lies under the content: grain that must also
+cover a card on the canvas goes in that card's own surface.
+
 ### 2.4 Motion (theme, extend) + Chrome `reveal` + element `hover`
 - Tokens: `motion.durations = { fast, base, slow, page }`, `motion.easings = { standard,
   emphasized, exit, spring }` (cubic-bezier strings); `profile` and reduced-motion stay.
