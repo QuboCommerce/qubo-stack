@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Check, Copy, FileText, LayoutTemplate, Package, Plus, Trash2, X } from "lucide-react";
+import { Check, Copy, FileText, LayoutTemplate, Newspaper, Package, Plus, Trash2, X } from "lucide-react";
 import { formatBytes } from "@qubo/storage";
 import type { MediaItem } from "@qubo/storage/media";
 import { deleteMediaAction, mediaUsageAction, tagMediaAction, updateMediaAction, type MediaUsage } from "@/app/media-actions";
@@ -120,7 +120,7 @@ export function Details({
       if (next) onChange(next);
     });
 
-  const uses = usage ? usage.documents.length + usage.products.length : 0;
+  const uses = usage ? usage.documents.length + usage.products.length + usage.posts.length : 0;
 
   return (
     <aside className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-l p-3 text-sm" aria-label={t("label")}>
@@ -220,6 +220,19 @@ export function Details({
                 <Link href={`/${site}/products/${p.id}`} className="flex items-center gap-1.5 hover:underline">
                   <Package className="size-3 text-muted-foreground" /> {p.name}
                 </Link>
+              </li>
+            ))}
+            {usage.posts.map((p) => (
+              <li key={p.id}>
+                {p.here ? (
+                  <Link href={`/${site}/blog/${p.id}`} className="flex items-center gap-1.5 hover:underline">
+                    <Newspaper className="size-3 text-muted-foreground" /> {p.title}
+                  </Link>
+                ) : (
+                  <span className="flex items-center gap-1.5">
+                    <Newspaper className="size-3 text-muted-foreground" /> {p.title}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
