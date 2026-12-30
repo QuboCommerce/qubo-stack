@@ -2,8 +2,9 @@ import { db } from "@qubo/db/client";
 import { createHash } from "node:crypto";
 import { asset, assetTag, assetUsage, document, page, post, product, productImage, productVariant, site } from "@qubo/db/schema";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, like, lt, not, notLike, or, sql, type SQL } from "drizzle-orm";
-import { assetIdFromUrl, checkFile, cleanFilename, extOf, mediaKey, mediaUrl, problemMessage, RASTER_EXTS, VARIANT_FORMATS, VARIANT_WIDTHS, variantKey, type FileKind } from "./index";
+import { assetIdFromUrl, checkFile, cleanFilename, extOf, mediaKey, mediaUrl, problemMessage, RASTER_EXTS, VARIANT_FORMATS, VARIANT_WIDTHS, variantKey, type FileKind, type FileProblem } from "./index";
 import { dimensions, storage } from "./server";
+import { probeVideo } from "./video";
 
 /**
  * Media library. Assets belong to an organisation (the business); `siteId`
@@ -54,19 +55,20 @@ export const toMediaItem = (a: typeof asset.$inferSelect, tags: string[] = []): 
 });
 
 /** `duplicate`: the same bytes were already in the library, so that file is returned instead. */
-export type UploadResult = { ok: true; item: MediaItem; duplicate?: boolean } | { ok: false; error: string };
+export type UploadResult = { ok: true; item: MediaItem; duplicate?: boolean } | { ok: false; error: string; problem: FileProblem };
 
 export async function uploadAsset(input: { orgId: string; siteId: string | null; userId: string; filename: string; bytes: Uint8Array; alt?: string }): Promise<UploadResult> {
   const filename = cleanFilename(input.filename);
   const checked = checkFile("media", filename, input.bytes);
-  if (!checked.ok) return { ok: false, error: problemMessage(checked.problem, filename, "media") };
+  if (!checked.ok) return { ok: false, error: problemMessage(checked.problem, filename, "media"), problem: checked.problem };
   const sha256 = createHash("sha256").update(input.bytes).digest("hex");
   const [same] = await db.select().from(asset).where(and(eq(asset.organizationId, input.orgId), eq(asset.sha256, sha256))).limit(1);
   if (same) return { ok: true, item: (await withTags([same]))[0]!, duplicate: true };
   const id = crypto.randomUUID();
   const key = mediaKey(input.orgId, id, checked.file.ext);
   await storage().put(key, input.bytes, checked.file.mime);
-  const dims = checked.file.kind === "image" ? dimensions(input.bytes) : null;
+  const video = checked.file.kind === "video" ? await probeVideo(input.bytes, checked.file.ext) : null;
+  const dims = checked.file.kind === "image" ? dimensions(input.bytes) : video;
   const [row] = await db
     .insert(asset)
     .values({
@@ -79,11 +81,15 @@ export async function uploadAsset(input: { orgId: string; siteId: string | null;
       size: input.bytes.byteLength,
       width: dims?.width ?? null,
       height: dims?.height ?? null,
+      duration: video?.duration ?? null,
       alt: input.alt?.trim().slice(0, 300) ?? "",
       sha256,
       createdById: input.userId,
     })
     .returning();
+  // The poster is an ordinary library image, so any image field can use it.
+  if (video?.poster)
+    await uploadAsset({ ...input, filename: `${filename.replace(/\.[^.]+$/, "")}-poster.jpg`, bytes: video.poster }).catch((e) => console.error("[media] poster not stored", key, e));
   return { ok: true, item: toMediaItem(row!) };
 }
 

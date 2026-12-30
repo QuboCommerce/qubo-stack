@@ -178,6 +178,12 @@ the storefront 404s on them and 302s `/admin*` to the panel. The panel opens the
 `serveMedia`), so block and product image URLs are relative and work on every host of a site. Files
 are immutable (a new upload gets a new id) and cached for a year.
 
+Original files answer byte ranges (`206`, `416`), `HEAD` and `If-None-Match`, which Safari needs to
+play video and every browser needs to seek. Resized images (`?w=`) do not. Videos may be MP4, WebM
+or MOV up to 200 MB; the library warns above 25 MB (`MAX_VIDEO_BYTES`, `WARN_VIDEO_BYTES` in
+`@qubo/storage`). When `ffmpeg` and `ffprobe` are on the admin's PATH, an upload also stores the
+video's size and duration and adds a poster frame to the library; without them it is skipped.
+
 ## Section kits
 
 A section kit is a family of blocks that carries its own CSS, icons and behaviour, for a design

@@ -7,14 +7,18 @@ import { AwsClient } from "aws4fetch";
 import { imageSize } from "image-size";
 
 export * from "./index";
-import { FILE_TYPES, mediaKeyFromPath, RASTER_EXTS, serveHeaders, snapWidth, variantKey, type VariantFormat } from "./index";
+import { FILE_TYPES, mediaKeyFromPath, parseRange, RASTER_EXTS, serveHeaders, snapWidth, variantKey, type ByteRange, type VariantFormat } from "./index";
 
+/** `size` is the length of `body`: the range when one was asked for, otherwise the whole file. */
 export type StoredFile = { body: ReadableStream<Uint8Array>; size: number };
 
 export interface StorageDriver {
   readonly name: "disk" | "s3";
   put(key: string, bytes: Uint8Array, mime: string): Promise<void>;
-  get(key: string): Promise<StoredFile | null>;
+  /** The file as a stream, or only `range` of it. The range must lie inside the file. */
+  get(key: string, range?: ByteRange): Promise<StoredFile | null>;
+  /** Size in bytes without opening the file, or null when it doesn't exist. */
+  size(key: string): Promise<number | null>;
   delete(key: string): Promise<void>;
 }
 
@@ -46,11 +50,17 @@ function diskDriver(root: string): StorageDriver {
       await writeFile(tmp, bytes);
       await rename(tmp, p);
     },
-    async get(key) {
-      const p = path(key);
-      const s = await stat(p).catch(() => null);
-      if (!s?.isFile()) return null;
-      return { body: Readable.toWeb(createReadStream(p)) as unknown as ReadableStream<Uint8Array>, size: s.size };
+    async get(key, range) {
+      const size = await this.size(key);
+      if (size === null) return null;
+      // Counted in bytes: some Node versions count chunks by default and would read a whole video ahead of a slow client.
+      const strategy = new ByteLengthQueuingStrategy({ highWaterMark: 256 * 1024 });
+      const body = Readable.toWeb(createReadStream(path(key), range), { strategy }) as unknown as ReadableStream<Uint8Array>;
+      return { body, size: range ? range.end - range.start + 1 : size };
+    },
+    async size(key) {
+      const s = await stat(path(key)).catch(() => null);
+      return s?.isFile() ? s.size : null;
     },
     async delete(key) {
       await rm(path(key), { force: true });
@@ -68,11 +78,20 @@ function s3Driver(endpoint: string, bucket: string, accessKeyId: string, secretA
       const res = await aws.fetch(url(key), { method: "PUT", body: bytes as unknown as ArrayBuffer, headers: { "content-type": mime } });
       if (!res.ok) throw new Error(`Storage PUT ${res.status}: ${(await res.text()).slice(0, 200)}`);
     },
-    async get(key) {
-      const res = await aws.fetch(url(key));
+    async get(key, range) {
+      const res = await aws.fetch(url(key), range ? { headers: { range: `bytes=${range.start}-${range.end}` } } : {});
       if (res.status === 404) return null;
-      if (!res.ok || !res.body) throw new Error(`Storage GET ${res.status}`);
-      return { body: res.body, size: Number(res.headers.get("content-length") ?? 0) };
+      if (!res.ok || !res.body || (range && res.status !== 206)) {
+        await res.body?.cancel().catch(() => {});
+        throw new Error(`Storage GET ${res.status}${range ? " for a range" : ""}`);
+      }
+      return { body: res.body, size: range ? range.end - range.start + 1 : Number(res.headers.get("content-length") ?? 0) };
+    },
+    async size(key) {
+      const res = await aws.fetch(url(key), { method: "HEAD" });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Storage HEAD ${res.status}`);
+      return Number(res.headers.get("content-length") ?? 0);
     },
     async delete(key) {
       const res = await aws.fetch(url(key), { method: "DELETE" });
@@ -247,6 +266,42 @@ async function serveVariant(org: string, assetId: string, source: string, ext: s
   return bytes ? new Response(bytes, { headers: headers(bytes.byteLength) }) : null;
 }
 
+const listsTag = (header: string, etag: string) => header.trim() === "*" || header.split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
+
+/** The stored file as it is, with byte ranges (Safari plays no video without them), `HEAD` and `If-None-Match`. */
+async function serveOriginal(key: string, ext: string, assetId: string, request: Request | undefined, extra: Record<string, string>): Promise<Response> {
+  // The bytes behind an id never change, so the id is a strong validator.
+  const etag = `"${assetId}"`;
+  const headers = (size: number) => ({ ...serveHeaders(FILE_TYPES[ext]!.mime, size, { immutable: true }), "accept-ranges": "bytes", etag, ...extra });
+  const asked = (name: string) => request?.headers.get(name) ?? null;
+  const notFound = () => new Response("Not found", { status: 404 });
+
+  const known = asked("if-none-match");
+  const head = request?.method === "HEAD";
+  const ifRange = asked("if-range");
+  const wanted = !head && (ifRange === null || ifRange.trim() === etag) ? asked("range") : null;
+
+  if (known || head || wanted) {
+    const size = await storage().size(key);
+    if (size === null) return notFound();
+    if (known && listsTag(known, etag)) {
+      const { "content-length": _, ...rest } = headers(size) as Record<string, string>;
+      return new Response(null, { status: 304, headers: rest });
+    }
+    if (head) return new Response(null, { headers: headers(size) });
+    const range = parseRange(wanted, size);
+    if (range === "unsatisfiable")
+      return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}`, "accept-ranges": "bytes", "cache-control": "no-store" } });
+    if (range) {
+      const part = await storage().get(key, range);
+      if (!part) return notFound();
+      return new Response(part.body, { status: 206, headers: { ...headers(part.size), "content-range": `bytes ${range.start}-${range.end}/${size}` } });
+    }
+  }
+  const file = await storage().get(key);
+  return file ? new Response(file.body, { headers: headers(file.size) }) : notFound();
+}
+
 /**
  * `GET /api/media/<org>/<asset>.<ext>`: public, immutable (a new upload is a new id).
  * `?w=<n>` on a raster image returns a resized copy no wider than the snapped width, cached under `variants/`.
@@ -267,11 +322,7 @@ export async function serveMedia(segments: string[], request?: Request): Promise
       });
       if (variant) return variant;
     }
-    const file = await storage().get(parsed.key);
-    if (!file) return new Response("Not found", { status: 404 });
-    const headers: Record<string, string> = serveHeaders(FILE_TYPES[parsed.ext]!.mime, file.size, { immutable: true });
-    if (resizable) headers.vary = "Accept";
-    return new Response(file.body, { headers });
+    return await serveOriginal(parsed.key, parsed.ext, parsed.assetId, request, resizable ? { vary: "Accept" } : {});
   } catch (e) {
     if (e instanceof StorageNotConfigured) return new Response("Storage is not configured", { status: 503 });
     console.error("[media] read failed", parsed.key, e);

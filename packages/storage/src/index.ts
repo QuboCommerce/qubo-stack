@@ -17,6 +17,8 @@ const isJson = (b: Uint8Array) => {
     return false;
   }
 };
+/** Older QuickTime files have no `ftyp` box and open on one of the others. */
+const isMov = (b: Uint8Array) => ["ftyp", "moov", "mdat", "wide", "free", "skip"].some((box) => ascii(b, 4, box));
 const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
 
 /** Extension → rule. Content is sniffed, so a renamed file can't pass as another type. */
@@ -28,6 +30,7 @@ export const FILE_TYPES: Record<string, TypeRule> = {
   avif: { mime: "image/avif", kind: "image", sniff: (b) => ascii(b, 4, "ftypavi") },
   svg: { mime: "image/svg+xml", kind: "image", sniff: isSvg },
   mp4: { mime: "video/mp4", kind: "video", sniff: (b) => ascii(b, 4, "ftyp") },
+  mov: { mime: "video/quicktime", kind: "video", sniff: isMov },
   webm: { mime: "video/webm", kind: "video", sniff: (b) => b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 },
   pdf: { mime: "application/pdf", kind: "document", sniff: (b) => ascii(b, 0, "%PDF") },
   docx: { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", kind: "document", sniff: isZip },
@@ -39,14 +42,21 @@ export const FILE_TYPES: Record<string, TypeRule> = {
 };
 const ALIASES: Record<string, string> = { jpeg: "jpg", jpe: "jpg" };
 
+/** Biggest video the media library takes. The admin's `proxyClientMaxBodySize` (next.config.ts) must stay above it. */
+export const MAX_VIDEO_BYTES = 200e6;
+/** Bigger videos are accepted with a warning: they are heavy on mobile data. */
+export const WARN_VIDEO_BYTES = 25e6;
+const MAX_IMAGE_BYTES = 20e6;
+const MAX_DOCUMENT_BYTES = 20e6;
+
 /** Where a file is going decides what it may be. */
 export const UPLOAD_PROFILES = {
   /** Site media library: images, short videos and plain documents, public. Office files stay out until they have a story. */
-  media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "mp4", "webm", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: 20e6, video: 100e6, document: 20e6 } },
+  media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "mp4", "webm", "mov", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: MAX_IMAGE_BYTES, video: MAX_VIDEO_BYTES, document: MAX_DOCUMENT_BYTES } },
   /** Files a visitor sends in chat: small, private, temporary. */
   chat: { types: ["jpg", "png", "gif", "webp", "pdf"], maxBytes: { image: 10e6, video: 0, document: 10e6 } },
   /** Files that arrive with e-mail or a form: private. */
-  inbox: { types: ["jpg", "png", "gif", "webp", "avif", "pdf", "docx", "xlsx", "txt", "csv", "mp4"], maxBytes: { image: 20e6, video: 40e6, document: 20e6 } },
+  inbox: { types: ["jpg", "png", "gif", "webp", "avif", "pdf", "docx", "xlsx", "txt", "csv", "mp4"], maxBytes: { image: MAX_IMAGE_BYTES, video: 40e6, document: MAX_DOCUMENT_BYTES } },
 } as const satisfies Record<string, { types: string[]; maxBytes: Record<FileKind, number> }>;
 export type UploadProfile = keyof typeof UPLOAD_PROFILES;
 
@@ -65,6 +75,21 @@ export const extOf = (filename: string) => {
 export type CheckedFile = { ext: string; mime: string; kind: FileKind };
 export type FileProblem = "type" | "content" | "size" | "empty";
 
+/** Size limit for a file by its name, in bytes; 0 for a type the profile doesn't take. */
+export function maxBytesFor(profile: UploadProfile, filename: string): number {
+  const ext = extOf(filename);
+  const p = UPLOAD_PROFILES[profile];
+  return (p.types as readonly string[]).includes(ext) ? p.maxBytes[FILE_TYPES[ext]!.kind] : 0;
+}
+/** True when a file of a supported type is over its limit; needs no bytes, so a browser can ask before uploading. */
+export function exceedsLimit(profile: UploadProfile, filename: string, size: number): boolean {
+  const max = maxBytesFor(profile, filename);
+  return max > 0 && size > max;
+}
+export const isLargeVideo = (kind: FileKind, size: number) => kind === "video" && size > WARN_VIDEO_BYTES;
+/** Limits are decimal megabytes, so messages count the same way. */
+export const toMb = (bytes: number) => Math.round(bytes / 1e6);
+
 /** Validates name + bytes against a profile. */
 export function checkFile(profile: UploadProfile, filename: string, bytes: Uint8Array): { ok: true; file: CheckedFile } | { ok: false; problem: FileProblem } {
   const p = UPLOAD_PROFILES[profile];
@@ -72,7 +97,7 @@ export function checkFile(profile: UploadProfile, filename: string, bytes: Uint8
   const rule = FILE_TYPES[ext];
   if (!rule || !(p.types as readonly string[]).includes(ext)) return { ok: false, problem: "type" };
   if (!bytes.byteLength) return { ok: false, problem: "empty" };
-  if (bytes.byteLength > p.maxBytes[rule.kind]) return { ok: false, problem: "size" };
+  if (exceedsLimit(profile, filename, bytes.byteLength)) return { ok: false, problem: "size" };
   if (!rule.sniff(bytes)) return { ok: false, problem: "content" };
   return { ok: true, file: { ext, mime: rule.mime, kind: rule.kind } };
 }
@@ -81,7 +106,7 @@ export const problemMessage = (problem: FileProblem, filename: string, profile: 
   ({
     type: `${filename}: this file type isn't supported here (${UPLOAD_PROFILES[profile].types.join(", ")}).`,
     content: `${filename}: the file doesn't match its extension.`,
-    size: `${filename}: too large (max ${Math.round(Math.max(...Object.values(UPLOAD_PROFILES[profile].maxBytes)) / 1e6)} MB).`,
+    size: `${filename}: too large (max ${toMb(maxBytesFor(profile, filename))} MB).`,
     empty: `${filename}: the file is empty.`,
   })[problem];
 
@@ -160,6 +185,24 @@ export function serveHeaders(mime: string, size: number, opts: { immutable: bool
   };
   if (opts.download) h["content-disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(opts.download)}`;
   return h;
+}
+
+export type ByteRange = { start: number; end: number };
+/**
+ * A `Range` header against a file of `size` bytes, `end` inclusive. Null means
+ * "send the whole file": no header, not bytes, malformed, or several ranges.
+ */
+export function parseRange(header: string | null, size: number): ByteRange | "unsatisfiable" | null {
+  const m = header?.trim().match(/^bytes=\s*(\d*)\s*-\s*(\d*)$/i);
+  if (!m || (!m[1] && !m[2])) return null;
+  if (!m[1]) {
+    const length = Math.min(Number(m[2]), size);
+    return length ? { start: size - length, end: size - 1 } : "unsatisfiable";
+  }
+  const start = Number(m[1]);
+  const end = m[2] ? Number(m[2]) : Infinity;
+  if (end < start) return null;
+  return start < size ? { start, end: Math.min(end, size - 1) } : "unsatisfiable";
 }
 
 export const formatBytes = (n: number) =>
