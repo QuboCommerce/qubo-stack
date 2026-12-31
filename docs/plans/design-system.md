@@ -194,9 +194,10 @@ canvas it stays visible, with a dashed outline. Short messages come from `showTo
 HTML is the panels below each other, each with its heading; `runtime/tabs.ts` makes them tabs and
 CSS swaps the bar for the headings, so search engines, print and pages without JavaScript get
 everything. A panel's id is its anchor, and `#anchor` (or the id of anything inside a panel) opens
-it. The Studio rebuilds slot content on every render, so the canvas remembers the open tab per
-node id and puts it back before the next paint. `Text` has `numbered` (h2 as article, h3 as
-clause, CSS counters, wording from `document-words.ts`) and `measure` for the line length.
+it. The Studio rebuilds slot content when a block or the editor config changes, so the canvas
+remembers the open tab per node id and puts it back before the next paint. `Text` has `numbered`
+(h2 as article, h3 as clause, CSS counters, wording from `document-words.ts`) and `measure` for
+the line length.
 
 ### 2.11 Consent (site setting) + gated third-party content
 

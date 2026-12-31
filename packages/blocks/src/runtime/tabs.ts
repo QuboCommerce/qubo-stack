@@ -18,7 +18,7 @@ function parts(root: HTMLElement) {
   };
 }
 
-/** Studio only: the open tab per node id. The editor rebuilds slot content on every render, which would close it. */
+/** Studio only: the open tab per node id. The editor rebuilds slot content when the block or its config changes, which would close it. */
 const opened = new Map<string, number>();
 
 function show(root: HTMLElement, index: number) {

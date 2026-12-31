@@ -99,6 +99,10 @@ const usePuck = createUsePuck();
 const readOnlyPermissions = { drag: false, duplicate: false, delete: false, edit: false, insert: false };
 const editPermissions = { drag: true, duplicate: true, delete: true, edit: true, insert: true };
 const ROOT_ZONE = "root:default-zone";
+// Puck rebuilds every slot on the canvas when `plugins` changes identity, which drops the focus of
+// inline text. It also makes a new list itself when `plugins` is unset and another prop changes.
+const puckFrame = { enabled: true };
+const puckPlugins: never[] = [];
 
 // ------------------------------------------------------------ breakpoints ---
 
@@ -248,7 +252,8 @@ export function StudioEditor(props: StudioEditorProps) {
           data={editor.data as Partial<Data>}
           onChange={onChange}
           metadata={metadata}
-          iframe={{ enabled: true }}
+          iframe={puckFrame}
+          plugins={puckPlugins}
           overrides={overrides}
           permissions={following ? readOnlyPermissions : editPermissions}
         >
