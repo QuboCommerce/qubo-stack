@@ -218,6 +218,13 @@
       "when": 1798608554380,
       "tag": "0030_business_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798694891026,
+      "tag": "0031_site_consent",
+      "breakpoints": true
     }
   ]
 }
