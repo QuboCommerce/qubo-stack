@@ -270,6 +270,15 @@ A page has a `kind`. `page` is the default; `app` is a screen of the installed s
 footer or search listing, and with padding for the notch and the home bar. `pageKinds` in
 `page-settings.ts` says per kind what is left out, so a new kind is a new row there.
 
+### 2.15 Screens (table) and the `screen` page kind
+
+A screen is a TV in the venue: a row with a token, a page, an orientation and "default". A page of
+kind `screen` has no header, footer or overlay and is not in search. The storefront plays it in a
+frame of exactly 1920 x 1080 (or 1080 x 1920) that is scaled to fit, so breakpoints and `vw` behave
+the same on every TV. A portrait screen on a landscape TV gets bars at the sides, it is not turned.
+The Studio opens these pages at the TV size. What does not fit in the height is cut off on the TV.
+Not there yet: playlists, schedules, differences per screen, playing after a restart without network.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already

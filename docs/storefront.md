@@ -244,6 +244,21 @@ and `/manifest.webmanifest` and `/app-icon/*` answer 404.
 - A page with kind `app` has no header, footer or index listing and stays out of the sitemap.
 - There is no service worker: the installed site needs a connection.
 
+## Screens
+
+Pages on TVs in the venue, made in the admin under Screens (`screen` table, `@qubo/studio`
+`screens.ts`). The TV opens `/screen/<token>`; `/screen` opens the site's default screen.
+
+- `components/screen-player.tsx` shows the page in a frame of exactly 1920 x 1080 or 1080 x 1920 and
+  scales it to the TV. Pages of kind `screen` have no header, footer, overlay, analytics or chat.
+- Every 30 seconds the player asks `/api/screen/<token>/version`. That request is also the "last seen"
+  in the admin. On a new version the next frame loads behind the current one, then they swap.
+- The page also reloads once an hour, because prices change without a publish.
+- Without a connection the current page stays. After a restart of the TV it needs the network.
+- An unknown address, or a page that is not published, shows a neutral notice.
+- `?preview=1` (the preview link in the admin) does not count as "last seen".
+- The plan limit is only checked in the admin. Playback never looks at it.
+
 ## Media
 
 `/api/media/<org>/<asset>.<ext>` serves media-library files straight from storage (`@qubo/storage`
