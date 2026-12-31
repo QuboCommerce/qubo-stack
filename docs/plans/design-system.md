@@ -227,6 +227,19 @@ JavaScript never sees one.
 Every section can also be hidden in the browser or in the installed app (`hideOn.browser`,
 `hideOn.standalone`, CSS `display-mode`). The Studio ignores these two so the section stays editable.
 
+### 2.13 Image cluster
+
+`ImageCluster` (`library/cluster.tsx`) arranges one to four pictures as cards: single, pair, trio or a
+two by two square, by how many have a file. `clusterLayout` is a pure function that returns every place
+in card widths, so CSS scales the whole cluster with one length, `--qb-cluster-u`, and it shrinks to its
+container without a script.
+
+- Cards share one height. The size is the average card width, and Fine-tune `maxWidth` narrows it further.
+- Cards are laid out at the size they are drawn, never scaled up, so `sizes` picks the right variant.
+- A place is a set of `--qb-slot-*` variables. `runtime/cluster.ts` rotates by handing them to other
+  cards, on a timer that only runs on screen in a visible tab, or on a click.
+- Reduced motion, motion profile `none` and the Studio canvas keep the cluster as rendered.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already
