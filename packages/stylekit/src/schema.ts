@@ -378,7 +378,7 @@ export type ButtonEmphasis = (typeof buttonEmphases)[number];
 
 // ----------------------------------------------------------------- motion ---
 
-export const entrancePresets = ["none", "fade", "rise", "scale", "blur", "mask", "slide"] as const;
+export const entrancePresets = ["none", "fade", "rise", "scale", "blur", "mask", "slide", "slide-start", "slide-end"] as const;
 export type EntrancePreset = (typeof entrancePresets)[number];
 
 /** Named curves offered next to a free cubic-bezier input. */

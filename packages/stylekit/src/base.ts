@@ -216,6 +216,10 @@ ${cardGaps}
 @keyframes ${p}-blur { from { opacity: 0; filter: blur(8px); } }
 @keyframes ${p}-mask { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes ${p}-slide { from { opacity: 0; transform: translateX(calc(-1 * var(--${p}-entrance-distance) * 2)); } }
+/* From the start or the end of the line, so they mirror in right-to-left languages. */
+@keyframes ${p}-slide-start { from { opacity: 0; transform: translateX(calc(-30px * var(--${p}-inline-dir, 1))); } }
+@keyframes ${p}-slide-end { from { opacity: 0; transform: translateX(calc(30px * var(--${p}-inline-dir, 1))); } }
+[dir="rtl"] { --${p}-inline-dir: -1; }
 @supports (animation-timeline: view()) {
   [data-entrance]:not([data-entrance="none"]) {
     animation: var(--${p}-entrance-name) linear both;
@@ -229,6 +233,19 @@ ${cardGaps}
 [data-entrance="blur"] { --${p}-entrance-name: ${p}-blur; }
 [data-entrance="mask"] { --${p}-entrance-name: ${p}-mask; }
 [data-entrance="slide"] { --${p}-entrance-name: ${p}-slide; }
+[data-entrance="slide-start"] { --${p}-entrance-name: ${p}-slide-start; }
+[data-entrance="slide-end"] { --${p}-entrance-name: ${p}-slide-end; }
+
+/* Elements enter once, in their own time: on load here, and runtime/entrance.ts holds the ones still off screen.
+   \`backwards\` only, so nothing of the animation stays on the element afterwards. */
+.${p}-enter, .${p}-enter-items > * {
+  --${p}-entrance-distance: 30px;
+  animation: var(--${p}-enter-name) var(--${p}-enter-time, 600ms) var(--${p}-ease) var(--${p}-enter-delay, 0ms) backwards;
+}
+.${p}-enter-items > .${p}-enter-none { animation: none; }
+/* An element waiting beside its place must not widen the page on phones. */
+[data-theme]:has(.${p}-enter-x) { overflow-x: clip; }
+@media print { .${p}-enter, .${p}-enter-items > * { animation: none !important; } }
 
 /* ---- decor: marks on word ranges (data-decor = preset id, data-decor-kind) */
 .${p}-decor { position: relative; white-space: nowrap; }
@@ -426,6 +443,7 @@ html[data-${p}-intro-stage] .${p}-site-header { animation: none !important; }
   .${p}-intro-screen { display: none; }
   .${p}-intro-screen[data-staged][data-stage][data-contained] { display: none; }
   [data-entrance] { animation: none !important; }
+  .${p}-enter, .${p}-enter-items > * { animation: none !important; }
   .${p}-button { transition: none; }
   .${p}-button::before { animation: none; }
   .${p}-button::after { transition: none; }

@@ -138,6 +138,9 @@ cover a card on the canvas goes in that card's own surface.
   emphasized, exit, spring }` (cubic-bezier strings); `profile` and reduced-motion stay.
 - Reveal (replaces `entrance`): `{ preset: fade|rise|scale|blur|mask|wipe, stagger, duration?,
   delay?, once }`. Children of Grid/Columns/Stack stagger automatically.
+- Built so far for elements: `entrance` and `entranceDelay` on Stack, Container and Image, per
+  side on Columns and per item on Grid. They play once in time, and the runtime holds those off
+  screen or behind the intro. `slide-start` and `slide-end` mirror in right-to-left languages.
 - Hover: element modifier for Card/Image/Button: lift, zoom, tilt, underline-slide.
 - Transitions: `motion.transitions = { active: presetId | "none", presets: [{ id, kind:
   "translucent" | "icon" | "fullscreen" | "wipe", background: solid|gradient|role, icon: {

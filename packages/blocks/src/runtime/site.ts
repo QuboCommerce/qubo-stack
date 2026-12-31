@@ -1,6 +1,7 @@
 import type { Theme, Transition } from "@qubo/stylekit";
 import { inSchedule, startEffects } from "./effects";
 import { startChapters } from "./chapters";
+import { startEntrances } from "./entrance";
 import { startMedia } from "./media";
 import { startVideos } from "./video";
 import { startZoom } from "./zoom";
@@ -102,9 +103,13 @@ function startTransitions(win: Window, theme: TransitionTheme, t: Transition | n
     const came = theme.motion.transitions.find((x) => x.id === arrivingId) ?? t;
     if (came) {
       const run = createTransition(themeHost(doc), came, { theme, covered: true, reduced });
+      html.setAttribute("data-qb-covered", "");
       const since = record?.t ?? Date.now();
       void Promise.race([Promise.all([loaded(win), sleep(since + came.minVisible - Date.now())]), sleep(MAX_HOLD)])
-        .then(() => run.uncover())
+        .then(() => {
+          html.removeAttribute("data-qb-covered");
+          return run.uncover();
+        })
         .then(() => run.remove());
     }
   }
@@ -217,6 +222,8 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
     doc.documentElement.removeAttribute("data-qb-arriving");
     doc.getElementById("qb-arrival")?.remove();
   }
+  // After the transition, which says whether the page is still covered.
+  if (!still) stops.push(startEntrances(doc));
   stops.push(startNudges(doc));
 
   return () => stops.forEach((s) => s());

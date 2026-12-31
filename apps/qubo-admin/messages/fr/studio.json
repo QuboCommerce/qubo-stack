@@ -287,7 +287,9 @@
           "scale": "Zoom",
           "blur": "Netteté progressive",
           "mask": "Révélation",
-          "slide": "Glissement"
+          "slide": "Glissement",
+          "slide-start": "Glissement depuis le début",
+          "slide-end": "Glissement depuis la fin"
         },
         "easing": "Courbe d'accélération",
         "custom": "Personnalisée",

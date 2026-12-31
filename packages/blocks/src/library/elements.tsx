@@ -3,6 +3,7 @@ import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
 import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
 import { documentWords } from "./document-words";
+import { entranceFields, entranceStyle } from "./entrance";
 import { IconGlyph, iconNames } from "./icons";
 import { breaksHelp, typeFields, typeStyle } from "./type";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
@@ -263,6 +264,7 @@ function MediaFigure({
   annotations,
   ctx,
   root,
+  enter,
   children,
 }: {
   fx: MediaFxValues;
@@ -275,6 +277,7 @@ function MediaFigure({
   annotations?: Annotation[];
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
   root?: NodeRoot;
+  enter?: ReturnType<typeof entranceStyle>;
   children: ReactNode;
 }) {
   const pins = (annotations ?? []).filter((a) => a.label);
@@ -316,6 +319,7 @@ function MediaFigure({
       after={legend}
       ctx={ctx}
       root={root}
+      enter={enter}
     >
       {children}
     </MediaFigureBase>
@@ -355,6 +359,7 @@ function MediaFigureBase({
   after,
   ctx,
   root,
+  enter,
   children,
 }: {
   fx: MediaFxValues;
@@ -371,6 +376,7 @@ function MediaFigureBase({
   after?: ReactNode;
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
   root?: NodeRoot;
+  enter?: ReturnType<typeof entranceStyle>;
   children: ReactNode;
 }) {
   const maskSrc = fx.mask === "custom" ? resolveMedia(fx.maskImage, ctx.metadata)?.src : undefined;
@@ -380,7 +386,8 @@ function MediaFigureBase({
   return (
     <figure
       {...root}
-      className="qb-figure"
+      className={cx("qb-figure", enter?.className)}
+      style={enter?.style}
       data-annotated={annotated || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
       data-hover={hover && hover !== "none" ? hover : undefined}
@@ -431,6 +438,7 @@ export const Image = defineBlock({
     ),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
     ...mediaFx,
+    ...entranceFields,
     hover: f.select(
       [
         { value: "none", label: "None" },
@@ -457,7 +465,8 @@ export const Image = defineBlock({
   },
   version: 2,
   migrate: { 2: toResponsive("aspect") },
-  render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority }, ctx) => {
+  render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority, ...own }, ctx) => {
+    const enter = entranceStyle(own, ctx);
     const media = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
     if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
@@ -478,7 +487,8 @@ export const Image = defineBlock({
     );
     return (
       <MediaFigure
-        fx={{ mask, maskImage, reveal, parallax }}
+        // Both animate the figure, so an entrance replaces the scroll reveal.
+        fx={{ mask, maskImage, reveal: enter.style ? "none" : reveal, parallax }}
         aspect={aspect}
         radius={radius}
         hover={hover}
@@ -488,6 +498,7 @@ export const Image = defineBlock({
         annotations={annotations}
         ctx={ctx}
         root={nodeRoot(ctx)}
+        enter={enter}
       >
         {href && !ctx.isEditing ? (
           <a className="qb-media-link" href={href} {...linkTarget(link)}>

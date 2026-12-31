@@ -287,7 +287,9 @@
           "scale": "Zoom",
           "blur": "Unblur",
           "mask": "Reveal",
-          "slide": "Slide in"
+          "slide": "Slide in",
+          "slide-start": "Slide from the start",
+          "slide-end": "Slide from the end"
         },
         "easing": "Easing",
         "custom": "Custom",
