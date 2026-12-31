@@ -7,7 +7,7 @@
 import { asc, count, eq, isNull } from "drizzle-orm";
 import { createRemoteJWKSet, jwtVerify, importJWK, exportJWK, type JWK } from "jose";
 import { db } from "@qubo/db/client";
-import { organization, portalLink, site } from "@qubo/db/schema";
+import { organization, portalLink, screen, site } from "@qubo/db/schema";
 import {
   FREE_LIMITS,
   HEARTBEAT_INTERVAL_SECONDS,
@@ -171,6 +171,10 @@ export type Access = {
   sites: Quota;
   lockedOrgIds: Set<string>;
   lockedSiteIds: Set<string>;
+  /** Screens per site, keyed by site id; every site has an entry. */
+  screens: Record<string, Quota>;
+  /** Each site's newest screens beyond the limit: they keep playing, the admin shows them read-only. */
+  lockedScreenIds: Set<string>;
   bypass: AccessBypass;
 };
 
@@ -189,12 +193,21 @@ export function accessFor(
   orgs: { id: string; createdAt: Date }[],
   sites: { id: string; organizationId: string; createdAt: Date }[],
   bypass: AccessBypass = null,
+  screens: { id: string; siteId: string; createdAt: Date }[] = [],
 ): Access {
+  const byAge = <T extends { createdAt: Date; id: string }>(a: T, b: T) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id);
+  const screenLimit = bypass ? null : ent.limits.screensPerSite;
+  const screenQuota: Access["screens"] = {};
+  const lockedScreenIds = new Set<string>();
+  for (const s of sites) {
+    const own = screens.filter((x) => x.siteId === s.id).sort(byAge);
+    screenQuota[s.id] = { used: own.length, limit: screenLimit, canCreate: screenLimit === null || own.length < screenLimit };
+    if (screenLimit !== null) for (const x of own.slice(screenLimit)) lockedScreenIds.add(x.id);
+  }
   if (bypass) {
     const open: Quota = { used: 0, limit: null, canCreate: true };
-    return { entitlements: ent, orgs: { ...open, used: orgs.length }, sites: { ...open, used: sites.length }, lockedOrgIds: new Set(), lockedSiteIds: new Set(), bypass };
+    return { entitlements: ent, orgs: { ...open, used: orgs.length }, sites: { ...open, used: sites.length }, lockedOrgIds: new Set(), lockedSiteIds: new Set(), screens: screenQuota, lockedScreenIds, bypass };
   }
-  const byAge = <T extends { createdAt: Date; id: string }>(a: T, b: T) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id);
   const { orgs: orgLimit, sites: siteLimit } = ent.limits;
 
   const sortedOrgs = [...orgs].sort(byAge);
@@ -215,18 +228,21 @@ export function accessFor(
     sites: { used: sites.length, limit: siteLimit, canCreate: siteLimit === null || sites.length < siteLimit },
     lockedOrgIds,
     lockedSiteIds,
+    screens: screenQuota,
+    lockedScreenIds,
     bypass: null,
   };
 }
 
 /** Pass the viewer's email so operators bypass; without it only dev mode does. */
 export async function access(viewer?: { email?: string | null }): Promise<Access> {
-  const [ent, orgs, sites] = await Promise.all([
+  const [ent, orgs, sites, screens] = await Promise.all([
     entitlements(),
     db.select({ id: organization.id, createdAt: organization.createdAt }).from(organization).orderBy(asc(organization.createdAt)),
     db.select({ id: site.id, organizationId: site.organizationId, createdAt: site.createdAt }).from(site).where(isNull(site.deletedAt)).orderBy(asc(site.createdAt)),
+    db.select({ id: screen.id, siteId: screen.siteId, createdAt: screen.createdAt }).from(screen),
   ]);
-  return accessFor(ent, orgs, sites, bypassFor(viewer?.email));
+  return accessFor(ent, orgs, sites, bypassFor(viewer?.email), screens);
 }
 
 /** Background loop for the API process: one heartbeat soon after boot, then every HEARTBEAT_INTERVAL_MS. */

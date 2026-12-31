@@ -112,6 +112,8 @@ export const LicenseClaims = z.object({
     seats: z.number().int().nullable(),
     customDomainsPerSite: z.number().int().nullable(),
     cubiclesPerSite: z.number().int().nullable(),
+    /** In-venue screens (`/screen/<token>`). Defaulted: licences signed before this limit existed must still parse. */
+    screensPerSite: z.number().int().nullable().default(1),
   }),
   features: z.array(z.string()),
   iat: z.number().int(),
@@ -125,7 +127,7 @@ export type LicenseClaims = z.infer<typeof LicenseClaims>;
  * What an instance gets with no portal link, or when its licence has expired
  * past grace. Identical to the Free plan: the portal only ever *adds*.
  */
-export const FREE_LIMITS: LicenseClaims["limits"] = { orgs: 1, sites: 1, instances: 1, seats: 2, customDomainsPerSite: 1, cubiclesPerSite: 1 };
+export const FREE_LIMITS: LicenseClaims["limits"] = { orgs: 1, sites: 1, instances: 1, seats: 2, customDomainsPerSite: 1, cubiclesPerSite: 1, screensPerSite: 1 };
 
 /** Licence lifecycle, shared so the portal, the instance and the knowledgebase quote the same numbers. */
 export const LICENCE_TTL_SECONDS = 30 * 24 * 3600;

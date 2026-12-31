@@ -61,6 +61,40 @@ describe("accessFor (pooled limits)", () => {
   });
 });
 
+describe("accessFor (screens per site)", () => {
+  const sites = [{ id: "a", organizationId: "hm", createdAt: d(2) }, { id: "b", organizationId: "hm", createdAt: d(3) }, { id: "c", organizationId: "hm", createdAt: d(4) }];
+  const screens = [
+    { id: "a2", siteId: "a", createdAt: d(9) },
+    { id: "a1", siteId: "a", createdAt: d(8) },
+    { id: "a3", siteId: "a", createdAt: d(10) },
+    { id: "b1", siteId: "b", createdAt: d(11) },
+  ];
+  const plan = (screensPerSite: number | null): Entitlements => ({ ...ent(null, null), limits: { ...FREE_LIMITS, sites: null, screensPerSite } });
+
+  it("counts per site and locks each site's newest beyond the limit", () => {
+    const a = accessFor(plan(2), orgs, sites, null, screens);
+    expect(a.screens).toEqual({
+      a: { used: 3, limit: 2, canCreate: false },
+      b: { used: 1, limit: 2, canCreate: true },
+      c: { used: 0, limit: 2, canCreate: true },
+    });
+    expect([...a.lockedScreenIds]).toEqual(["a3"]);
+  });
+
+  it("at the limit nothing is locked and nothing can be added", () => {
+    const a = accessFor(plan(1), orgs, sites, null, screens.slice(3));
+    expect(a.screens.b).toEqual({ used: 1, limit: 1, canCreate: false });
+    expect(a.lockedScreenIds.size).toBe(0);
+  });
+
+  it("unlimited plans and a bypass lift the limit", () => {
+    for (const a of [accessFor(plan(null), orgs, sites, null, screens), accessFor(plan(1), orgs, sites, "dev", screens)]) {
+      expect(a.screens.a).toEqual({ used: 3, limit: null, canCreate: true });
+      expect(a.lockedScreenIds.size).toBe(0);
+    }
+  });
+});
+
 describe("bypassFor", () => {
   it("dev mode, then operator emails (case and spaces ignored), else none", () => {
     expect(bypassFor("a@b.c", { QUBO_DEV: "1" })).toBe("dev");
