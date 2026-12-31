@@ -74,6 +74,10 @@ export type RenderMetadata = {
   locale?: string;
   /** URL prefix of the locale being rendered (`/nl`); empty for the primary language. */
   basePath?: string;
+  /** Path of the page being rendered, language prefix included. Set by the storefront only; marks the current link. */
+  path?: string;
+  /** The page's own choice for the header's text colour; wins over the header's `tone`. */
+  headerTone?: "light" | "dark";
   /** Every published language of the site, with the current page's URL in each; drives the header switch. */
   locales?: LocaleLink[];
   theme?: Theme;
@@ -204,6 +208,18 @@ export function resolveLink(link: LinkValue | null | undefined, meta: RenderMeta
       // Where the link goes without JavaScript; "#" is the top of the page.
       return v === "back" ? localHref("/", meta) : "#";
   }
+}
+
+/**
+ * `aria-current` of a site link: "page" on the page it opens, "true" on a page
+ * below it (`/blog` on `/blog/my-post`). The home page only matches itself.
+ */
+export function currentLink(href: string | undefined, meta: RenderMetadata): "page" | "true" | undefined {
+  if (!meta.path || !href || !href.startsWith("/") || href.startsWith("//") || href.includes("#")) return undefined;
+  const bare = (v: string) => v.split("?")[0]!.replace(/\/+$/, "") || "/";
+  const [to, at] = [bare(href), bare(meta.path)];
+  if (to === at) return "page";
+  return to !== bare(localHref("/", meta)) && at.startsWith(`${to}/`) ? "true" : undefined;
 }
 
 export function whatsappHref(number: string, message?: string): string {

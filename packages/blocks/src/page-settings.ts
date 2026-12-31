@@ -6,14 +6,18 @@ import type { Effect, Theme, Transition } from "@qubo/stylekit";
  * anything else is a preset id from the theme. Pure functions: the storefront,
  * the studio and the browser runtime all resolve a page the same way.
  */
-export type PageSettings = { transition?: string; effect?: string };
+export type PageSettings = { transition?: string; effect?: string; headerTone?: "light" | "dark" };
 
 export const PAGE_NONE = "none";
 
 export function pageSettings(rootProps: unknown): PageSettings {
   const p = (rootProps ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
-  return { transition: str(p.transition), effect: str(p.effect) };
+  return {
+    transition: str(p.transition),
+    effect: str(p.effect),
+    ...(p.headerTone === "light" || p.headerTone === "dark" ? { headerTone: p.headerTone } : {}),
+  };
 }
 
 /**

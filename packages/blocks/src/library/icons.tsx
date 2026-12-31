@@ -1,5 +1,5 @@
 import {
-  ArrowRight, Award, BadgeCheck, Calendar, Check, CircleCheck, Clock, CreditCard, Download, Droplets, Factory, Fan,
+  ArrowRight, Award, BadgeCheck, Calendar, CalendarCheck, Check, CircleCheck, Clock, CreditCard, Download, Droplets, Factory, Fan,
   Flame, Gauge, Gift, Globe, Heart, HeartHandshake, House, Leaf, Lightbulb, Lock, Mail, MapPin, MessageCircle,
   Package, Phone, Plug, Quote, Recycle, Rocket, Ruler, Scissors, Settings, Shield, ShieldCheck, ShoppingBag,
   ShoppingCart, Smile, Snowflake, Sparkles, Star, Sun, Moon, Thermometer, ThumbsUp, Timer, Truck, User, Users, Wind,
@@ -17,7 +17,7 @@ import { brandIcons, lineIcons } from "./icons-line";
  * kebab-case name so the set can grow without migrations.
  */
 export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = {
-  "arrow-right": ArrowRight, award: Award, "badge-check": BadgeCheck, calendar: Calendar, check: Check,
+  "arrow-right": ArrowRight, award: Award, "badge-check": BadgeCheck, calendar: Calendar, "calendar-check": CalendarCheck, check: Check,
   "circle-check": CircleCheck, clock: Clock, "credit-card": CreditCard, download: Download, droplets: Droplets,
   factory: Factory, fan: Fan, flame: Flame, gauge: Gauge, gift: Gift, globe: Globe, heart: Heart,
   "heart-handshake": HeartHandshake, house: House, leaf: Leaf, lightbulb: Lightbulb, lock: Lock, mail: Mail,

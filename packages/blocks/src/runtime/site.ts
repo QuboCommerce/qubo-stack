@@ -192,7 +192,8 @@ export function mayArriveCovered(theme: Pick<Theme, "motion"> | undefined): bool
 export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined): () => void {
   const doc = win.document;
   const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const stops: (() => void)[] = [startNav(doc), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startActions(doc, { still: reduced || theme?.motion.profile === "none" }), startConsent(doc)];
+  const still = reduced || theme?.motion.profile === "none";
+  const stops: (() => void)[] = [startNav(doc, { still }), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startActions(doc, { still }), startConsent(doc)];
 
   // A scheduled site-wide effect is rendered hidden; switch it on inside its window.
   doc.querySelectorAll<HTMLElement>('[data-effect-scope="page"][data-effect-schedule]').forEach((el) => {

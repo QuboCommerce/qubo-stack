@@ -1,16 +1,25 @@
 import { imgSource } from "../../core";
+import { breakpointNames } from "@qubo/stylekit";
 import type { CSSProperties } from "react";
-import { defineSection, f, linkTarget, localHref, resolveLink, resolveMedia, textOf, type BlockContext, type LinkValue } from "../../core";
+import {
+  cameFromSite, currentLink, defineSection, f, linkTarget, localHref, mapResponsive, resolveLink, resolveMedia, spaceStepNames, stepVars, SurfaceLayers, textOf,
+  type BlockContext, type LinkValue, type Responsive,
+} from "../../core";
 import { IconGlyph } from "../icons";
 import { CartCount } from "../cart";
 
 const has = (ctx: BlockContext, capability: string) =>
   (ctx.metadata.site?.capabilities as string[] | undefined)?.includes(capability) ?? true;
 
-function NavLink({ label, link, ctx, className }: { label: string; link: LinkValue; ctx: BlockContext; className?: string }) {
+function NavLink({ label, link, ctx, shadow, sample }: { label: string; link: LinkValue; ctx: BlockContext; shadow?: string; sample?: boolean }) {
   const href = resolveLink(link, ctx.metadata);
   return (
-    <a className={className} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
+    <a
+      href={ctx.isEditing ? undefined : href}
+      aria-current={sample ? "page" : currentLink(href, ctx.metadata)}
+      data-text-shadow={shadow || undefined}
+      {...linkTarget(link)}
+    >
       {label}
     </a>
   );
@@ -49,6 +58,15 @@ const navItem = {
     },
     { label: "Dropdown links", summary: "label", itemLabel: "Link", default: [] },
   ),
+  showOn: f.select(
+    [
+      { value: "all", label: "Bar and menu" },
+      { value: "bar", label: "Bar only" },
+      { value: "menu", label: "Menu only" },
+    ],
+    { label: "Show in", default: "all", description: "The bar is the row of links on large screens, the menu opens from the menu button." },
+  ),
+  breakBefore: f.toggle({ label: "Line above it in the menu", default: false, description: "Starts a new group of links." }),
 };
 
 type NavItem = {
@@ -56,7 +74,16 @@ type NavItem = {
   link: LinkValue;
   image: Parameters<typeof resolveMedia>[0];
   children: { label: string; link: LinkValue; description: string }[];
+  showOn: "all" | "bar" | "menu";
+  breakBefore: boolean;
 };
+
+/** Studio canvas: no link is the current page there, so the first one shows what the setting looks like. */
+const isSample = (ctx: BlockContext, i: number, styled: boolean) => ctx.isEditing && styled && i === 0;
+
+/** A dropdown is current when its own link or one inside it is. */
+const branchCurrent = (item: NavItem, ctx: BlockContext) =>
+  [item, ...item.children].some((l) => currentLink(resolveLink(l.link, ctx.metadata), ctx.metadata)) ? "true" : undefined;
 
 export const headerPatterns = ["bar", "bar-mega", "sidebar", "sheet", "fullscreen"] as const;
 export type HeaderPattern = (typeof headerPatterns)[number];
@@ -68,14 +95,25 @@ export const menuPanelKind = (pattern: HeaderPattern, menu: MenuPanelKind): Menu
 
 const menuIdOf = (id: string) => `qb-menu-${(id || "site").replace(/[^\w-]/g, "")}`;
 
-function DesktopList({ links, mega, name, ctx }: { links: NavItem[]; mega: boolean; name: string; ctx: BlockContext }) {
+type Indicator = "none" | "underline" | "underline-slide";
+type ListLook = { indicator: Indicator; separators: boolean; shadow: string; spacing: Responsive<string> };
+
+function DesktopList({ links, mega, name, look, ctx }: { links: NavItem[]; mega: boolean; name: string; look: ListLook; ctx: BlockContext }) {
+  const spaced = breakpointNames.some((bp) => (look.spacing[bp] ?? "auto") !== "auto");
+  const styled = look.indicator !== "none";
   return (
-    <ul className="qb-site-nav-list">
+    <ul
+      className="qb-site-nav-list"
+      data-indicator={styled ? look.indicator : undefined}
+      data-separators={look.separators || undefined}
+      data-spaced={spaced || undefined}
+      style={spaced ? stepVars("nav-gap", mapResponsive(look.spacing, (s) => `var(--qb-gap-${s === "auto" ? "md" : s})`)) : undefined}
+    >
       {links.map((item, i) => {
         if (!item.children.length) {
           return (
             <li key={i} className="qb-site-nav-item">
-              <NavLink label={item.label} link={item.link} ctx={ctx} />
+              <NavLink label={item.label} link={item.link} ctx={ctx} shadow={look.shadow} sample={isSample(ctx, i, styled)} />
             </li>
           );
         }
@@ -83,7 +121,7 @@ function DesktopList({ links, mega, name, ctx }: { links: NavItem[]; mega: boole
         return (
           <li key={i} className="qb-site-nav-item" data-mega={mega || undefined}>
             <details className="qb-site-dropdown" name={name}>
-              <summary>
+              <summary aria-current={isSample(ctx, i, styled) ? "true" : branchCurrent(item, ctx)} data-text-shadow={look.shadow || undefined}>
                 {item.label} <IconGlyph name="chevron-down" size="0.9em" />
               </summary>
               {mega ? (
@@ -128,14 +166,14 @@ function DesktopList({ links, mega, name, ctx }: { links: NavItem[]; mega: boole
   );
 }
 
-function PanelList({ links, ctx }: { links: NavItem[]; ctx: BlockContext }) {
+function PanelList({ links, styled, ctx }: { links: NavItem[]; styled: boolean; ctx: BlockContext }) {
   return (
     <ul className="qb-site-panel-list">
       {links.map((item, i) => (
-        <li key={i} style={{ "--i": i } as CSSProperties}>
+        <li key={i} data-break={(item.breakBefore && i > 0) || undefined} style={{ "--i": i } as CSSProperties}>
           {item.children.length ? (
             <details>
-              <summary>
+              <summary aria-current={isSample(ctx, i, styled) ? "true" : branchCurrent(item, ctx)}>
                 {item.label} <IconGlyph name="chevron-down" size="0.8em" />
               </summary>
               <ul>
@@ -150,13 +188,57 @@ function PanelList({ links, ctx }: { links: NavItem[]; ctx: BlockContext }) {
               </ul>
             </details>
           ) : (
-            <NavLink label={item.label} link={item.link} ctx={ctx} />
+            <NavLink label={item.label} link={item.link} ctx={ctx} sample={isSample(ctx, i, styled)} />
           )}
         </li>
       ))}
     </ul>
   );
 }
+
+const sheetFields = {
+  width: f.responsive(
+    f.group({
+      v: f.number({ label: "Width", min: 1, max: 2000, default: 26 }),
+      u: f.select(["px", "rem", "vw"], { label: "Unit", default: "rem" }),
+    }),
+    { label: "Width", description: "Left and right sheets. px and rem always leave a strip of the page visible." },
+  ),
+  radius: f.select([{ value: "auto", label: "Standard" }, "none", "sm", "md", "lg", "xl", { value: "custom", label: "Own size" }], {
+    label: "Corners",
+    default: "auto",
+    description: "Rounds the side that faces the page.",
+  }),
+  radiusPx: f.number({ label: "Own corner size", unit: "px", min: 0, max: 80, default: 32 }),
+  scheme: f.scheme({ label: "Color scheme" }),
+  surface: f.preset("surface", { label: "Surface", description: "Theme surface painted over the sheet. With blur, a surface with a strong gradient replaces the sheet's own colour." }),
+  blur: f.number({ label: "Blur the page behind", unit: "px", min: 0, max: 40, default: 0, description: "Makes the sheet slightly see-through." }),
+  showLogo: f.toggle({ label: "Logo", default: true }),
+  itemEntrance: f.select([{ value: "none", label: "None" }, { value: "stagger", label: "One after the other" }], { label: "Links come in", default: "none" }),
+  activeStyle: f.select([{ value: "none", label: "None" }, { value: "pill", label: "Filled" }, { value: "underline", label: "Underlined" }], { label: "Current page", default: "none" }),
+  footer: f.slot({ label: "Bottom of the menu", disallow: ["SiteHeader", "SiteFooter", "Nudge"] }),
+};
+
+type SheetWidth = { v: number; u: "px" | "rem" | "vw" };
+const sheetWidth = ({ v, u }: SheetWidth) => (u === "vw" ? `${Math.min(v, 100)}vw` : `min(${v}${u}, 88vw)`);
+
+/**
+ * How a blurred sheet is painted. Blur needs a see-through ground: a surface with
+ * a gradient that covers enough brings its own, anything else (no surface, a faint
+ * glow, grain) keeps a thinned sheet colour so the links stay readable.
+ */
+function sheetGround(surface: string, blur: number, ctx: BlockContext): "surface" | "glass" | undefined {
+  if (!blur) return undefined;
+  const surfaces = ctx.metadata.theme?.surfaces;
+  const covers = surfaces?.presets.find((s) => s.id === surface)?.layers.some((l) => {
+    const stops = (l.kind === "gradient" && surfaces.gradients.find((g) => g.id === l.gradient)?.stops) || [];
+    return stops.length > 0 && l.opacity * (stops.reduce((sum, s) => sum + s.alpha, 0) / stops.length) >= 0.4;
+  });
+  return covers ? "surface" : "glass";
+}
+
+/** Runs before the header paints: the entrance plays on a first visit or a reload, not between pages of the site. */
+const headerEntranceScript = `try{if(${cameFromSite})document.documentElement.setAttribute("data-qb-header-seen","")}catch(e){}`;
 
 /**
  * Site-wide header (lives in the `header` section group). Five layouts share one
@@ -173,6 +255,10 @@ export const SiteHeader = defineSection({
   icon: "house",
   keywords: ["header", "navigation", "menu", "navbar", "logo", "mega menu", "sidebar", "drawer", "fullscreen"],
   chrome: { width: "wide", spacingTop: "xs", spacingBottom: "xs", entrance: "none" },
+  version: 3,
+  migrate: {
+    3: ({ sticky, ...props }) => ({ ...props, position: props.position ?? (sticky === true ? "sticky" : "static") }),
+  },
   fields: {
     logo: f.media({ label: "Logo" }),
     logoDark: f.media({ label: "Logo on dark backgrounds", description: "Optional. Replaces the logo when the section sits on a dark scheme or the visitor uses dark mode." }),
@@ -204,7 +290,35 @@ export const SiteHeader = defineSection({
       group: "layout",
       description: "Bar layouts only. Logo, search and actions on top, the menu below. Fits long menus on laptops.",
     }),
-    sticky: f.toggle({ label: "Stay at the top while scrolling", default: false, group: "layout" }),
+    position: f.select(
+      [
+        { value: "static", label: "Scrolls away" },
+        { value: "sticky", label: "Stays at the top" },
+        { value: "overlay", label: "Over the page" },
+      ],
+      { label: "Position", default: "static", group: "layout", description: "Over the page: see-through, stays at the top and the first section starts under it." },
+    ),
+    hideOnScroll: f.toggle({ label: "Hide while scrolling down", default: false, group: "layout", description: "For a header that stays. It comes back when scrolling up or stopping." }),
+    entrance: f.select([{ value: "none", label: "None" }, { value: "drop", label: "Drop in" }], { label: "Header entrance", default: "none", group: "style", description: "Plays once when a visitor arrives, not between pages." }),
+    tone: f.select(
+      [
+        { value: "auto", label: "From the color scheme" },
+        { value: "light", label: "Light text" },
+        { value: "dark", label: "Dark text" },
+      ],
+      { label: "Text colour", default: "auto", group: "style", description: "Text, icons and logo. A page can choose its own in the page settings." },
+    ),
+    indicator: f.select(
+      [
+        { value: "none", label: "None" },
+        { value: "underline", label: "Underline" },
+        { value: "underline-slide", label: "Sliding underline" },
+      ],
+      { label: "Current page in the bar", default: "none", group: "style" },
+    ),
+    separators: f.toggle({ label: "Lines between links", default: false, group: "style" }),
+    linkShadow: f.preset("textShadow", { label: "Link shadow" }),
+    linkSpacing: f.responsive(f.select([{ value: "auto", label: "Standard" }, ...spaceStepNames], { label: "Space between links", default: "auto", group: "layout", display: "select" }), { label: "Space between links" }),
     showSearch: f.toggle({ label: "Search", default: true }),
     searchPlaceholder: f.text({ label: "Search placeholder", default: "Search", inline: false }),
     showAccount: f.toggle({ label: "Account", default: true }),
@@ -223,9 +337,21 @@ export const SiteHeader = defineSection({
     modeLabel: f.text({ label: "Switch label (screen readers)", default: "Light or dark", inline: false }),
     ctaLabel: f.text({ label: "Button label" }),
     ctaLink: f.link({ label: "Button link" }),
+    ctaIcon: f.icon({ label: "Button icon" }),
+    ctaStyle: f.buttonStyle({ label: "Button style" }),
+    ctaMobile: f.select(
+      [
+        { value: "hidden", label: "In the menu only" },
+        { value: "icon", label: "Icon only" },
+        { value: "full", label: "Icon and label" },
+      ],
+      { label: "Button on phones", default: "hidden", group: "layout", description: "Icon only needs a button icon." },
+    ),
+    ctaHideOnTarget: f.toggle({ label: "Hide the button on the page it opens", default: false }),
+    sheet: f.group(sheetFields, { label: "Side sheet", group: "style", description: "Look of the menu when it is a side sheet. The bottom area shows in every menu." }),
   },
   render: (
-    { logo, logoDark, name, links, pattern, menu, side, megaColumns, stacked, sticky, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink },
+    { logo, logoDark, name, links, pattern, menu, side, megaColumns, stacked, position, hideOnScroll, entrance, tone, indicator, separators, linkShadow, linkSpacing, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink, ctaIcon, ctaStyle, ctaMobile, ctaHideOnTarget, sheet },
     ctx,
   ) => {
     const locales = ctx.metadata.locales ?? [];
@@ -241,32 +367,59 @@ export const SiteHeader = defineSection({
       ) : null;
     const siteName = textOf(name) || ctx.metadata.site?.name || "";
     const items = links as NavItem[];
+    const inBar = items.filter((l) => l.showOn !== "menu");
+    const inMenu = items.filter((l) => l.showOn !== "bar");
     const inline = pattern === "bar" || pattern === "bar-mega" || pattern === "sidebar";
     const panel = menuPanelKind(pattern, menu);
     const menuId = menuIdOf(ctx.id);
     const nav = ctx.metadata.theme?.motion.nav;
     const commerce = has(ctx, "commerce");
     const searchLabel = textOf(searchPlaceholder) || "Search";
+    const still = ctx.metadata.theme?.motion.profile === "none";
+    const stays = position === "sticky" || position === "overlay";
+    const ink = ctx.metadata.headerTone ?? (tone === "auto" ? undefined : tone);
+    const isSheet = panel === "sheet";
+    const ground = isSheet ? sheetGround(sheet.surface, sheet.blur, ctx) : undefined;
+    const corner = sheet.radius === "custom" ? `${sheet.radiusPx}px` : sheet.radius === "auto" ? undefined : sheet.radius === "none" ? "0px" : `var(--qb-radius-${sheet.radius})`;
+    const ctaHref = resolveLink(ctaLink, ctx.metadata);
+    const phoneCta = ctaMobile === "icon" && !ctaIcon ? "full" : ctaMobile;
     const cta =
-      ctaLabel && ctaLink?.value ? (
-        <a className="qb-button qb-site-cta" data-emphasis="primary" data-size="sm" href={ctx.isEditing ? undefined : resolveLink(ctaLink, ctx.metadata)} {...linkTarget(ctaLink)}>
+      ctaLabel && ctaLink?.value && !(ctaHideOnTarget && currentLink(ctaHref, ctx.metadata) === "page") ? (
+        <a
+          className="qb-button qb-site-cta"
+          data-emphasis="primary"
+          data-size="sm"
+          data-button-style={ctaStyle || undefined}
+          data-phone={phoneCta === "hidden" ? undefined : phoneCta}
+          href={ctx.isEditing ? undefined : ctaHref}
+          {...linkTarget(ctaLink)}
+        >
+          {ctaIcon ? <IconGlyph name={ctaIcon} size="1.1em" /> : null}
           <span>{ctaLabel}</span>
         </a>
       ) : null;
+    // A header rendered without the editor's slots (an old document) has the stored list here.
+    const Footer = Array.isArray(sheet.footer) ? null : sheet.footer;
     return (
       <header
         className="qb-site-header"
         data-pattern={pattern}
         data-side={side}
-        data-sticky={sticky || undefined}
+        data-sticky={position === "sticky" || undefined}
+        data-overlay={position === "overlay" || undefined}
+        data-hide-on-scroll={(hideOnScroll && stays && !still) || undefined}
+        data-entrance={entrance === "drop" && !still ? "drop" : undefined}
+        data-tone={ink}
         data-stacked={(stacked && (pattern === "bar" || pattern === "bar-mega")) || undefined}
         data-collapse={inline ? "auto" : "always"}
         style={{ "--qb-mega-cols": megaColumns } as CSSProperties}
       >
+        {entrance === "drop" && !still && !ctx.isEditing ? <script dangerouslySetInnerHTML={{ __html: headerEntranceScript }} /> : null}
         <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
         {inline ? (
           <nav className="qb-site-nav" aria-label="Main">
-            <DesktopList links={items} mega={pattern === "bar-mega"} name={`${menuId}-dd`} ctx={ctx} />
+            <DesktopList links={inBar} mega={pattern === "bar-mega"} name={`${menuId}-dd`} look={{ indicator, separators, shadow: linkShadow, spacing: linkSpacing }} ctx={ctx} />
+            {indicator === "underline-slide" ? <span className="qb-site-nav-bar" aria-hidden="true" /> : null}
           </nav>
         ) : null}
         <div className="qb-site-actions">
@@ -319,17 +472,35 @@ export const SiteHeader = defineSection({
           data-side={panel === "drop" ? "top" : side}
           data-enter={nav?.enter ?? "slide"}
           data-exit={nav?.exit ?? "fade"}
+          {...(isSheet
+            ? {
+                "data-scheme": sheet.scheme || undefined,
+                "data-surface-host": sheet.surface ? "" : undefined,
+                "data-ground": ground,
+                "data-stagger": (sheet.itemEntrance === "stagger" && !still) || undefined,
+                "data-active": sheet.activeStyle === "none" ? undefined : sheet.activeStyle,
+                style: {
+                  ...stepVars("sheet-w", mapResponsive(sheet.width as Responsive<SheetWidth>, sheetWidth)),
+                  ...(corner ? { "--qb-sheet-radius": corner } : {}),
+                  ...(sheet.blur ? { "--qb-sheet-blur": `${sheet.blur}px` } : {}),
+                } as CSSProperties,
+              }
+            : {})}
         >
-          <div className="qb-site-menu-top">
-            <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
-            <button type="button" className="qb-site-icon" popoverTarget={menuId} popoverTargetAction="hide" aria-label="Close menu">
-              <IconGlyph name="x" size="1.4em" />
-            </button>
+          {isSheet ? <SurfaceLayers theme={ctx.metadata.theme} surface={sheet.surface} /> : null}
+          <div className="qb-site-menu-body">
+            <div className="qb-site-menu-top">
+              {isSheet && !sheet.showLogo ? null : <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />}
+              <button type="button" className="qb-site-icon" popoverTarget={menuId} popoverTargetAction="hide" aria-label="Close menu">
+                <IconGlyph name="x" size="1.4em" />
+              </button>
+            </div>
+            <nav aria-label="Menu">
+              <PanelList links={inMenu} styled={isSheet && sheet.activeStyle !== "none"} ctx={ctx} />
+            </nav>
+            {cta}
+            {Footer ? <Footer className="qb-site-menu-foot" /> : null}
           </div>
-          <nav aria-label="Menu">
-            <PanelList links={items} ctx={ctx} />
-          </nav>
-          {cta}
         </div>
       </header>
     );

@@ -324,6 +324,7 @@ async function pageLinks(sf: Storefront): Promise<Record<string, string> | undef
 export async function RenderView({ sf, body, view = {}, documentId }: { sf: Storefront; body: RenderDocument; view?: ViewContext; documentId?: string }) {
   const data = compose(sf, body);
   const [blockData, links, path] = await Promise.all([loadBlockData(sf, data, view), pageLinks(sf), logicalPath()]);
+  const page = pageSettings(body.root?.props);
   const metadata: RenderMetadata = {
     site: {
       id: sf.site.id,
@@ -336,6 +337,8 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     },
     locale: sf.locale.split("-")[0],
     basePath: sf.basePath || undefined,
+    path: at(sf, path),
+    headerTone: page.headerTone,
     locales: sf.locales.length > 1 ? localeLinks(sf, path, view.paths) : undefined,
     links,
     theme: sf.theme,
@@ -354,7 +357,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
       <NodeStyles name="footer" data={sf.footer as DocumentData | null} registry={registry} />
       <NodeStyles name="overlay" data={sf.overlay as DocumentData | null} registry={registry} />
       <FormEnhancer />
-      <SiteRuntime theme={runtimeTheme(sf.theme, pageSettings(body.root?.props))} />
+      <SiteRuntime theme={runtimeTheme(sf.theme, page)} />
       <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />
     </>
   );

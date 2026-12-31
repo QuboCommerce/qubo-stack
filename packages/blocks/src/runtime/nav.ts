@@ -6,8 +6,20 @@
  * - open dropdowns close on an outside click or Escape;
  * - a menu restored from the back/forward cache comes back closed;
  * - a bar whose links do not fit collapses to the menu button instead of
- *   running under the actions (the CSS breakpoint cannot know the link count).
+ *   running under the actions (the CSS breakpoint cannot know the link count);
+ * - a header that stays can hide while the visitor scrolls down;
+ * - the sliding underline follows the pointer and rests on the current page.
  */
+
+/** Below this scroll position a header never hides; within `END` of the page's end it always shows. */
+const HIDE_FROM = 70;
+const END = 120;
+/** Scrolling that stops for this long brings the header back. */
+const IDLE = 180;
+
+/** The sidebar pattern is a fixed rail from this width up (same number as the CSS). */
+const RAIL = 901;
+const isRail = (header: HTMLElement, win: Window) => header.dataset.pattern === "sidebar" && win.innerWidth >= RAIL;
 
 type PopoverEl = HTMLElement & { hidePopover?: () => void };
 
@@ -19,7 +31,113 @@ const isOpen = (el: Element) => {
   }
 };
 
-export function startNav(doc: Document): () => void {
+/** Hides the header on the way down, shows it on the way up, at both ends of the page and when scrolling stops. */
+function startHide(header: HTMLElement, win: Window): () => void {
+  const doc = header.ownerDocument;
+  let last = win.scrollY;
+  let frame = 0;
+  let idle = 0;
+  const show = () => header.removeAttribute("data-hidden");
+  const busy = () => header.querySelector(".qb-site-dropdown[open]") !== null || Array.from(header.querySelectorAll(".qb-site-menu-panel")).some(isOpen);
+  const update = () => {
+    frame = 0;
+    const y = win.scrollY;
+    const step = y - last;
+    if (Math.abs(step) < 2) return;
+    last = y;
+    const nearEnd = y + win.innerHeight >= doc.documentElement.scrollHeight - END;
+    if (step > 0 && y > HIDE_FROM && !nearEnd && !busy() && !isRail(header, win)) header.setAttribute("data-hidden", "");
+    else show();
+  };
+  const onScroll = () => {
+    if (!frame) frame = win.requestAnimationFrame(update);
+    win.clearTimeout(idle);
+    idle = win.setTimeout(show, IDLE);
+  };
+  win.addEventListener("scroll", onScroll, { passive: true });
+  header.addEventListener("focusin", show);
+  return () => {
+    win.removeEventListener("scroll", onScroll);
+    header.removeEventListener("focusin", show);
+    win.cancelAnimationFrame(frame);
+    win.clearTimeout(idle);
+    show();
+  };
+}
+
+/** One underline for the whole bar. It enters from the nearer end of the row and returns to the current page. */
+function startBar(nav: HTMLElement, win: Window): () => void {
+  const bar = nav.querySelector<HTMLElement>(".qb-site-nav-bar");
+  const header = nav.closest<HTMLElement>(".qb-site-header");
+  const links = Array.from(nav.querySelectorAll<HTMLElement>(".qb-site-nav-list > li > a, .qb-site-nav-list > li > details > summary"));
+  if (!bar || !header || !links.length) return () => {};
+  let on: HTMLElement | null = null;
+
+  const put = (link: HTMLElement, width?: number, atEnd = false) => {
+    const h = header.getBoundingClientRect();
+    const r = link.getBoundingClientRect();
+    // The drop entrance scales the header; undo it so the bar lands where the link rests.
+    const k = h.width / header.offsetWidth || 1;
+    const x = (r.left - h.left) / k + (atEnd ? r.width / k : 0);
+    bar.style.translate = `${x.toFixed(1)}px ${((r.bottom - h.top) / k + 3).toFixed(1)}px`;
+    bar.style.width = `${(width ?? r.width / k).toFixed(1)}px`;
+  };
+  const instantly = (fn: () => void) => {
+    bar.style.transition = "none";
+    fn();
+    void bar.offsetWidth;
+    bar.style.transition = "";
+  };
+  const move = (link: HTMLElement | null) => {
+    if (link === on) return;
+    if (!link) bar.removeAttribute("data-on");
+    else {
+      if (!on) instantly(() => put(link, 0, links.indexOf(link) * 2 > links.length - 1));
+      put(link);
+      bar.setAttribute("data-on", "");
+    }
+    on = link;
+  };
+  const current = () => links.find((l) => l.hasAttribute("aria-current")) ?? null;
+  const rest = () => {
+    const focused = doc.activeElement;
+    move(links.find((l) => l === focused && l.matches(":focus-visible")) ?? current());
+  };
+  const doc = nav.ownerDocument;
+  const owner = (e: Event) => links.find((l) => l.contains(e.target as Node | null));
+  const onEnter = (e: Event) => {
+    const link = owner(e);
+    if (link) move(link);
+  };
+  const onFocusOut = () => win.requestAnimationFrame(rest);
+  nav.addEventListener("pointerover", onEnter);
+  nav.addEventListener("pointerleave", rest);
+  nav.addEventListener("focusin", onEnter);
+  nav.addEventListener("focusout", onFocusOut);
+  nav.setAttribute("data-live", "");
+  instantly(() => move(current()));
+  const ro = "ResizeObserver" in win ? new ResizeObserver(() => on && instantly(() => put(on!))) : null;
+  ro?.observe(header);
+  links.forEach((l) => ro?.observe(l));
+  return () => {
+    ro?.disconnect();
+    nav.removeEventListener("pointerover", onEnter);
+    nav.removeEventListener("pointerleave", rest);
+    nav.removeEventListener("focusin", onEnter);
+    nav.removeEventListener("focusout", onFocusOut);
+    nav.removeAttribute("data-live");
+    bar.removeAttribute("data-on");
+  };
+}
+
+/** Studio: a block picked in the outline may sit in the closed header menu. */
+export function revealMenu(doc: Document, nodeId: string) {
+  const panel = doc.querySelector(`[data-puck-component="${CSS.escape(nodeId)}"]`)?.closest<PopoverEl>(".qb-site-menu-panel[popover]");
+  if (panel && !isOpen(panel)) panel.showPopover?.();
+}
+
+/** `canvas`: the Studio, where the header stays put. `still`: the visitor or the theme asked for no motion. */
+export function startNav(doc: Document, opts: { canvas?: boolean; still?: boolean } = {}): () => void {
   const win = doc.defaultView;
   if (!win) return () => {};
   const panels = Array.from(doc.querySelectorAll<PopoverEl>(".qb-site-menu-panel[popover]"));
@@ -68,11 +186,17 @@ export function startNav(doc: Document): () => void {
     offs.push(() => ro.disconnect());
   }
 
-  // Sticky headers publish their height so pinned sections (SteelReveal) can sit below them.
-  const sticky = doc.querySelector<HTMLElement>('.qb-section[data-block="SiteHeader"]:has(.qb-site-header[data-sticky])');
-  if (sticky && "ResizeObserver" in win) {
+  if (!opts.canvas && !opts.still) {
+    for (const h of doc.querySelectorAll<HTMLElement>(".qb-site-header[data-hide-on-scroll]")) offs.push(startHide(h, win));
+    for (const bar of doc.querySelectorAll<HTMLElement>(".qb-site-nav-bar")) if (bar.parentElement) offs.push(startBar(bar.parentElement, win));
+  }
+
+  // Headers that stay publish their height, so pinned sections and heroes under an overlay can make room.
+  const staying = doc.querySelector<HTMLElement>(".qb-site-header:is([data-sticky], [data-overlay])");
+  const sticky = staying?.closest<HTMLElement>('.qb-section[data-block="SiteHeader"]');
+  if (staying && sticky && "ResizeObserver" in win) {
     const root = doc.documentElement;
-    const measure = () => root.style.setProperty("--qb-header-h", `${Math.round(sticky.getBoundingClientRect().height)}px`);
+    const measure = () => root.style.setProperty("--qb-header-h", `${isRail(staying, win) ? 0 : sticky.offsetHeight}px`);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(sticky);

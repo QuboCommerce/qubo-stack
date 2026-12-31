@@ -460,6 +460,60 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain('data-pattern="bar"');
     expect(out).toMatch(/data-menu="drop"/);
   });
+
+  const at = (props: Record<string, unknown>, metadata: Record<string, unknown>) =>
+    renderToString(header.component({ ...header.defaults, id: "SiteHeader-t", ...props, puck: { metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
+  const link = (label: string, value: string, more: Record<string, unknown> = {}) => ({ label, link: { kind: "url", value }, image: null, children: [], showOn: "all", breakBefore: false, ...more });
+  const bar = (out: string) => out.slice(out.indexOf('class="qb-site-nav"'), out.indexOf("qb-site-actions"));
+  const menu = (out: string) => out.slice(out.indexOf('class="qb-site-menu-panel"'));
+
+  it("turns the old sticky switch into a position", () => {
+    const { position: _p, ...old } = header.defaults as Record<string, unknown>;
+    const v2 = (sticky: boolean) => renderToString(header.component({ ...old, sticky, _v: 2, id: "SiteHeader-o", puck: { metadata: {} } }) as never);
+    expect(v2(true)).toContain('data-sticky="true"');
+    expect(v2(false)).not.toContain("data-sticky");
+    expect(html({ position: "overlay" })).toContain('data-overlay="true"');
+  });
+
+  it("shows links in the bar, in the menu, or in both", () => {
+    const out = html({ links: [link("Both", "/a"), link("Wide", "/b", { showOn: "bar" }), link("Small", "/c", { showOn: "menu", breakBefore: true })] });
+    expect([bar(out).includes("Wide"), bar(out).includes("Small"), menu(out).includes("Wide"), menu(out).includes("Small")]).toEqual([true, false, false, true]);
+    expect(menu(out).match(/data-break/g)).toHaveLength(1);
+    // The first link of the menu has nothing above it to separate from.
+    expect(html({ links: [link("Wide", "/b", { showOn: "bar" }), link("Small", "/c", { breakBefore: true })] })).not.toContain("data-break");
+  });
+
+  it("marks the current page and the section it belongs to", () => {
+    const links = [link("Home", "/"), link("Blog", "/blog"), link("Block", "/blo"), link("Part", "/blog#top")];
+    const marks = (path: string, extra: Record<string, unknown> = {}) => (bar(at({ links }, { path, ...extra })).match(/aria-current="\w+"[^>]*>[^]*?<\/a>/g) ?? []).map((m) => m.replace(/<[^>]+>/g, "").replace(/[^>]*aria-current="(\w+)"[^>]*>/, "$1:").trim());
+    expect(marks("/blog/")).toEqual(["page:Blog"]);
+    expect(marks("/blog/my-post")).toEqual(["true:Blog"]);
+    expect(marks("/")).toEqual(["page:Home"]);
+    expect(marks("/other")).toEqual([]);
+  });
+
+  it("drops the button on the page it opens, and only there", () => {
+    const cta = { ctaLabel: "Book now", ctaLink: { kind: "url", value: "/book" }, ctaHideOnTarget: true, ctaIcon: "calendar-check", ctaMobile: "icon" };
+    expect(at(cta, { path: "/book" })).not.toContain("Book now");
+    expect(at(cta, { path: "/book/done" })).toContain("Book now");
+    expect(at({ ...cta, ctaHideOnTarget: false }, { path: "/book" })).toMatch(/data-phone="icon"/);
+    expect(at({ ...cta, ctaIcon: "" }, { path: "/" })).toMatch(/data-phone="full"/);
+  });
+
+  it("lets a page choose the header's text colour", () => {
+    expect(at({ tone: "light" }, {})).toContain('data-tone="light"');
+    expect(at({ tone: "light" }, { headerTone: "dark" })).toContain('data-tone="dark"');
+    expect(at({}, {})).not.toContain("data-tone");
+  });
+
+  it("styles the side sheet only, and keeps px and rem sheets narrower than the screen", () => {
+    const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: "custom", radiusPx: 32, blur: 12, itemEntrance: "stagger" };
+    const out = html({ menu: "sheet", sheet });
+    expect(out).toContain("--qb-sheet-w:75vw");
+    expect(out).toContain("--qb-sheet-w-md:min(480px, 88vw)");
+    expect(out).toMatch(/data-ground="glass" data-stagger="true"/);
+    expect(html({ menu: "drop", sheet })).not.toMatch(/data-ground|data-stagger|--qb-sheet/);
+  });
 });
 
 describe("media modifiers", () => {
@@ -660,7 +714,7 @@ describe("page settings", () => {
 
   it("exposes page fields on the root, except for header and footer groups", () => {
     const fields = (cfg: ReturnType<typeof createEditorConfig>) => Object.keys((cfg.root as { fields: object }).fields);
-    expect(fields(createEditorConfig(registry))).toEqual(["title", "transition", "effect"]);
+    expect(fields(createEditorConfig(registry))).toEqual(["title", "transition", "effect", "headerTone"]);
     expect(fields(createEditorConfig(registry, { page: false }))).toEqual(["title"]);
     expect(toJsonSchema(registry).properties.root.properties.props).toMatchObject({ properties: { transition: {}, effect: {} } });
   });

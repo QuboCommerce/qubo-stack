@@ -128,7 +128,7 @@ function headerDoc(kit: Kit): DocumentData {
           { label: "Baker 800", link: home("baker-800") },
           { label: "Où acheter", link: home("ou-acheter") },
         ],
-        sticky: true,
+        position: "sticky",
         showSearch: false,
         showAccount: false,
         showCart: false,

@@ -1,7 +1,7 @@
 import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
-import { SurfaceLayers, type RenderMetadata } from "./core";
+import { cameFromSite, SurfaceLayers, type RenderMetadata } from "./core";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
@@ -65,7 +65,7 @@ export function introScript(frequency: "session" | "visit" | "load", totalMs: nu
   const remember = frequency === "session";
   const skip =
     frequency === "load"
-      ? 'var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0],t=n&&n.type,r=document.referrer,s=false;try{s=!!r&&new URL(r).origin===location.origin}catch(e){}if(t==="back_forward"||(t!=="reload"&&s)){h.setAttribute("data-qb-intro-seen","");return}'
+      ? `if(${cameFromSite}){h.setAttribute("data-qb-intro-seen","");return}`
       : "";
   return `(function(){var h=document.documentElement,k="qb-intro";try{${skip}if(${remember}&&sessionStorage.getItem(k)){h.setAttribute("data-qb-intro-seen","");return}${remember ? 'sessionStorage.setItem(k,"1")' : ""}}catch(e){}setTimeout(function(){h.setAttribute("data-qb-intro-seen","")},${totalMs + 100})})();`;
 }

@@ -40,7 +40,7 @@ export function startCanvasRuntime(doc: Document): () => void {
 
   const rebind = () => {
     binds.forEach((stop) => stop());
-    binds = [startNav(doc), startMedia(doc), startVideos(doc), startTabs(doc, { canvas: true })];
+    binds = [startNav(doc, { canvas: true }), startMedia(doc), startVideos(doc), startTabs(doc, { canvas: true })];
   };
 
   const refresh = () => {

@@ -15,3 +15,4 @@ export * from "./json-schema";
 export * from "./puck";
 export * from "./page-fields";
 export * from "./image";
+export * from "./arrival";
