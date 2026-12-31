@@ -245,11 +245,18 @@ const isTunedNode = (props: Record<string, unknown> | undefined) => isTuned(prop
  */
 const slotRootReset = "[data-qb-node][data-puck-dropzone]:not(:empty) { width: auto; height: auto; }";
 
+/**
+ * Puck saves inline text from `innerText`, which returns it as drawn. A label the
+ * theme shows in capitals would be stored in capitals, so it takes its own case while it is typed.
+ * Matched on contenteditable: Puck drops its own overlay attribute while it compares the two.
+ */
+const inlineTextCase = '[contenteditable="plaintext-only"]:focus { text-transform: none !important; }';
+
 /** The document's node stylesheet, printed inside the canvas iframe as the storefront prints it. */
 export function CanvasNodeStyles() {
   const data = usePuck((s) => s.appState.data);
   const css = useMemo(() => nodeCss(data as DocumentData, registry), [data]);
-  return <style data-qb-nodes="page" dangerouslySetInnerHTML={{ __html: `${slotRootReset}\n${css}` }} />;
+  return <style data-qb-nodes="page" dangerouslySetInnerHTML={{ __html: `${slotRootReset}\n${inlineTextCase}\n${css}` }} />;
 }
 
 /** The theme being edited, for what renders inside the canvas iframe. */
