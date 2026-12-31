@@ -175,6 +175,15 @@ canvas it stays visible, with a dashed outline. Short messages come from `showTo
 `theme.frame.toast`. What floats over every page (`ScrollTop`, later bars and banners) goes in the
 `overlay` section group, rendered after the footer; older sites get theirs when it is first opened.
 
+### 2.10 Tabs and long documents
+`Tabs` keeps its panels in an `f.list` with a slot in each item, so a panel holds any blocks. The
+HTML is the panels below each other, each with its heading; `runtime/tabs.ts` makes them tabs and
+CSS swaps the bar for the headings, so search engines, print and pages without JavaScript get
+everything. A panel's id is its anchor, and `#anchor` (or the id of anything inside a panel) opens
+it. The Studio rebuilds slot content on every render, so the canvas remembers the open tab per
+node id and puts it back before the next paint. `Text` has `numbered` (h2 as article, h3 as
+clause, CSS counters, wording from `document-words.ts`) and `measure` for the line length.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already
