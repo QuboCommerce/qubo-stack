@@ -124,6 +124,9 @@ export const plainText = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** Copy without the `*accent*` and `[line]` marks some headings are typed with. */
+const plainCopy = (text: string) => plainText(text).replace(/\*([^*]+)\*/g, (_, marked: string) => marked.replace(/[[\]]/g, ""));
+
 const named = (list: readonly { id: string; name: string }[] | undefined, id: unknown) => list?.find((x) => x.id === id)?.name ?? String(id);
 const words = (value: unknown) => {
   const text = String(value).replace(/-/g, " ");
@@ -135,7 +138,7 @@ function valueText(def: AnyFieldDef, value: unknown, ctx: SummaryContext): strin
   switch (def.kind) {
     case "text":
     case "richtext":
-      return typeof value === "string" ? plainText(value) : "";
+      return typeof value === "string" ? plainCopy(value) : "";
     case "number":
       return `${value}${def.unit ? (def.unit === "%" ? "%" : ` ${def.unit}`) : ""}`;
     case "duration":
@@ -256,7 +259,7 @@ export function nodeSummary(node: SlotNode, registry: BlockRegistry): string {
   const own = (n: SlotNode) => {
     for (const path of NAMING) {
       const value = getPath(n.props, path);
-      const text = typeof value === "string" ? plainText(value) : "";
+      const text = typeof value === "string" ? plainCopy(value) : "";
       if (text) return text;
     }
     return "";

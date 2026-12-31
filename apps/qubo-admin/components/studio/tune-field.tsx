@@ -1,6 +1,6 @@
 "use client";
 
-import { ActionBar, createUsePuck, type Field } from "@puckeditor/core";
+import { ActionBar, createUsePuck } from "@puckeditor/core";
 import {
   anchorPoints,
   cleanTune,
@@ -14,9 +14,7 @@ import {
   tuneHeightUnits,
   tuneLengthUnits,
   tunedSteps,
-  walkNodes,
   type DocumentData,
-  type FieldAdapters,
   type Tune,
   type TuneKey,
   type TuneValue,
@@ -96,7 +94,7 @@ const lastRows = [
   ["opacity", ""],
 ] as const;
 
-function TuneField({ value, onChange, readOnly }: { value: TuneValue | undefined; onChange: (v: TuneValue | undefined) => void; readOnly?: boolean }) {
+export function TuneField({ value, onChange, readOnly }: { value: TuneValue | undefined; onChange: (v: TuneValue | undefined) => void; readOnly?: boolean }) {
   const t = useTranslations("studio.tune");
   const { breakpoint } = useCanvasBreakpoint();
   const own: Tune = value?.[breakpoint] ?? {};
@@ -127,10 +125,6 @@ function TuneField({ value, onChange, readOnly }: { value: TuneValue | undefined
 
   return (
     <div data-tune-field data-tuned={isTuned(value) || undefined} tabIndex={0} onKeyDown={nudge} className="space-y-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-      <div className="flex items-center gap-2">
-        <p className="text-xs font-medium">{t("title")}</p>
-        {isTuned(value) && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{t("tuned")}</span>}
-      </div>
       <p className="text-[11px] text-muted-foreground">{t("hint")}</p>
       {numberRows.map(([key, unit]) => (
         <Row key={key} label={t(`keys.${key}`)}>
@@ -194,21 +188,13 @@ function TuneField({ value, onChange, readOnly }: { value: TuneValue | undefined
   );
 }
 
-export const tuneFieldAdapter: NonNullable<FieldAdapters["tune"]> = (def) =>
-  ({
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly }) => <TuneField value={value as TuneValue | undefined} onChange={onChange} readOnly={readOnly} />,
-  }) satisfies Field;
-
-function CssField({ value, onChange, readOnly }: { value: string | undefined; onChange: (v: string | undefined) => void; readOnly?: boolean }) {
+export function CssField({ id, value, onChange, readOnly }: { id: string; value: string | undefined; onChange: (v: string | undefined) => void; readOnly?: boolean }) {
   const t = useTranslations("studio.tune.css");
   const check = sanitizeCss(value ?? "");
   return (
     <div data-css-field className="space-y-1.5">
-      <p className="text-xs font-medium">{t("label")}</p>
-      <p className="text-[11px] text-muted-foreground">{t("hint")}</p>
       <textarea
+        id={id}
         data-tune="css"
         className="min-h-28 w-full rounded-md border bg-background p-2 font-mono text-[11px] leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
         spellCheck={false}
@@ -226,13 +212,6 @@ function CssField({ value, onChange, readOnly }: { value: string | undefined; on
     </div>
   );
 }
-
-export const cssFieldAdapter: NonNullable<FieldAdapters["css"]> = (def) =>
-  ({
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly }) => <CssField value={typeof value === "string" ? value : undefined} onChange={onChange} readOnly={readOnly} />,
-  }) satisfies Field;
 
 // ------------------------------------------------------------------ canvas ---
 
@@ -282,21 +261,4 @@ export function TunedActionBar({ label, children, parentAction }: { label?: stri
       <ActionBar.Group>{children}</ActionBar.Group>
     </ActionBar>
   );
-}
-
-/** Marks tuned nodes in the outline. Puck draws the layer rows itself, so the mark is a generated rule per node id. */
-export function OutlineTunedBadges() {
-  const t = useTranslations("studio.tune");
-  const data = usePuck((s) => s.appState.data);
-  const selectors = useMemo(() => {
-    const out: string[] = [];
-    walkNodes(data as DocumentData, registry, ({ node }) => {
-      const id = node.props.id;
-      if (id && /^[\w.:-]+$/.test(id) && isTunedNode(node.props)) out.push(`[data-puck-layer-tree-id="${id}"] > :first-child [class*="Layer-name"]::after`);
-    });
-    return out;
-  }, [data]);
-  if (!selectors.length) return null;
-  const css = `${selectors.join(",\n")} { content: ${JSON.stringify(t("tuned"))}; margin-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 500; color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }`;
-  return <style data-tuned-badges dangerouslySetInnerHTML={{ __html: css }} />;
 }

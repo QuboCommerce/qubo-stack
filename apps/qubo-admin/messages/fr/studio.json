@@ -1376,6 +1376,51 @@
         "hint": "S'applique à ce bloc uniquement. Écrivez des déclarations et des règles imbriquées ; & désigne le bloc lui-même.",
         "rejected": "Non appliqué : {reason}"
       }
+    },
+    "panel": {
+      "tabs": {
+        "content": "Contenu",
+        "layout": "Mise en page",
+        "style": "Style",
+        "advanced": "Avancé"
+      },
+      "search": "Rechercher un réglage",
+      "clearSearch": "Effacer la recherche",
+      "changedOnly": "Afficher seulement les réglages modifiés",
+      "noResults": "Aucun réglage ne correspond.",
+      "nothingChanged": "Rien n’a été modifié sur ce bloc.",
+      "builder": "intégrateur",
+      "changed": "Modifié",
+      "off": "{label} désactivé",
+      "items": "{count, plural, one {# élément} other {# éléments}}",
+      "inherit": "Hériter",
+      "none": "Aucun",
+      "themeDefault": "Réglage du thème",
+      "typeStep": "Taille {step}",
+      "noIcon": "Aucune icône",
+      "searchIcons": "Rechercher une icône",
+      "addItem": "Ajouter : {item}",
+      "itemActions": "{item} : actions",
+      "moveItem": "Déplacer {item}",
+      "moveHint": "Faites glisser pour trier, ou utilisez les flèches haut et bas",
+      "duplicate": "Dupliquer",
+      "duplicateItem": "Dupliquer {item}",
+      "delete": "Supprimer",
+      "deleteItem": "Supprimer {item}",
+      "emptySlot": "Vide. Déposez des blocs ici depuis le canevas.",
+      "hiddenHere": "Masqué à cette largeur"
+    },
+    "textLink": {
+      "add": "Ajouter un lien",
+      "edit": "Modifier le lien",
+      "target": "Lien vers",
+      "page": "Page de ce site",
+      "url": "Adresse web",
+      "searchPages": "Rechercher une page",
+      "noPages": "Aucune page ne correspond.",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "apply": "Appliquer",
+      "remove": "Retirer le lien"
     }
   }
 }

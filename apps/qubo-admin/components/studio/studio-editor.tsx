@@ -44,11 +44,11 @@ import { cn } from "@qubo/shared/utils";
 import type { SectionEntry } from "@/lib/section-catalog";
 import { AddSectionDialog } from "./add-section-dialog";
 import { CanvasBreakpoint } from "./breakpoint-steps";
-import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
-import { linkFieldAdapter } from "./link-field";
-import { mediaFieldAdapter } from "./media-field";
-import { breaksFieldAdapter } from "./line-composer";
-import { CanvasFonts, CanvasNodeStyles, CanvasTheme, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
+import { OutlineMarks } from "./outline-marks";
+import { PanelSiteContext, type PanelSite } from "./panel/context";
+import { StudioFieldLabel, StudioFields } from "./panel/fields-panel";
+import { RichTextLinkMenu } from "./rich-text-link";
+import { CanvasFonts, CanvasNodeStyles, CanvasTheme, TunedActionBar } from "./tune-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
 import { loadThemeAction, publishThemeAction } from "@/app/theme-actions";
 import { Button } from "@/components/ui/button";
@@ -157,12 +157,6 @@ export function StudioEditor(props: StudioEditorProps) {
   const themeEditor = useThemeEditor(site.slug, props.themeRecord);
   // The canvas previews the theme draft live; deferring keeps sliders responsive.
   const theme = useDeferredValue(themeEditor.theme ?? props.theme);
-  // Field options (scheme, button and preset pickers) only change when those lists do.
-  const fieldThemeKey = theme
-    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.surfaces.presets, theme.effects.presets, theme.motion.transitions, theme.shape.textShadows].map((l) => l.map((x) => [x.id, x.name]))])
-    : "";
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fieldTheme = useMemo(() => theme, [fieldThemeKey]);
   const sync = useDocumentSync({
     site: site.slug,
     documentId: doc.id,
@@ -171,26 +165,28 @@ export function StudioEditor(props: StudioEditorProps) {
     initialData: doc.data,
   });
 
+  const isGroup = props.view.key.startsWith("group:");
   const config = useMemo(
     () =>
       createEditorConfig(registry, {
         capabilities: site.capabilities,
-        fieldContext: { theme: fieldTheme ?? undefined, audience },
-        page: !props.view.key.startsWith("group:"),
-        adapters: {
-          media: mediaFieldAdapter({ slug: site.slug, id: site.id }),
-          duration: durationFieldAdapter,
-          easing: easingFieldAdapter,
-          link: linkFieldAdapter,
-          preset: presetFieldAdapter,
-          responsive: responsiveFieldAdapter,
-          tune: tuneFieldAdapter,
-          css: cssFieldAdapter,
-          decor: decorFieldAdapter({ slug: site.slug, documentId: doc.id }),
-          breaks: breaksFieldAdapter({ slug: site.slug, documentId: doc.id }),
-        },
+        fieldContext: { audience, richtext: { renderMenu: RichTextLinkMenu } },
+        page: !isGroup,
       }) as Config,
-    [site.capabilities, site.slug, site.id, doc.id, fieldTheme, audience, props.view.key],
+    [site.capabilities, audience, isGroup],
+  );
+  const panelSite = useMemo<PanelSite>(
+    () => ({
+      slug: site.slug,
+      id: site.id,
+      documentId: doc.id,
+      audience,
+      isGroup,
+      pages: props.index.groups.flatMap((g) => g.entries).flatMap((e) =>
+        e.resourceKind === "home" ? [{ slug: "home", label: e.label, path: "/" }] : e.key.startsWith("page:") && e.description ? [{ slug: e.description.slice(1), label: e.label, path: e.description }] : [],
+      ),
+    }),
+    [site.slug, site.id, doc.id, audience, isGroup, props.index],
   );
 
   // "Fit" follows the window, so it edits the value for every width rather than
@@ -209,6 +205,8 @@ export function StudioEditor(props: StudioEditorProps) {
         </CanvasRuntime>
       ),
       actionBar: TunedActionBar,
+      fields: StudioFields,
+      fieldLabel: StudioFieldLabel,
     }),
     [],
   );
@@ -252,6 +250,7 @@ export function StudioEditor(props: StudioEditorProps) {
 
   return (
     <TooltipProvider delayDuration={300}>
+      <PanelSiteContext value={panelSite}>
       <CanvasTheme value={theme ?? null}>
         <Puck
           key={editor.key}
@@ -269,6 +268,7 @@ export function StudioEditor(props: StudioEditorProps) {
           </CanvasBreakpoint>
         </Puck>
       </CanvasTheme>
+      </PanelSiteContext>
     </TooltipProvider>
   );
 }
@@ -602,10 +602,10 @@ function StudioLayout({
           <ThemePanel site={site.slug} siteId={site.id} editor={themeEditor} builder={audience === "builder"} mode={mode} setMode={setMode} />
         </div>
       ) : (
-        <div className={cn("studio-puck-panel min-h-0 flex-1 overflow-y-auto", leftTab === "add" && "px-3 py-2")}>
+        <div className={cn("studio-puck-panel min-h-0 flex-1 overflow-y-auto", leftTab === "add" ? "px-3 py-2" : "studio-outline")}>
           {leftTab === "sections" ? (
             <>
-              <OutlineTunedBadges />
+              <OutlineMarks />
               <Puck.Outline />
             </>
           ) : (

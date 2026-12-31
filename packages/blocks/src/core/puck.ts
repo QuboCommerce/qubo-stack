@@ -1,24 +1,32 @@
-import type { Config, Field, Fields } from "@puckeditor/core";
+import type { Config, Field, Fields, RichtextField } from "@puckeditor/core";
 import type { Theme } from "@qubo/stylekit";
 import { breakpointNames, breakpoints, buttonEmphases, easingPresets, fontRoles } from "@qubo/stylekit";
 import type { Capability } from "./context";
 import { blockCategories, type BlockDefinition, type BlockRegistry } from "./define";
-import { anchorPoints, defaultsOf, linkKinds, type AnyFieldDef, type FieldKind, type FieldMap, type PresetKind } from "./fields";
+import { anchorPoints, defaultsOf, linkKinds, type AnyFieldDef, type FieldMap, type PresetKind } from "./fields";
 import { iconNames } from "../library/icons";
 
-export type FieldAdapterContext = {
+export type EditorFieldContext = {
   theme?: Theme;
   /** `builder` sees builder-only fields (art, locks…). */
   audience: "merchant" | "builder";
+  /** Toolbars of the rich text editor, in the settings panel and on the canvas. */
+  richtext?: Pick<RichtextField, "renderMenu" | "renderInlineMenu">;
 };
 
-/**
- * Override how a field kind is edited (Plan B plugs shadcn custom fields in here).
- * `editorField` builds the editor of a nested field, for kinds that wrap another one.
- */
-export type FieldAdapters = Partial<{ [K in FieldKind]: (def: Extract<AnyFieldDef, { kind: K }>, ctx: FieldAdapterContext, editorField: (def: AnyFieldDef) => Field) => Field }>;
-
 const opt = (value: string, label: string) => ({ value, label });
+
+/**
+ * Links in rich text carry only what the author chose (Puck's default forces a new tab and
+ * `nofollow` on every link), and may point at a page or product of the site by name.
+ */
+const richtextOptions = {
+  link: {
+    openOnClick: false,
+    HTMLAttributes: { target: null, rel: null, class: null },
+    isAllowedUri: (url: string, ctx: { defaultValidate: (url: string) => boolean }) => /^(page|product):/i.test(url) || Boolean(ctx.defaultValidate(url)),
+  },
+};
 
 export function presetList(kind: PresetKind, theme: Theme | undefined): { id: string; name: string }[] {
   if (!theme) return [];
@@ -46,15 +54,17 @@ export function presetEmptyOptions(empty: "none" | "inherit" | "theme"): { value
 
 const presetOptions = (kind: PresetKind, theme: Theme | undefined) => presetList(kind, theme).map((p) => opt(p.id, p.name));
 
-function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: FieldAdapters): Field {
-  const custom = adapters[def.kind] as ((d: AnyFieldDef, c: FieldAdapterContext, nested: (d: AnyFieldDef) => Field) => Field) | undefined;
-  if (custom) return custom(def, ctx, (d) => editorField(d, ctx, adapters));
+/**
+ * A plain Puck editor per field. The Studio draws its own panel (`panel.ts`) and only takes rich
+ * text from here; the rest keeps Puck's canvas editing working and a bare Puck usable.
+ */
+function editorField(def: AnyFieldDef, ctx: EditorFieldContext): Field {
   const label = def.meta.label;
   switch (def.kind) {
     case "text":
       return { type: def.multiline ? "textarea" : "text", label, contentEditable: def.inline, ...(def.meta.placeholder ? { placeholder: def.meta.placeholder } : {}) };
     case "richtext":
-      return { type: "richtext", label, contentEditable: true };
+      return { type: "richtext", label, contentEditable: true, options: richtextOptions, ...ctx.richtext } as Field;
     case "number":
       return { type: "number", label: def.unit ? `${label} (${def.unit})` : label, ...(def.min !== undefined ? { min: def.min } : {}), ...(def.max !== undefined ? { max: def.max } : {}), ...(def.step !== undefined ? { step: def.step } : {}) };
     case "toggle":
@@ -126,7 +136,7 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
       return {
         type: "array",
         label,
-        arrayFields: toPuckFields(def.item, "editor", ctx, adapters),
+        arrayFields: toPuckFields(def.item, "editor", ctx),
         defaultItemProps: defaultsOf(def.item),
         getItemSummary: (item: Record<string, unknown>, i?: number) =>
           (summary && typeof item[summary] === "string" && (item[summary] as string)) || `${def.itemLabel} ${(i ?? 0) + 1}`,
@@ -134,20 +144,19 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
         ...(def.max !== undefined ? { max: def.max } : {}),
       } as Field;
     }
-    // The Studio replaces these with its own controls; they keep a bare Puck usable.
     case "breaks":
     case "tune":
       return { type: "custom", label, render: () => null as never } as Field;
     case "css":
       return { type: "textarea", label };
     case "group":
-      return { type: "object", label, objectFields: toPuckFields(def.fields, "editor", ctx, adapters) };
+      return { type: "object", label, objectFields: toPuckFields(def.fields, "editor", ctx) };
     case "responsive":
       return {
         type: "object",
         label,
         objectFields: Object.fromEntries(
-          breakpointNames.map((bp) => [bp, { ...editorField(def.inner, ctx, adapters), label: bp === "base" ? "All widths" : `From ${breakpoints[bp]}px` }]),
+          breakpointNames.map((bp) => [bp, { ...editorField(def.inner, ctx), label: bp === "base" ? "All widths" : `From ${breakpoints[bp]}px` }]),
         ),
       } as Field;
   }
@@ -159,7 +168,7 @@ function renderField(def: AnyFieldDef): Field | null {
     case "slot":
       return { type: "slot" };
     case "richtext":
-      return { type: "richtext" };
+      return { type: "richtext", options: richtextOptions } as Field;
     case "list": {
       const inner = structuralFields(def.item);
       return inner ? { type: "array", arrayFields: inner } : null;
@@ -182,22 +191,21 @@ function structuralFields(fields: FieldMap): Fields | null {
   return Object.keys(out).length ? out : null;
 }
 
-export function toPuckFields(fields: FieldMap, mode: "editor" | "render", ctx: FieldAdapterContext = { audience: "merchant" }, adapters: FieldAdapters = {}): Fields {
+export function toPuckFields(fields: FieldMap, mode: "editor" | "render", ctx: EditorFieldContext = { audience: "merchant" }): Fields {
   if (mode === "render") return structuralFields(fields) ?? {};
   const out: Fields = {};
   const order: Record<string, number> = { content: 0, layout: 1, style: 2, advanced: 3 };
   const entries = Object.entries(fields)
     .filter(([, def]) => ctx.audience === "builder" || def.meta.audience !== "builder")
     .sort(([, a], [, b]) => (order[a.meta.group ?? "content"] ?? 0) - (order[b.meta.group ?? "content"] ?? 0));
-  for (const [key, def] of entries) out[key] = editorField(def, ctx, adapters);
+  for (const [key, def] of entries) out[key] = editorField(def, ctx);
   return out;
 }
 
 export type PuckConfigOptions = {
   mode: "editor" | "render";
   capabilities?: readonly Capability[];
-  fieldContext?: FieldAdapterContext;
-  adapters?: FieldAdapters;
+  fieldContext?: EditorFieldContext;
   root?: Config["root"];
 };
 
@@ -217,7 +225,7 @@ function componentConfig(def: BlockDefinition, opts: PuckConfigOptions) {
   const fieldCtx = opts.fieldContext ?? { audience: "merchant" as const };
   return {
     label: def.label,
-    fields: toPuckFields(def.fields, opts.mode, fieldCtx, opts.adapters),
+    fields: toPuckFields(def.fields, opts.mode, fieldCtx),
     defaultProps: structuredClone(def.defaults),
     metadata: { block: { name: def.name, kind: def.kind, category: def.category, description: def.description, version: def.version } },
     // Locked sections (builder setting) can't be moved/deleted by merchants.

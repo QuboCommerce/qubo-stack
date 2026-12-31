@@ -109,6 +109,7 @@ describe("summaries", () => {
     const text = { type: "Text", props: { id: "t", body: "<p>Hello</p>" } };
     expect(nodeSummary({ type: "Section", props: { id: "s", content: [{ type: "Stack", props: { id: "k", items: [text, heading] } }] } }, registry)).toBe("Opening hours");
     expect(nodeSummary(text, registry)).toBe("Hello");
+    expect(nodeSummary({ type: "Heading", props: { id: "m", text: "Good equipment.\n*For a service\n[that runs.]*" } }, registry)).toBe("Good equipment. For a service that runs.");
   });
 
   it("knows at which widths a block is hidden", () => {

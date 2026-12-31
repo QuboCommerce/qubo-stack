@@ -1,7 +1,6 @@
 "use client";
 
-import { FieldLabel, type Field } from "@puckeditor/core";
-import { linkActions, linkKinds, type FieldAdapters, type LinkAction, type LinkKind, type LinkValue } from "@qubo/blocks";
+import { linkActions, linkKinds, type LinkAction, type LinkKind, type LinkValue } from "@qubo/blocks";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,15 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 /** Kinds that take the same thing, so switching between them keeps what was typed. */
 const family = (kind: LinkKind) => (kind === "phone" || kind === "whatsapp" ? "number" : kind);
 const inputMode: Partial<Record<LinkKind, "tel" | "email" | "url">> = { phone: "tel", whatsapp: "tel", email: "email", url: "url" };
-
-export const linkFieldAdapter: NonNullable<FieldAdapters["link"]> = (def) =>
-  ({
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly, id }) => (
-      <LinkField id={id} label={def.meta.label} value={(value as LinkValue | null) ?? { kind: "url", value: "" }} onChange={onChange} readOnly={readOnly} />
-    ),
-  }) satisfies Field;
 
 export function LinkField({ id, label, value, onChange, readOnly }: { id: string; label: string; value: LinkValue; onChange: (v: LinkValue) => void; readOnly?: boolean }) {
   const t = useTranslations("studio.link");
@@ -38,8 +28,7 @@ export function LinkField({ id, label, value, onChange, readOnly }: { id: string
   };
 
   return (
-    <FieldLabel label={label} el="div" readOnly={readOnly}>
-      <div className="grid gap-2" data-link-field={label}>
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-1.5 *:not-data-[slot]:col-span-2" data-link-field={label}>
         <Select value={kind} onValueChange={(v) => setKind(v as LinkKind)} disabled={readOnly}>
           <SelectTrigger size="sm" className="h-8 w-full text-xs" aria-label={t("kindOf", { field: label })}><SelectValue /></SelectTrigger>
           <SelectContent position="popper" className="max-h-80">
@@ -83,6 +72,5 @@ export function LinkField({ id, label, value, onChange, readOnly }: { id: string
           </label>
         )}
       </div>
-    </FieldLabel>
   );
 }

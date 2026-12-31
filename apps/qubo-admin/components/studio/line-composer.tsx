@@ -1,18 +1,19 @@
 "use client";
 
-import { createUsePuck, FieldLabel, type Field } from "@puckeditor/core";
-import { breakPoints, breaksAt, breaksFor, DocumentFonts, getPath, hashText, registry, ThemeStyles, type BreaksValue, type DocumentData, type FieldAdapters, type LineBreaks } from "@qubo/blocks";
+import { createUsePuck } from "@puckeditor/core";
+import { breakPoints, breaksAt, breaksFor, DocumentFonts, getPath, hashText, registry, ThemeStyles, type BreaksValue, type DocumentData, type LineBreaks } from "@qubo/blocks";
 import { breakpointNames, breakpoints, type Breakpoint, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { AlertTriangle, Loader2, WrapText } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { LocaleText } from "@/app/studio-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BreakpointSteps, useCanvasBreakpoint } from "./breakpoint-steps";
 import { LocaleHeader, textPathFor, themeMode, useLocaleTexts } from "./design-fields";
 import { ThemeScope } from "./theme/preview";
+import { CanvasTheme } from "./tune-field";
 
 const usePuck = createUsePuck();
 type SiteRef = { slug: string; documentId: string };
@@ -22,38 +23,9 @@ const normalize = (v: unknown): BreaksValue => {
   return { ranges: Array.isArray(ranges) ? ranges : [] };
 };
 
-export function breaksFieldAdapter(site: SiteRef): NonNullable<FieldAdapters["breaks"]> {
-  return (def, ctx) =>
-    ({
-      type: "custom",
-      label: def.meta.label,
-      render: ({ value, onChange, readOnly, name }) => (
-        <BreaksField label={def.meta.label} help={def.meta.description} of={def.of} name={name} theme={ctx.theme} site={site} value={normalize(value)} onChange={onChange} readOnly={readOnly} />
-      ),
-    }) satisfies Field;
-}
-
-function BreaksField({
-  label,
-  help,
-  of,
-  name,
-  theme,
-  site,
-  value,
-  onChange,
-  readOnly,
-}: {
-  label: string;
-  help?: string;
-  of: string;
-  name: string;
-  theme: Theme | undefined;
-  site: SiteRef;
-  value: BreaksValue;
-  onChange: (v: BreaksValue) => void;
-  readOnly?: boolean;
-}) {
+export function BreaksField({ of, name, site, value: stored, onChange, readOnly }: { of: string; name: string; site: SiteRef; value: unknown; onChange: (v: BreaksValue) => void; readOnly?: boolean }) {
+  const theme = useContext(CanvasTheme);
+  const value = normalize(stored);
   const t = useTranslations("studio.lineComposer");
   const [open, setOpen] = useState(false);
   const path = textPathFor(name, of);
@@ -72,7 +44,7 @@ function BreaksField({
   const reset = unknown && !!locales && value.ranges.some((r) => !known.has(r.hash));
 
   return (
-    <FieldLabel label={label} el="div" readOnly={readOnly}>
+    <>
       <div className="space-y-2" data-breaks-field>
         <button
           type="button"
@@ -94,7 +66,6 @@ function BreaksField({
             </span>
           </p>
         )}
-        {help && <p className="text-xs text-muted-foreground">{help}</p>}
       </div>
       {open && theme && (
         <ComposerDialog
@@ -111,7 +82,7 @@ function BreaksField({
           }}
         />
       )}
-    </FieldLabel>
+    </>
   );
 }
 

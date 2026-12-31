@@ -1376,6 +1376,51 @@
         "hint": "Applies to this block only. Write declarations and nested rules; & is the block itself.",
         "rejected": "Not applied: {reason}"
       }
+    },
+    "panel": {
+      "tabs": {
+        "content": "Content",
+        "layout": "Layout",
+        "style": "Style",
+        "advanced": "Advanced"
+      },
+      "search": "Search settings",
+      "clearSearch": "Clear search",
+      "changedOnly": "Show changed settings only",
+      "noResults": "No setting matches.",
+      "nothingChanged": "Nothing was changed on this block.",
+      "builder": "builder",
+      "changed": "Changed",
+      "off": "{label} off",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "inherit": "Inherit",
+      "none": "None",
+      "themeDefault": "Theme default",
+      "typeStep": "Step {step}",
+      "noIcon": "No icon",
+      "searchIcons": "Search icons",
+      "addItem": "Add: {item}",
+      "itemActions": "{item}: actions",
+      "moveItem": "Move {item}",
+      "moveHint": "Drag to sort, or use the up and down arrows",
+      "duplicate": "Duplicate",
+      "duplicateItem": "Duplicate {item}",
+      "delete": "Delete",
+      "deleteItem": "Delete {item}",
+      "emptySlot": "Empty. Drop blocks here on the canvas.",
+      "hiddenHere": "Hidden at this width"
+    },
+    "textLink": {
+      "add": "Add a link",
+      "edit": "Edit the link",
+      "target": "Link to",
+      "page": "Page of this site",
+      "url": "Web address",
+      "searchPages": "Search pages",
+      "noPages": "No page matches.",
+      "newTab": "Open in a new tab",
+      "apply": "Apply",
+      "remove": "Remove link"
     }
   }
 }
