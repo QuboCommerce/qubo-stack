@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { blueprintNode, instantiate, registry, type DocumentData } from "@qubo/blocks";
-import { sampleProducts, withSampleMedia } from "@qubo/blocks/fixtures";
+import { sampleBlockData, withSampleMedia } from "@qubo/blocks/fixtures";
 import { QuboRender } from "@qubo/blocks/render";
 import { requireSite } from "@/lib/admin";
 import { resolveCanvasTheme, siteMeta } from "@/lib/studio";
@@ -55,7 +55,7 @@ export default async function BlockCanvas({ params, searchParams }: { params: Pr
           locale: "fr",
           site: siteMeta(site),
           blueprint,
-          data: blueprint ? {} : { [node.props.id as string]: sampleProducts },
+          data: blueprint ? {} : sampleBlockData(node),
         }}
       />
     </div>

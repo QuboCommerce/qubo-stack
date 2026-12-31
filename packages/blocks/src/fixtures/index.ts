@@ -1,5 +1,5 @@
 import { instantiate, setPath, walkFields, type BlockRegistry, type DocumentData, type MediaValue, type SlotNode } from "../core";
-import { registry as defaultRegistry } from "../library";
+import { registry as defaultRegistry, samplePost, samplePosts } from "../library";
 
 const n = (type: string, props: Record<string, unknown> = {}): SlotNode => ({ type, props });
 
@@ -155,6 +155,16 @@ export const sampleImages = [
   "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=1400&q=70",
   "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1400&q=70",
 ];
+
+/** Loaded data for a library preview: posts for the blog sections, products for the rest. */
+export function sampleBlockData(node: SlotNode): Record<string, unknown> {
+  const image = (i: number) => ({ src: sampleImages[i % sampleImages.length], alt: "" });
+  const posts = node.type === "PostList" || node.type === "RelatedPosts";
+  return {
+    [node.props.id as string]: posts ? samplePosts(3).map((post, i) => ({ ...post, image: image(i) })) : sampleProducts,
+    article: { ...samplePost, cover: image(0), gallery: [1, 2, 3].map(image) },
+  };
+}
 
 /**
  * Fills empty image fields (recursively through slots) with sample photos so

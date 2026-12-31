@@ -18,14 +18,14 @@ The site is then resolved in this order:
 
 | Route | Source |
 | --- | --- |
-| `/sitemap.xml` | `GET /v1/render/sitemap`: home, published pages (with titles), and with `catalog` the collections and products, with `blog` the published posts (each in its own language only) |
+| `/sitemap.xml` | `GET /v1/render/sitemap`: home, published pages (with titles), and with `catalog` the collections and products, with `blog` the `/blog` page and the published posts (each in its own language only) |
 | `/robots.txt` | Blocks everything on dev/preview hosts, otherwise points at the sitemap |
 | `<link rel=canonical>` | Primary verified domain + path, query dropped |
 | `<title>` | `<page> \| <site title>`; the site title is Settings > Business & SEO (else the site name). The home page carries its Studio title or the site title alone |
 | `<meta name=description>` | Page or product description, else the site description from Business & SEO, else General |
 | Icons, `referrer` | `siteHead` in `lib/seo.tsx`. Icons come from the theme Brand; an SVG mark is also the Safari `mask-icon`, in the primary colour. Phone numbers and addresses keep the browser's default auto-linking |
 | `og:image` | The page, product or collection image, else the theme Brand `ogImage` |
-| JSON-LD | `lib/seo.tsx`. Every page: `Organization`, `WebSite` and, once an address is set, the business (`LocalBusiness` or the chosen subtype) with phone, hours, geo, price range and social profiles (`sameAs`). Products: `Product` with `Offer` / `AggregateOffer`. Products, collections and pages: `BreadcrumbList` |
+| JSON-LD | `lib/seo.tsx`. Every page: `Organization`, `WebSite` and, once an address is set, the business (`LocalBusiness` or the chosen subtype) with phone, hours, geo, price range and social profiles (`sameAs`). Products: `Product` with `Offer` / `AggregateOffer`. Blog posts: `Article` with dates, author, images and publisher. Products, collections, posts and pages: `BreadcrumbList` |
 
 - Non-primary verified domains (and `www.<primary>`) 308 to the primary domain, path kept.
 - A missing page checks the `redirect` table (legacy URLs) before rendering the `not_found` template.
@@ -39,6 +39,20 @@ The site is then resolved in this order:
   organisation record (legal name, numbers, address): a missing field is left out, never guessed.
 - Blocks read the same facts from `ctx.metadata.site.business` on the storefront. The editor canvas does not set it.
 - `<meta name=keywords>` is not emitted: search engines ignore it.
+
+## Blog pages
+
+| Route | Renders |
+| --- | --- |
+| `/blog` | The `blog` template. Its first `PostList` without a category or tag is the main list: it shows all posts, newest first, `limit` per page |
+| `/blog/page/<n>` | The same template on page n, `noindex, follow`. `/blog/page/1` goes to `/blog`, a page past the end is a 404 |
+| `/blog/<slug>` | The `article` template, filled with the post. `?preview=<token>` shows a draft, never cached and `noindex` |
+
+- Code: `app/sites/[site]/blog/`, `lib/blog-page.tsx`, `lib/posts.ts`. Without the `blog` capability all three are 404.
+- Blocks (`packages/blocks/src/library/sections/blog.tsx`): `PostList`, `RelatedPosts`, `ArticleHeader`, `ArticleBody`, `ArticleGallery`. `loadBlockData` fills the lists; the post itself is `ctx.metadata.data.article`. In the editor the post blocks show a sample post.
+- `ensureBlogTemplates` (`packages/studio/src/provision.ts`) creates the two templates when the Blog feature is switched on, when the Studio lists its views and when the storefront first asks for one. An existing template is never replaced.
+- A post lives in one language, so posts have no `hreflang`, and the language switch leads to `/blog` in the other language.
+- The slug `blog` is reserved: a page cannot take it.
 
 ## Blog API
 

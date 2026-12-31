@@ -28,10 +28,10 @@ export type ArticleData = {
   gallery: PostImage[];
 };
 
-const samplePosts = (n: number): PostCard[] =>
+export const samplePosts = (n: number): PostCard[] =>
   Array.from({ length: n }, (_, i) => ({ title: `Article ${i + 1}`, href: "#", excerpt: "A short excerpt of the article.", date: "", minutes: 3, category: "Category" }));
 
-const samplePost: ArticleData = {
+export const samplePost: ArticleData = {
   title: "The title of the post",
   excerpt: "The excerpt of the post: one or two sentences that make people want to read on.",
   date: "1 January 2026",
