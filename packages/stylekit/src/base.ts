@@ -111,7 +111,7 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-button[data-emphasis="soft"] { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / 0.18); --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
 .${p}-button[data-emphasis="soft"]:hover { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / 0.28); }
 .${p}-button { text-shadow: var(--${p}-btn-text-shadow, inherit); }
-.${p}-button:where(:not([data-emphasis="ghost"], [data-emphasis="link"])) { border-color: var(--${p}-btn-line, var(--${p}-btn-border, transparent)); }
+.${p}-button:where(:not([data-emphasis="soft"], [data-emphasis="ghost"], [data-emphasis="link"])) { border-color: var(--${p}-btn-line, var(--${p}-btn-border, transparent)); }
 .${p}-button:where([data-emphasis="primary"], :not([data-emphasis])) {
   --${p}-btn-fill: var(--${p}-btn-gradient, var(--${p}-btn-bg, var(--${p}-primary)));
   background: var(--${p}-btn-fill) border-box;

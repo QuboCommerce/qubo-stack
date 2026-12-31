@@ -341,7 +341,7 @@ export const ButtonStyleSchema = z.object({
     })
     .default({ from: { role: "primary", alpha: 1 }, to: { role: "accent", alpha: 1 }, angle: 180 }),
   borderWidth: z.number().min(0).max(6).default(0),
-  /** Null follows the emphasis. Ghost and link never show a border. */
+  /** Null follows the emphasis. Soft, ghost and link never show a border. */
   borderColor: PaintSchema.nullable().default(null),
   /** Shadow preset id from `shape.shadows`, or none. */
   shadow: z.string().nullable().default(null),
