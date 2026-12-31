@@ -157,8 +157,14 @@ schedule?: { from: "12-01", to: "01-06" } }`. Section Chrome gets `effect: prese
 
 ### 2.6 Nav pattern (SiteHeader)
 `pattern: "bar" | "bar-mega" | "sidebar" | "sheet" | "fullscreen"`, plus `menu: drop|sheet|fullscreen`
-(small screens), `megaColumns`, `side: left|right|top|bottom` and `sticky`. Built (ds4): menu panels
+(small screens), `megaColumns`, `side: left|right|top|bottom` and `position: static|sticky|overlay`. Built (ds4): menu panels
 are native popovers, motion comes from `theme.motion.nav` in CSS, the site runtime adds polish only.
+Header v2: an overlay header floats over the first section and takes its ink from the page setting
+`headerTone`. A sticky or overlay header can hide on the way down and return on the way up. Both
+publish `--qb-header-h`. The underline of the active link slides between links by script and stands
+still without it. The side sheet has its own width, corners, surface and blur, and every menu has a
+footer slot. In the Studio canvas the menu is not a popover (`data-canvas-open`), because the top
+layer would cover the selection frame.
 
 ### 2.7 Media modifiers (Image/Video)
 `mask: none|circle|blob|arch|rounded|custom-svg`, `aspect`, `hover`, `caption`, `parallax`.
@@ -172,6 +178,7 @@ Built (ds5): `mask: none|circle|arch|squircle|blob|slant|custom`, `hover: zoom|l
 Built: stored on the document root (`root.props`), empty means "follow the theme". A page's
 transition plays when a visitor leaves that page (the next page uncovers with the same
 preset). A page effect is always on; only the theme's own effect follows its date window.
+`headerTone` says whether the header writes in light or dark ink on this page.
 
 ### 2.9 Actions, toasts and the overlay
 A link can also be a WhatsApp chat (`arg` is the message), directions in the maps app, or an

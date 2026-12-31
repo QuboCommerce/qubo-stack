@@ -27,7 +27,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Motion tokens, nav enter/exit | `theme.motion` | Chrome `entrance`, SiteHeader | stylekit CSS vars, `data-enter`/`data-exit` |
 | Page transitions | `theme.motion.transitions` | theme default | `runtime/transition.ts` |
 | Effects (snow, particles...), schedule | `theme.effects` | Chrome `effect`, theme page effect | `runtime/effects.ts`, `PageEffect` |
-| Nav patterns | SiteHeader `pattern`, `menu`, `side` | `theme.motion.nav` | native `popover` + `runtime/nav.ts` |
+| Nav patterns (position, hide on scroll, active link, sheet look) | SiteHeader `pattern`, `menu`, `side`, `position`, sheet fields, footer slot; page setting `headerTone` | `theme.motion.nav` | native `popover` + `runtime/nav.ts`; in the Studio canvas a plain element, so the selection frame stays on top |
 | Media modifiers | Image/Video `mask`, `hover`, `reveal`, `parallax`; Card `hover` | | `.qb-media-frame` CSS + `runtime/media.ts` |
 | Actions (share, copy, back to top, back, open chat...), toasts | link value `{ kind: "action", value, arg }`; `theme.frame.toast` | any `f.link` | `linkTarget` writes `data-qb-action`, `registerAction` in `runtime/actions.ts` answers, `showToast` in `runtime/toast.ts` |
 | Tabs, numbered documents | `Tabs` block (`tabs[]` with a slot each); `Text` `numbered`, `measure` | `#anchor` in any link | stacked panels in HTML, `runtime/tabs.ts`, CSS counters |
