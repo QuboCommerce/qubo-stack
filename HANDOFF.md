@@ -1206,6 +1206,110 @@ shared by every page: icons, `mask-icon` (only for an SVG brand mark) and `refer
 can read the business facts from `ctx.metadata.site.business` on the storefront; the Studio
 canvas does not set it yet. Meta keywords are deliberately not emitted.
 
+### 70. Six breakpoints and document migrations on read (2026-12-30)
+
+Responsive values have six steps (base, 640, 768, 1024, 1280, 1536), defined once in
+`@qubo/stylekit`. A step without a value uses the one below; in commands a bare value means
+every width. Documents upgrade through `migrateDocument` on Studio load and storefront read
+(neither ran it before); stored rows change only on save. `defineSection` adds the version 2
+chrome migration to every section, so a section's own migrations start at 3. The Studio canvas
+must have no border, or its media queries miss the breakpoint.
+
+### 71. Fine-tune, the CSS box and the render-root contract (2026-12-30)
+
+Every node has two central props: `tune` (bounded per-breakpoint offset, scale, rotate, sizes,
+margins, order, layer, opacity, hide) and `css` (builder-only, sanitised on save and render,
+listed by the Doctor). Both are unset by default, so stored documents and storefront HTML are
+unchanged. Each block spreads `nodeRoot(ctx)`, or `slotRoot(ctx)` when its root is a slot, and
+sections get it in `SectionChrome`. Blocks are registered with Puck `inline: true`, so the
+canvas has no wrapper and the root is the layout item in both modes. A new block must attach
+the handle on every render path, or it cannot be selected. `nodeCss` compiles tuned nodes into
+one `<style data-qb-nodes>` per document. The Sidekick must pass `deny: ["css"]`.
+
+### 72. Page frame and layered surfaces (2026-12-30)
+
+`theme.frame` decides how sections sit on the page: bands edge to edge (default) or cards on a
+canvas, with gutter, gap and radius per breakpoint as a theme step or exact px. Sections
+override it with Chrome `shape` (card, band, bare), `corners` and `clip`. Scheme rules set
+roles and text colour only; one later rule paints the background and skips
+`data-shape="bare"`, so a bare section keeps its text colours over the canvas. The storefront
+always sends `viewport-fit=cover` and pads the root by the side safe areas.
+`theme.surfaces.presets` holds named stacks of up to six layers (gradient, radial, noise,
+sparkle, art), used by id in Chrome `background.surface`, Container `surface` and
+`frame.canvasSurface`. `SurfaceLayers` renders each layer as a direct child of the box it
+paints, because a wrapper would isolate the blend modes. Surfaces lie under content, so grain
+that must cover a card belongs in that card's surface. Known gaps: raster art has no width
+variants; "Used in" does not list theme use.
+
+### 73. Type precision and the line composer (2026-12-31)
+
+Line breaks are data next to the text (`f.breaks`), stored as character offsets per breakpoint
+and keyed by a hash of the exact text. Each language keeps its own lines, and changed text
+falls back to balanced wrapping. A width without breaks follows the smaller one; an empty list
+means none from there up. A heading with active breaks is edited in the panel, not on the
+canvas. Themes hold text shadows, role italics and an optional fixed size ramp
+(`scale.mode: "steps"`). Uploaded fonts are organisation assets plus a `font` row; uploading
+the same weight and style replaces the file. Scripts that publish outside `qd` need
+`QUBO_REVALIDATE_URL` and `QUBO_REVALIDATE_SECRET`, or the storefront serves cached pages.
+
+### 74. Buttons, header v2, staged intro, entrances (2026-12-31)
+
+`theme.buttons[]` has gradient fill, border colour, hover shadow, text shadow, press and the
+shine effect; `soft` is a new emphasis and Button has `trail`. Scheme colours are set on
+`.qb-button`, never on the theme root. `SiteHeader` (version 3) has `position` (static,
+sticky, overlay; migrated from `sticky`), hide on scroll, a sliding underline, sheet options
+with a footer slot, `collapseAt`, and the page setting `headerTone` for overlay ink. Hiding
+and the underline live in `runtime/nav.ts`; header CSS in `library/header-css.ts`. In the
+Studio canvas the menu is a plain element, because a popover would cover Puck's selection
+frame. The theme intro has two modes: without media, links or stages it stays CSS-only;
+otherwise `runtime/intro.ts` runs media, cover, brand exit and reveal and exposes
+`data-qb-intro-stage` on `<html>`; `data-qb-intro-seen` remains the signal nudges and consent
+wait for. Element entrances (`library/entrance.ts`, `runtime/entrance.ts`) play once in time,
+unlike section entrances, which follow scroll. Known gap: intro link labels are not
+translatable.
+
+### 75. New blocks: video player, cluster, reviews, tabs, actions, nudges, booking (2026-12-31)
+
+- Video: `serveMedia` answers byte ranges, `HEAD` and conditional requests; uploads up to
+  200 MB with a warning over 25 MB; the block has second formats, a minimal player, a loading
+  look and an overlay slot. Never run against real ffmpeg; WebKit playback unverified.
+- `ImageCluster`: one to four cards; `clusterLayout` is pure and scales by one CSS length.
+- `Reviews`: own list, Google, or both. Google content is never stored (API process memory,
+  one hour); `AggregateRating` only behind the section's `structuredData` toggle, default off.
+- `Tabs`: panels are slots in a list; HTML is stacked panels, `runtime/tabs.ts` makes tabs, so
+  print and no-JavaScript show everything. Puck rebuilds slot content whenever the Studio
+  re-renders, so runtime DOM state must be restored there as tabs do. `Text` has `numbered`.
+- Actions: link kinds `whatsapp`, `maps`, `action` (share, copy, scroll-top, back,
+  open-consent, open-chat, install-app) on one action bus; a trigger with no handler hides.
+  `SocialLinks`, `ScrollTop`; the `overlay` section group renders on every page.
+- `Nudge`: toast, banner, card, modal or sheet; rules are JSON on a closed `<dialog>`
+  evaluated by `runtime/nudges.ts`; one at a time, after intro, transition and consent.
+- `Booking`: Salonized, Calendly or an address, behind functional consent with a fallback
+  link. The Salonized widget needs the company id, not the subdomain.
+
+### 76. Consent, analytics, installable sites (2026-12-31)
+
+`site_settings.consent` (migration 0031) is off by default. When on, `ThemeRoot` renders the
+banner closed so pages stay cacheable and `runtime/consent.ts` opens it; the answer lives in
+`qb_consent` for 180 days, versioned by category list. Any block that loads third-party content
+must use `consentGate(ctx, { category, root }, render)`. GA4 loads only after analytics consent,
+never for staff or on preview hosts, and never while the banner is off. Known gap: Google Fonts
+stylesheets are not gated. `site_settings.app` (migration 0032, Settings > App) makes a site
+installable: manifest and PNG icons per site in the storefront `lib/app.ts`; the `install-app`
+action uses the browser prompt where there is one and otherwise opens `InstallSheet` with steps
+for that browser; `?install` opens it. Pages have a `kind` (`pageKinds`): `app` drops header,
+footer and search listing and adds safe-area padding. No service worker.
+
+### 77. Studio rules learned the hard way (2026-12-31)
+
+Every object or array prop passed to `<Puck>` must keep its identity between renders
+(`plugins` always set), and a block must not create component types during render: either one
+remounts slot content and drops the focus of text being typed on the canvas. Inline canvas
+text drops `text-transform` while focused, because Puck saves `innerText`, which returns text
+as drawn; that rule must match `contenteditable`. Lasting check:
+`sh .scratch/lume/t3-run.sh node .scratch/lume/inline-edit-check.mjs`. Run parity `regress`
+one at a time or from a private output folder.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub
