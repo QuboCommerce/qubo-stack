@@ -225,8 +225,8 @@
         "description": "Refund, privacy and terms of service."
       },
       "privacy": {
-        "label": "Privacy & access",
-        "description": "Password page, maintenance mode and cookie banner."
+        "label": "Privacy",
+        "description": "Cookie banner and content that waits for permission."
       },
       "integrations": {
         "label": "Integrations",
@@ -489,7 +489,7 @@
           }
         },
         "ga4": {
-          "description": "Visitor statistics, one measurement ID per web address.",
+          "description": "Visitor statistics, one measurement ID per web address. Loads once a visitor agrees in the cookie banner (Settings, Privacy).",
           "fields": {
             "ids": {
               "label": "Measurement IDs",
@@ -826,6 +826,98 @@
       "since": "Since {date}",
       "roles": "Roles",
       "rolesHelp": "What each role can do."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "The cookie banner, and what waits for a visitor's permission.",
+      "on": "On",
+      "off": "Off",
+      "tooLong": "Keep each text under {max} characters.",
+      "banner": "Cookie banner",
+      "bannerHelp": "Turn on what this site uses. Changing the list asks every visitor again.",
+      "enabled": "Ask visitors for permission",
+      "enabledHelp": "Shows the banner and holds back videos, maps and statistics until a visitor agrees. When off, embeds load right away and Google Analytics does not load.",
+      "categories": {
+        "functional": {
+          "label": "Functional",
+          "help": "Maps, online booking and forms from other providers."
+        },
+        "analytics": {
+          "label": "Statistics",
+          "help": "Google Analytics, set up under Integrations. Your team and previews are not counted."
+        },
+        "marketing": {
+          "label": "Marketing",
+          "help": "YouTube, Vimeo and Spotify."
+        }
+      },
+      "analyticsOff": "Google Analytics is set up but does not load: turn on the banner and Statistics.",
+      "integrations": "Integrations",
+      "look": "Appearance",
+      "lookHelp": "Colours, fonts and buttons come from the site's theme.",
+      "style": "Style",
+      "styles": {
+        "bar": {
+          "label": "Bar",
+          "help": "Across the full width of the page."
+        },
+        "card": {
+          "label": "Card",
+          "help": "A small panel over the page."
+        },
+        "modal": {
+          "label": "Window",
+          "help": "In the middle; the page waits behind it."
+        }
+      },
+      "position": "Position",
+      "positionHint": "A bar sits at the top or at the bottom. A window is always in the middle.",
+      "positions": {
+        "bottom-start": "Bottom, at the start",
+        "bottom": "Bottom, centred",
+        "bottom-end": "Bottom, at the end",
+        "top": "Top"
+      },
+      "policy": "Privacy policy",
+      "policyHint": "Linked from the banner. Only published pages are listed.",
+      "noPolicy": "No link",
+      "preview": {
+        "title": "Preview",
+        "help": "Follows your changes before you save them.",
+        "show": "What to show",
+        "device": "Screen",
+        "language": "Language",
+        "banner": "Banner",
+        "choices": "Choices",
+        "placeholder": "Blocked content",
+        "phone": "Phone",
+        "computer": "Computer"
+      },
+      "wording": "Texts",
+      "wordingHelp": "Ready to use in English, French and Dutch. Empty a field to get the standard text back. To let visitors change their mind, add a link with the action Cookie choices, for example in the footer.",
+      "texts": {
+        "title": "Title",
+        "body": "Text",
+        "acceptAll": "Accept button",
+        "rejectAll": "Reject button",
+        "customise": "Choose button",
+        "save": "Save button",
+        "categoryLabels": {
+          "necessary": "Necessary: name",
+          "functional": "Functional: name",
+          "analytics": "Statistics: name",
+          "marketing": "Marketing: name"
+        },
+        "categoryHelp": {
+          "necessary": "Necessary: explanation",
+          "functional": "Functional: explanation",
+          "analytics": "Statistics: explanation",
+          "marketing": "Marketing: explanation"
+        },
+        "placeholderTitle": "Blocked content: title",
+        "placeholderBody": "Blocked content: text",
+        "placeholderButton": "Blocked content: button"
+      }
     }
   },
   "security": {

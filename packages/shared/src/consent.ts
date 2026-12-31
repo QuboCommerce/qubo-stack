@@ -146,7 +146,8 @@ export function sparseConsentTexts(locale: string, read: (path: ConsentTextPath)
   return out;
 }
 
-const text = z.string().max(1000).optional();
+export const CONSENT_TEXT_MAX = 1000;
+const text = z.string().max(CONSENT_TEXT_MAX).optional();
 const byCategory = z.object({ necessary: text, functional: text, analytics: text, marketing: text }).optional();
 const savedTexts = z.object({
   title: text,
