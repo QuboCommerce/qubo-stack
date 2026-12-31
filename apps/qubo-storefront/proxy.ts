@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminOrigin, previewSiteHost, requestHost } from "./lib/hosts";
 import { GATE_PATH, PREVIEW_COOKIE, PREVIEW_HEADER, previewTokenLooksValid } from "./lib/preview";
+import { screenRoute } from "./lib/screen-route";
 import { siteHostFromAdminHost } from "@qubo/shared/admin-url";
 import { splitLocalePath } from "@qubo/shared/locale-url";
 
@@ -59,7 +60,11 @@ export async function proxy(req: NextRequest) {
   }
 
   const url = req.nextUrl.clone();
-  url.pathname = `/sites/${encodeURIComponent(siteHost ?? host)}${unprefixed === "/" ? "" : unprefixed}`;
+  const site = encodeURIComponent(siteHost ?? host);
+  // In-venue screens have their own root layout: none of the site's scripts, and no maintenance page.
+  const screen = screenRoute(unprefixed);
+  if (screen) url.pathname = `/screens/${site}/${screen.token}${screen.stage ? "/stage" : ""}`;
+  else url.pathname = `/sites/${site}${unprefixed === "/" ? "" : unprefixed}`;
   url.search = search;
   const res = NextResponse.rewrite(url, { request: { headers } });
   return preview ? noindex(res) : res;

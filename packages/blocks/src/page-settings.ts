@@ -9,13 +9,15 @@ import type { Effect, Theme, Transition } from "@qubo/stylekit";
 export type PageSettings = { transition?: string; effect?: string; headerTone?: "light" | "dark"; kind?: PageKind };
 
 /**
- * What surrounds a page. `header` and `footer`: whether the site's own are drawn.
+ * What surrounds a page. `header`, `footer` and `overlay`: whether the site's own are drawn.
  * `index`: whether search engines and the visitor's site map may list it.
  */
 export const pageKinds = {
-  page: { header: true, footer: true, index: true },
-  app: { header: false, footer: false, index: false },
-} as const satisfies Record<string, { header: boolean; footer: boolean; index: boolean }>;
+  page: { header: true, footer: true, overlay: true, index: true },
+  app: { header: false, footer: false, overlay: true, index: false },
+  /** A TV in the venue: nobody can click, so nothing floats over it either. */
+  screen: { header: false, footer: false, overlay: false, index: false },
+} as const satisfies Record<string, { header: boolean; footer: boolean; overlay: boolean; index: boolean }>;
 export type PageKind = keyof typeof pageKinds;
 
 /** The kind in stored data; anything unknown is an ordinary page. */

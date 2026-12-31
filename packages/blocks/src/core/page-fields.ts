@@ -10,8 +10,9 @@ export const pageFields = {
     [
       { value: "page", label: "Page" },
       { value: "app", label: "App screen" },
+      { value: "screen", label: "TV screen" },
     ],
-    { label: "Kind of page", default: "page", description: "An app screen has no header or footer, fills the phone and stays out of search engines. For the pages of an installed app." },
+    { label: "Kind of page", default: "page", description: "An app screen has no header or footer, fills the phone and stays out of search engines. For the pages of an installed app. A TV screen also leaves out the overlay, and plays on the screens in your venue." },
   ),
   transition: f.preset("transition", {
     label: "Page transition",

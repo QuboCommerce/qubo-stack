@@ -55,10 +55,10 @@ function toDetail(p: ProductDetail): ProductDetailData {
 
 const empty: RenderDocument = { root: { props: {} }, content: [] };
 
-/** The documents one page is made of. An app screen leaves the site's header and footer out. */
+/** The documents one page is made of. App and TV screens leave parts of the site out. */
 function pageParts(sf: Storefront, body: RenderDocument) {
   const kind = pageKinds[pageKind(body.root?.props?.kind)];
-  return { header: kind.header ? sf.header : null, page: body, footer: kind.footer ? sf.footer : null, overlay: sf.overlay };
+  return { header: kind.header ? sf.header : null, page: body, footer: kind.footer ? sf.footer : null, overlay: kind.overlay ? sf.overlay : null };
 }
 
 /** Header + body + footer + overlay as one document, so the theme root and styles are emitted once. */
@@ -334,7 +334,20 @@ async function pageLinks(sf: Storefront): Promise<Record<string, string> | undef
   }
 }
 
-export async function RenderView({ sf, body, view = {}, documentId }: { sf: Storefront; body: RenderDocument; view?: ViewContext; documentId?: string }) {
+export async function RenderView({
+  sf,
+  body,
+  view = {},
+  documentId,
+  unattended = false,
+}: {
+  sf: Storefront;
+  body: RenderDocument;
+  view?: ViewContext;
+  documentId?: string;
+  /** Played on a screen nobody touches: no intro, cookie banner, chat, install sheet, forms or staff bar. */
+  unattended?: boolean;
+}) {
   const parts = pageParts(sf, body);
   const data = compose(body, parts);
   const [blockData, links, path] = await Promise.all([loadBlockData(sf, data, view), pageLinks(sf), logicalPath()]);
@@ -356,13 +369,13 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     locales: sf.locales.length > 1 ? localeLinks(sf, path, view.paths) : undefined,
     links,
     theme: sf.theme,
-    intro: true,
-    rememberMode: true,
+    intro: !unattended,
+    rememberMode: !unattended,
     data: view.article ? { ...blockData, article: toArticle(sf, view.article) } : blockData,
-    ...(sf.assistant ? { assistant: sf.assistant } : {}),
-    ...(sf.booking ? { booking: sf.booking } : {}),
-    ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
-    ...(sf.app ? { app: { name: sf.app.name, shortName: sf.app.shortName, icon: appIconUrl(sf, "apple-180"), texts: sf.app.texts } } : {}),
+    ...(sf.assistant && !unattended ? { assistant: sf.assistant } : {}),
+    ...(sf.booking && !unattended ? { booking: sf.booking } : {}),
+    ...(sf.consent && !unattended ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
+    ...(sf.app && !unattended ? { app: { name: sf.app.name, shortName: sf.app.shortName, icon: appIconUrl(sf, "apple-180"), texts: sf.app.texts } } : {}),
   };
   return (
     <>
@@ -371,9 +384,9 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
       {Object.entries(parts).map(([name, part]) => (
         <NodeStyles key={name} name={name} data={part as DocumentData | null} registry={registry} />
       ))}
-      <FormEnhancer />
+      {unattended ? null : <FormEnhancer />}
       <SiteRuntime theme={runtimeTheme(sf.theme, page)} />
-      <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />
+      {unattended ? null : <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />}
     </>
   );
 }
