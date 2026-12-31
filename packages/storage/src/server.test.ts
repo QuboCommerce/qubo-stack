@@ -212,3 +212,59 @@ describe("serveMedia originals", () => {
     }
   });
 });
+
+describe("app icons", () => {
+  const org = "0b6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e44";
+  const cutout = "4c6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e48";
+  const photo = "5c6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e49";
+  const root = join(import.meta.dir, "../../../.scratch", `test-storage-${Math.random().toString(36).slice(2)}`);
+  const url = (id: string, ext: string) => `/api/media/${org}/${id}.${ext}`;
+  let mod: typeof import("./server");
+  let sharp: typeof import("sharp").default;
+
+  beforeAll(async () => {
+    process.env.STORAGE_DIR = root;
+    mod = await import("./server");
+    mod.resetStorageForTests();
+    sharp = (await import("sharp")).default;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10" fill="#ff0000"/></svg>';
+    await mod.storage().put(`media/${org}/${cutout}.svg`, new TextEncoder().encode(svg), "image/svg+xml");
+    await mod.storage().put(`media/${org}/${photo}.jpg`, new Uint8Array(await sharp({ create: { width: 900, height: 900, channels: 3, background: "#0000ff" } }).jpeg().toBuffer()), "image/jpeg");
+  });
+  afterAll(async () => {
+    await rm(root, { recursive: true, force: true });
+    mod.resetStorageForTests();
+  });
+
+  const pixels = async (res: Response) => {
+    const { data, info } = await sharp(new Uint8Array(await res.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { info, at: (x: number, y: number) => [...data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)] };
+  };
+
+  test("draws a wide SVG on a square with see-through edges", async () => {
+    const res = await mod.serveAppIcon(url(cutout, "svg"), "icon-512", "#ccbca9");
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const { info, at } = await pixels(res);
+    expect([info.width, info.height]).toEqual([512, 512]);
+    expect(at(256, 256)).toEqual([255, 0, 0, 255]);
+    expect(at(256, 10)[3]).toBe(0);
+  });
+
+  test("keeps a cut-out inside the safe zone of a maskable icon", async () => {
+    const { at } = await pixels(await mod.serveAppIcon(url(cutout, "svg"), "maskable-512", "#ccbca9"));
+    expect(at(0, 0)).toEqual([0xcc, 0xbc, 0xa9, 255]);
+    expect(at(256 - 150, 256)).toEqual([0xcc, 0xbc, 0xa9, 255]);
+    expect(at(256 - 130, 256)).toEqual([255, 0, 0, 255]);
+  });
+
+  test("lets a photo fill the Apple icon, and caches per colour", async () => {
+    const { info, at } = await pixels(await mod.serveAppIcon(url(photo, "jpg"), "apple-180", "#ccbca9"));
+    expect(info.width).toBe(180);
+    expect(at(1, 1)[2]).toBeGreaterThan(250);
+    expect(await mod.storage().size(`variants/${org}/${photo}/app-apple-180-ccbca9.png`)).toBeGreaterThan(0);
+  });
+
+  test("refuses anything but library pictures", async () => {
+    for (const bad of [null, "https://example.com/logo.png", url(photo, "mp4")]) expect((await mod.serveAppIcon(bad, "icon-192", "#ccbca9")).status).toBe(404);
+  });
+});

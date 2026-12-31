@@ -161,6 +161,28 @@ export function snapWidth(n: number): VariantWidth | null {
 /** Cached resized copy: `variants/<orgId>/<assetId>/<width>.<fmt>`. */
 export const variantKey = (orgId: string, assetId: string, width: number, fmt: VariantFormat) => `variants/${orgId}/${assetId}/${width}.${fmt}`;
 
+/** The square PNGs an installed site needs. `maskable` survives being cut to a circle; `apple` never has see-through parts. */
+export const APP_ICONS = {
+  "icon-192": { size: 192, purpose: "any" },
+  "icon-512": { size: 512, purpose: "any" },
+  "maskable-512": { size: 512, purpose: "maskable" },
+  "apple-180": { size: 180, purpose: "apple" },
+} as const;
+export type AppIconName = keyof typeof APP_ICONS;
+export const isAppIconName = (name: string): name is AppIconName => Object.hasOwn(APP_ICONS, name);
+
+/** The library file behind an image URL (relative or absolute), when an app icon can be drawn from it. */
+export function appIconSource(url: string | null | undefined): { key: string; org: string; assetId: string } | null {
+  const i = url?.indexOf("/api/media/") ?? -1;
+  const file = i < 0 ? null : mediaKeyFromPath(url!.slice(i + 11).split(/[?#]/)[0]!);
+  if (!file || !(file.ext === "svg" || (RASTER_EXTS as readonly string[]).includes(file.ext))) return null;
+  return { key: file.key, org: file.key.split("/")[1]!, assetId: file.assetId };
+}
+
+/** Cached icon: `variants/<orgId>/<assetId>/app-<name>.png`, with the background in the name when it shows. */
+export const appIconKey = (orgId: string, assetId: string, name: AppIconName, background: string) =>
+  `variants/${orgId}/${assetId}/app-${name}${APP_ICONS[name].purpose === "any" ? "" : `-${background.replace("#", "").toLowerCase()}`}.png`;
+
 const MEDIA_RASTER_URL = new RegExp(`^(?:[a-z][a-z0-9+.-]*:)?(?://[^/?#]*)?/api/media/${UUID}/${UUID}\\.(?:${RASTER_EXTS.join("|")})$`, "i");
 /** A library image URL (relative or absolute) asking for the variant that covers `width`, or null for anything that can't be resized. */
 export function mediaVariantUrl(url: string, width: number): string | null {
