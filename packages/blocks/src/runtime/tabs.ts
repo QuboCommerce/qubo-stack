@@ -51,7 +51,7 @@ export function revealTab(doc: Document, nodeId: string) {
 export function startTabs(doc: Document, opts: { canvas?: boolean } = {}): () => void {
   const win = doc.defaultView;
   const roots = Array.from(doc.querySelectorAll<HTMLElement>(".qb-tabs"));
-  if (!win || !roots.length) return () => {};
+  if (!win || (!roots.length && opts.canvas)) return () => {};
   const off: (() => void)[] = [];
   const on = (target: EventTarget, type: string, fn: (e: never) => void) => {
     target.addEventListener(type, fn as EventListener);
@@ -92,6 +92,9 @@ export function startTabs(doc: Document, opts: { canvas?: boolean } = {}): () =>
   }
 
   if (!opts.canvas) {
+    // Puck's rich text sends every link to a new browser tab; one inside the page has to stay in it.
+    // Changed on click, because the text may hydrate after this runs.
+    on(doc, "click", (e: MouseEvent) => (e.target as Element).closest?.('.qb-prose a[href^="#"][target="_blank"]')?.removeAttribute("target"));
     const fromHash = () => {
       let id = win.location.hash.slice(1);
       try {
