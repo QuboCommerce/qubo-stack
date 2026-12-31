@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { CategoryNode, ProductDetail } from "@qubo/storefront";
+import type { CategoryNode, PostDetail, ProductDetail } from "@qubo/storefront";
 import { activeModes, resolveRoleColor, toHex } from "@qubo/stylekit";
 import { tidyName } from "./names";
 import type { Storefront } from "./site";
@@ -177,6 +177,27 @@ export function categoryCrumbs(categories: CategoryNode[], slug: string): Crumb[
     node = node.parentId ? byId.get(node.parentId) : undefined;
   }
   return chain;
+}
+
+export function articleLd(sf: Storefront, post: PostDetail) {
+  const url = `${sf.origin}${sf.basePath}/blog/${encodeURIComponent(post.slug)}`;
+  return compact({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: post.title,
+    description: plainText(post.metaDescription || post.excerpt || post.bodyHtml, 300),
+    image: absolute(sf, post.cover?.url),
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
+    author: { "@id": organizationId(sf) },
+    publisher: { "@id": organizationId(sf) },
+    mainEntityOfPage: url,
+    url,
+    inLanguage: post.locale,
+    articleSection: post.categories[0]?.name,
+    keywords: post.tags.length ? post.tags.join(", ") : undefined,
+  });
 }
 
 export function productLd(sf: Storefront, product: ProductDetail) {

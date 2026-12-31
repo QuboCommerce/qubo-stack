@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { Storefront } from "./site";
 import { builtInThemes } from "@qubo/stylekit";
-import { breadcrumbLd, categoryCrumbs, localBusinessLd, plainText, productLd, siteHead, siteLd } from "./seo";
+import { articleLd, breadcrumbLd, categoryCrumbs, localBusinessLd, plainText, productLd, siteHead, siteLd } from "./seo";
 
 const sf = {
   origin: "https://example.test",
@@ -14,6 +14,19 @@ const sf = {
 } as unknown as Storefront;
 
 describe("seo", () => {
+  it("describes a post in its language, without the fields it lacks", () => {
+    const post = {
+      id: "p", slug: "mon-article", locale: "fr-BE", title: "Mon article", excerpt: null, status: "PUBLISHED", cover: null, categories: [], tags: [],
+      readingMinutes: 1, publishedAt: "2026-05-01T08:00:00.000Z", updatedAt: "2026-05-02T08:00:00.000Z", bodyHtml: "<p>Le <b>texte</b>.</p>", gallery: [], metaTitle: null, metaDescription: null,
+    } as const;
+    const ld = articleLd({ ...sf, basePath: "/fr" } as Storefront, { ...post, categories: [], tags: [], gallery: [] });
+    expect(ld).toMatchObject({ "@type": "Article", headline: "Mon article", description: "Le texte .", url: "https://example.test/fr/blog/mon-article", datePublished: post.publishedAt, dateModified: post.updatedAt, publisher: { "@id": "https://example.test/#organization" } });
+    expect(ld).not.toHaveProperty("image");
+    expect(ld).not.toHaveProperty("keywords");
+    const full = articleLd(sf, { ...post, tags: ["froid", "horeca"], categories: [{ id: "c", name: "Conseils", slug: "conseils" }], gallery: [], cover: { assetId: null, url: "/a.webp", width: 1, height: 1, alt: "" } });
+    expect(full).toMatchObject({ image: "https://example.test/a.webp", keywords: "froid, horeca", articleSection: "Conseils" });
+  });
+
   it("strips tags and cuts at a word", () => {
     expect(plainText("<p>Hello&nbsp;<b>world</b> &amp; friends</p>")).toBe("Hello world & friends");
     expect(plainText("one two three four five six", 14)).toBe("one two three…");

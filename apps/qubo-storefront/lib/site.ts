@@ -75,6 +75,10 @@ const clientFor = (target: { siteSlug: string } | { host: string }, host: string
     headers: previewToken ? { [PREVIEW_HEADER]: previewToken } : undefined,
   });
 
+/** Client for a `?preview=` link: it reads a draft that saves without notifying anyone, so nothing is cached. */
+export const draftClient = (sf: Storefront) =>
+  createStorefrontClient({ siteSlug: sf.site.slug, host: sf.host, locale: sf.locale === sf.primaryLocale ? undefined : sf.locale, fetch: uncachedFetch });
+
 /** Route param → host (the proxy URL-encodes it into `/sites/<host>`). */
 export const hostFromParam = (param: string) => decodeURIComponent(param).toLowerCase();
 

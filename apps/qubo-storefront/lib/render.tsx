@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { DocumentFonts, NodeStyles, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
-import type { CollectionHeaderData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
+import type { CollectionHeaderData, PostListData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
 import { QuboRender } from "@qubo/blocks/render";
 import { runtimeTheme } from "@qubo/blocks/runtime";
-import type { CategoryNode, CollectionSummary, ProductDetail, ProductListItem, RenderDocument } from "@qubo/storefront";
+import type { CategoryNode, CollectionSummary, PostDetail, ProductDetail, ProductListItem, RenderDocument } from "@qubo/storefront";
 import { localeLinks, logicalPath, requestPath, type Storefront } from "./site";
 import { tidyName } from "./names";
+import { postCards, toArticle } from "./posts";
 export { tidyName };
 import { homeLabel, plainText, siteHead, siteTitle } from "./seo";
 import { adminOrigin } from "./hosts";
@@ -20,6 +21,10 @@ export type ViewContext = {
   collection?: string;
   /** Product on /products/<slug>; feeds ProductDetail and is excluded from its own grids. */
   product?: ProductDetail;
+  /** Post on /blog/<slug>; feeds the post blocks and is left out of its related posts. */
+  article?: PostDetail;
+  /** The blog page's main post list, already loaded: its node id and data. */
+  posts?: { id: string; list: PostListData };
   /** Search query on /search?q=. */
   query?: string;
   /** `?page=N` on search and collection pages; grids that follow the page paginate with it. */
@@ -227,6 +232,23 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
       }
       return;
     }
+    if (node.type === "PostList" || node.type === "RelatedPosts") {
+      const props = node.props as { id: string; limit?: number; category?: string; tag?: string };
+      if (props.id === view.posts?.id) {
+        jobs.push(Promise.resolve([props.id, view.posts.list]));
+        return;
+      }
+      if (!sf.site.capabilities.includes("blog")) return;
+      jobs.push(
+        postCards(sf, props, node.type === "RelatedPosts" ? view.article?.slug : undefined)
+          .then((cards): [string, unknown] => [props.id, cards])
+          .catch((error) => {
+            console.warn(`[storefront] ${node.type} ${props.id} failed`, error);
+            return [props.id, []];
+          }),
+      );
+      return;
+    }
     if (node.type !== "ProductGrid") return;
     const props = node.props as { id: string; source?: string; collection?: string; products?: string; limit?: number };
     const limit = Math.min(Math.max(Number(props.limit) || 8, 1), 48);
@@ -319,7 +341,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     theme: sf.theme,
     intro: true,
     rememberMode: true,
-    data: blockData,
+    data: view.article ? { ...blockData, article: toArticle(sf, view.article) } : blockData,
     ...(sf.assistant ? { assistant: sf.assistant } : {}),
     ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
   };
