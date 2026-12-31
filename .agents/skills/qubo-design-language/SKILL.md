@@ -31,6 +31,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Actions (share, copy, back to top, back, open chat...), toasts | link value `{ kind: "action", value, arg }`; `theme.frame.toast` | any `f.link` | `linkTarget` writes `data-qb-action`, `registerAction` in `runtime/actions.ts` answers, `showToast` in `runtime/toast.ts` |
 | Tabs, numbered documents | `Tabs` block (`tabs[]` with a slot each); `Text` `numbered`, `measure` | `#anchor` in any link | stacked panels in HTML, `runtime/tabs.ts`, CSS counters |
 | Overlay (what floats over every page) | section group `overlay` | Studio view "Overlay" | storefront `lib/render.tsx`, after the footer |
+| Consent (cookie banner, gated third-party content) | `site_settings.consent` (Settings > Privacy) | link action `open-consent` | `ConsentBanner`, `consentGate` (`library/consent.tsx`), `runtime/consent.ts`. Any block that loads something from another provider goes through `consentGate` |
 | Fine-tune and node CSS (per node, per breakpoint: offset, scale, rotate, size, margins, order, layer, hide; builder-only CSS box) | node props `tune`, `css` (added to every block in `core/define.tsx`) | `nodeRoot(ctx)` / `slotRoot(ctx)` on each block root, the Doctor ("Custom CSS") | `nodeCss` in `core/node-styles.ts`, one `<style data-qb-nodes>` per document, selector `[data-qb-node="<id>"]` |
 
 Editor surfaces: theme panel tabs in `apps/qubo-admin/components/studio/theme/` (brand,

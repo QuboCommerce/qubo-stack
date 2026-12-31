@@ -184,6 +184,16 @@ it. The Studio rebuilds slot content on every render, so the canvas remembers th
 node id and puts it back before the next paint. `Text` has `numbered` (h2 as article, h3 as
 clause, CSS counters, wording from `document-words.ts`) and `measure` for the line length.
 
+### 2.11 Consent (site setting) + gated third-party content
+
+`site_settings.consent` (Settings > Privacy, `@qubo/shared/consent`) decides whether a site asks, for
+which categories (functional, analytics, marketing), how the banner looks (bar, card or modal) and
+what it says per language. Colours, type and buttons are the theme's: no tokens of its own. `ThemeRoot`
+renders the banner closed from `metadata.consent`; `runtime/consent.ts` opens it, keeps the answer in
+the `qb_consent` cookie and answers the `open-consent` action. A block with third-party content wraps
+it in `consentGate(ctx, { category, root }, render)` from `library/consent.tsx`, which shows a
+placeholder until the visitor agrees and nothing extra when the site has no banner or in the editor.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already
