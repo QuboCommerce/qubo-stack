@@ -1,0 +1,124 @@
+/**
+ * Lumé Laser: builds the organisation, site, theme, media, shell and settings
+ * from code. Safe to run again; see README.md in this folder.
+ */
+import { db } from "@qubo/db/client";
+import { organization, organizationMember, site, template, theme, user } from "@qubo/db/schema";
+import type { DocumentData } from "@qubo/blocks";
+import {
+  createOrganization,
+  createPage,
+  createSite,
+  ensureBlogTemplates,
+  ensureSectionGroup,
+  forceSaveDraft,
+  getTheme,
+  listPages,
+  notifyRevalidate,
+  publish,
+  publishTheme,
+  saveThemeDraft,
+  updatePage,
+  type Scope,
+} from "@qubo/studio";
+import { and, eq } from "drizzle-orm";
+import { readJson, readPage, readShell } from "./content";
+import { importMedia } from "./media";
+import { builders, PAGES, placeholder } from "./pages";
+import { footerDocument, headerDocument, overlayDocument } from "./shell";
+import { LOCALE, writeBusiness, writeIntegrations, writeKnowledge, writeRedirects, writeSettings } from "./settings";
+import { filledTheme } from "./theme";
+
+const SLUG = process.env.LUME_SITE_SLUG || "lume-laser";
+const LABEL = "Lumé build";
+
+/** Publishes only when something changed, so a rerun adds no revisions. */
+async function writeDocument(scope: Scope, id: string, name: string, data: DocumentData) {
+  const { hasUnpublishedChanges } = await forceSaveDraft(scope, { id, data });
+  if (hasUnpublishedChanges) await publish(scope, { id, label: LABEL });
+  console.log(`  ${hasUnpublishedChanges ? "published" : "unchanged"} ${name}`);
+}
+
+async function ensureSite(ownerEmail: string, name: string, organizationName: string) {
+  const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, ownerEmail)).limit(1);
+  if (!owner) throw new Error(`No user ${ownerEmail}`);
+  const [found] = await db.select().from(site).where(eq(site.slug, SLUG)).limit(1);
+  if (found) return { siteId: found.id, orgId: found.organizationId, userId: owner.id };
+
+  const [org] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .innerJoin(organizationMember, eq(organizationMember.organizationId, organization.id))
+    .where(and(eq(organization.name, organizationName), eq(organizationMember.userId, owner.id)))
+    .limit(1);
+  const orgId = org?.id ?? (await createOrganization({ name: organizationName, userId: owner.id })).id;
+  const created = await createSite({ organizationId: orgId, name, type: "business", locale: LOCALE, userId: owner.id });
+  if (created.slug !== SLUG) throw new Error(`The site got the slug "${created.slug}" and not "${SLUG}"`);
+  console.log(`  created site ${created.slug}`);
+  return { siteId: created.id, orgId, userId: owner.id };
+}
+
+async function writeTheme(scope: Scope, data: ReturnType<typeof filledTheme>) {
+  const [row] = await db.select({ id: theme.id }).from(theme).where(and(eq(theme.siteId, scope.siteId), eq(theme.isActive, true))).limit(1);
+  if (!row) throw new Error("The site has no active theme");
+  const { draftVersion } = await getTheme(scope, row.id);
+  await saveThemeDraft(scope, { id: row.id, data, baseVersion: draftVersion });
+  const { hasUnpublishedChanges } = await getTheme(scope, row.id);
+  if (hasUnpublishedChanges) await publishTheme(scope, { id: row.id, label: LABEL });
+  console.log(`  ${hasUnpublishedChanges ? "published" : "unchanged"} theme`);
+}
+
+async function main() {
+  const ownerEmail = process.env.LUME_OWNER_EMAIL || process.argv[2];
+  if (!ownerEmail) throw new Error("Pass the owner's e-mail address, or set LUME_OWNER_EMAIL");
+  const shell = await readShell();
+  const ids = await ensureSite(ownerEmail, shell.siteName, shell.organizationName);
+  const scope: Scope = { siteId: ids.siteId, userId: ids.userId };
+  console.log(`${LABEL} on ${SLUG} (${ids.siteId})`);
+
+  await writeBusiness(ids, shell);
+  await ensureBlogTemplates({ ...scope, userId: ids.userId });
+  const kit = await importMedia(ids);
+  console.log(`  media: ${(kit.bytes / 1e6).toFixed(1)} MB, ${kit.added} new files, fonts ${kit.fonts.map((f) => `${f.family} (${f.files.length})`).join(", ")}`);
+  await writeTheme(scope, filledTheme(kit, shell));
+
+  const [homeTemplate] = await db.select({ documentId: template.documentId }).from(template).where(and(eq(template.siteId, ids.siteId), eq(template.resourceKind, "home"))).limit(1);
+  if (!homeTemplate) throw new Error("The site has no home template");
+  await writeDocument(scope, homeTemplate.documentId, "home", builders.home ? await builders.home(kit) : placeholder("home", shell.siteName));
+
+  const existing = await listPages(scope);
+  for (const slug of PAGES) {
+    const { title: metaTitle, description: metaDescription } = await readPage(slug);
+    const title = shell.nav.find((n) => n.page === slug)?.label ?? shell.siteName;
+    const row = existing.find((p) => p.slug === slug);
+    const build = builders[slug];
+    if (row) {
+      await updatePage(scope, row.id, { metaTitle, metaDescription });
+      if (build) await writeDocument(scope, row.documentId!, `/${slug}`, await build(kit));
+    } else {
+      const page = await createPage(scope, { title, slug, metaTitle, metaDescription, data: build ? await build(kit) : placeholder(slug, title) });
+      await publish(scope, { id: page.documentId, label: LABEL });
+      console.log(`  created /${slug}`);
+    }
+  }
+
+  const { welcome } = await readJson<{ welcome: string }>("assistant/messages.json");
+  const groups = { header: headerDocument(kit, shell), footer: footerDocument(shell), overlay: overlayDocument(shell, welcome) } as const;
+  for (const kind of ["header", "footer", "overlay"] as const) await writeDocument(scope, await ensureSectionGroup({ ...scope, userId: ids.userId }, kind), kind, groups[kind]);
+
+  await writeSettings(scope, kit, shell);
+  await writeIntegrations(scope, shell);
+  await writeRedirects(scope, shell);
+  console.log(`  settings, ${await writeKnowledge(scope)} knowledge entries`);
+
+  await notifyRevalidate(SLUG, []).catch((e: Error) => console.warn("  revalidate skipped:", e.message));
+  console.log("done");
+}
+
+main().then(
+  () => process.exit(0),
+  (e) => {
+    console.error(e);
+    process.exit(1);
+  },
+);

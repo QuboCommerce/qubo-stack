@@ -1,0 +1,22 @@
+import type { DocumentData } from "@qubo/blocks";
+import { block, section } from "../../lib/build";
+import { toDocument } from "../document";
+import type { MediaKit } from "../media";
+
+export type PageBuild = (kit: MediaKit) => Promise<DocumentData> | DocumentData;
+
+/**
+ * Finished pages by slug; `home` is the home template. A page listed here is
+ * rebuilt on every run. The others get a placeholder once and are then left alone.
+ */
+export const builders: Record<string, PageBuild> = {};
+
+/** Every page the navigation, the app and the redirects point at. The blog comes from its templates. */
+export const PAGES = ["behandeling-gentlemax", "booking", "pricing", "over-lume", "faq", "contact", "consult-guidelines", "pwa"];
+
+/** One tall cream card, enough to check the shell around it. */
+export const placeholder = (slug: string, title: string): DocumentData =>
+  toDocument(`lume-${slug}`, [
+    section("Section", { align: "center", minHeight: "75vh", section: { scheme: "cream", anchorId: "hero", background: { surface: "waves-subtle-both" } } }, [block("Heading", { text: title, level: "h1", size: "6" })]),
+    section("Section", { align: "center", minHeight: "75vh", section: { scheme: "beige" } }, [block("Heading", { text: title, size: "5" })]),
+  ]);
