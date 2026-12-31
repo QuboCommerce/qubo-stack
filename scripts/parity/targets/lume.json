@@ -1,7 +1,7 @@
 {
   "kind": "migration",
   "ref": "https://lumelaserclinic.be",
-  "candidate": null,
+  "candidate": { "site": "lume-laser" },
   "prime": {
     "ref": {
       "cookies": {"lume_cookie_consent": {"v": 1, "status": "saved", "updatedAt": 1, "categories": {"necessary": true, "functional": false, "analytics": false, "marketing": false}}},
@@ -10,7 +10,7 @@
     },
     "candidate": {"session": {"qb-intro": "1"}}
   },
-  "hide": ["[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
+  "hide": ["[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"candidate": ".qb-scroll-top, .qb-intro"}, {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
   "masks": [
     "iframe",
     "video:not([poster])",

@@ -21,7 +21,7 @@ import {
   updatePage,
   type Scope,
 } from "@qubo/studio";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { readJson, readPage, readShell } from "./content";
 import { importMedia } from "./media";
 import { builders, PAGES, placeholder } from "./pages";
@@ -69,7 +69,7 @@ async function writeTheme(scope: Scope, data: ReturnType<typeof filledTheme>) {
 }
 
 async function main() {
-  const ownerEmail = process.env.LUME_OWNER_EMAIL || process.argv[2];
+  const ownerEmail = process.env.LUME_OWNER_EMAIL || process.argv.slice(2).find((a) => a.includes("@"));
   if (!ownerEmail) throw new Error("Pass the owner's e-mail address, or set LUME_OWNER_EMAIL");
   const shell = await readShell();
   const ids = await ensureSite(ownerEmail, shell.siteName, shell.organizationName);
@@ -97,7 +97,7 @@ async function main() {
       if (build) await writeDocument(scope, row.documentId!, `/${slug}`, await build(kit));
     } else {
       const page = await createPage(scope, { title, slug, metaTitle, metaDescription, data: build ? await build(kit) : placeholder(slug, title) });
-      await publish(scope, { id: page.documentId, label: LABEL });
+      await publish(scope, { id: page.documentId!, label: LABEL });
       console.log(`  created /${slug}`);
     }
   }
@@ -110,6 +110,8 @@ async function main() {
   await writeIntegrations(scope, shell);
   await writeRedirects(scope, shell);
   console.log(`  settings, ${await writeKnowledge(scope)} knowledge entries`);
+
+  if (process.argv.includes("--publish")) await db.update(site).set({ publishedAt: new Date() }).where(and(eq(site.id, ids.siteId), isNull(site.publishedAt)));
 
   await notifyRevalidate(SLUG, []).catch((e: Error) => console.warn("  revalidate skipped:", e.message));
   console.log("done");

@@ -19,7 +19,7 @@ export type Shell = {
   intro: PageLabel[];
   footer: { instagram: string; tiktok: string; terms: string; termsPage: string; lines: string[] };
   nudge: { text: string; pages: string[] };
-  chat: { title: string; launcher: string; placeholder: string; send: string; close: string };
+  chat: { title: string; launcher: string; placeholder: string; send: string; close: string; labels: Record<string, string> };
   consent: { title: string; body: string; rejectAll: string; acceptAll: string; save: string; policy: string } & Record<"necessary" | "functional" | "analytics", [label: string, help: string]>;
   business: {
     legalName: string;
