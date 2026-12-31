@@ -465,6 +465,28 @@ export const studioPublic = new Elysia({ prefix: "/render" })
     },
     { query: t.Object({ locale: t.Optional(t.String()) }) },
   )
+  .get(
+    "/screens/:token",
+    async ({ site, params, query, status }) => {
+      if (!site) return status(400, { error: "site_not_resolved" });
+      const view = await studio.screenView(site.id, params.token, query.locale);
+      if (!view) return status(404, { error: "not_found" });
+      return { documentId: view.documentId, orientation: view.orientation, version: view.version, data: view.data, theme: view.theme };
+    },
+    { query: t.Object({ locale: t.Optional(t.String()) }) },
+  )
+  // Polled by the screen itself: asking counts as checking in, unless somebody is only previewing.
+  .get(
+    "/screens/:token/version",
+    async ({ site, params, query, status, headers }) => {
+      if (!site) return status(400, { error: "site_not_resolved" });
+      const state = await studio.screenState(site.id, params.token);
+      if (!state) return status(404, { error: "not_found" });
+      if (!query.preview) await studio.touchScreen(state.id, { width: query.w, height: query.h, userAgent: headers["user-agent"]?.slice(0, 300) });
+      return { name: state.name, orientation: state.orientation, version: state.version };
+    },
+    { query: t.Object({ preview: t.Optional(t.String()), w: t.Optional(t.Integer({ minimum: 1, maximum: 20000 })), h: t.Optional(t.Integer({ minimum: 1, maximum: 20000 })) }) },
+  )
   .get("/theme.css", async ({ site, status, set, headers }) => {
     if (!site) return status(400, { error: "site_not_resolved" });
     const compiled = await studio.liveThemeCss(site.id);

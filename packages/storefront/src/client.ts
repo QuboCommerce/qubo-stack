@@ -10,6 +10,8 @@ import type {
   PostListResponse,
   GoogleReviewsResponse,
   PageResponse,
+  ScreenResponse,
+  ScreenStateResponse,
   TemplateKind,
   TemplateResponse,
   ProductDetailResponse,
@@ -228,6 +230,17 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
 
     /** Whether the `x-qubo-preview` header this client sends is still accepted (PIN unchanged). */
     checkPreview: () => request<{ granted: boolean }>("/render/preview/check").then((r) => r.granted),
+
+    /** What an in-venue screen plays, by token (`default` = the site's default screen); null when it has nothing to show. */
+    getScreen: (token: string) => orNull(request<ScreenResponse>(`/render/screens/${encodeURIComponent(token)}${qs({ locale: options.locale })}`)),
+
+    /** A screen's check-in. Null when the token is unknown. `preview` leaves its "last seen" alone. */
+    getScreenState: (token: string, seen: { preview?: boolean; w?: string; h?: string; userAgent?: string } = {}) =>
+      orNull(
+        request<ScreenStateResponse>(`/render/screens/${encodeURIComponent(token)}/version${qs({ preview: seen.preview ? "1" : undefined, w: seen.w, h: seen.h })}`, {
+          headers: seen.userAgent ? { "user-agent": seen.userAgent } : {},
+        }),
+      ),
 
     /** Published standalone page by slug; null when missing or unpublished. */
     getPage: (slug: string, locale: string | undefined = options.locale) =>

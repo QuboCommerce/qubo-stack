@@ -195,9 +195,9 @@ export async function publishedPagePaths(siteId: string, ids: string[], locale?:
   return new Map(rows.map((r) => [r.id, r.isHomepage ? "/" : `/${translated.get(`page:${r.id}`) || r.slug}`]));
 }
 
-/** The blog has its own routes at /blog, so a page there would never be seen. */
+/** The blog and the in-venue screens have their own routes, so a page there would never be seen. */
 export function assertPageSlugFree(slug: string) {
-  if (slug === "blog" || slug.startsWith("blog/")) throw new ValidationError([{ path: "slug", message: `"${slug}" is reserved. Choose another address.` }]);
+  if (/^(blog|screen)(\/|$)/.test(slug)) throw new ValidationError([{ path: "slug", message: `"${slug}" is reserved. Choose another address.` }]);
 }
 
 /** Used by storefronts: a published standalone page by slug (`""` = homepage). Site preview also sees drafts. */

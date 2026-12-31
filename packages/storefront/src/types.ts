@@ -221,6 +221,20 @@ export type PageResponse = {
   data: RenderDocument;
 };
 
+export type ScreenOrientation = "landscape" | "portrait";
+
+/** What an in-venue screen plays right now. Only published content. */
+export type ScreenResponse = {
+  documentId: string;
+  orientation: ScreenOrientation;
+  version: string;
+  data: RenderDocument;
+  theme: unknown;
+};
+
+/** `version` changes with whatever the screen plays; null while nothing is published on it. */
+export type ScreenStateResponse = { name: string; orientation: ScreenOrientation; version: string | null };
+
 /** Verified public domains; `primary` is the canonical host (null = none verified). */
 export type DomainsResponse = { primary: string | null; verified: string[] };
 
