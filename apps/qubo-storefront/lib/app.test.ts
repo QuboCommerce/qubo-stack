@@ -1,9 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { builtInThemes } from "@qubo/stylekit";
+import { builtInThemes, type Theme } from "@qubo/stylekit";
 import { publicApp } from "@qubo/shared/app";
 import { appColor, appManifest } from "./app";
 import type { Storefront } from "./site";
 
+const theme = Object.values(builtInThemes)[0]! as Theme;
 const page = "0b6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e44";
 const library = "/api/media/0b6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e44/1c6a1c3e-8f1d-4a52-9d3e-2b7c9f0a1e45.svg";
 const site = (settings: object, rest: object = {}) =>
@@ -11,7 +12,7 @@ const site = (settings: object, rest: object = {}) =>
     origin: "https://example.test",
     locale: "fr-BE",
     basePath: "/fr",
-    theme: builtInThemes[0],
+    theme,
     app: publicApp({ enabled: true, ...settings }, { locale: "fr-BE", siteName: "Example", paths: new Map([[page, "/reserver"]]) }) ?? undefined,
     ...rest,
   }) as unknown as Storefront;
@@ -26,13 +27,13 @@ describe("app manifest", () => {
   });
 
   it("takes the page's background when the theme sets no browser bar colour", () => {
-    const theme = structuredClone(builtInThemes[0]!);
-    const scheme = theme.schemes.find((s) => s.id === theme.defaultScheme)!;
-    theme.palette.push({ ...theme.palette[0]!, id: "app-test", value: "#336699" });
+    const plain = structuredClone(theme);
+    const scheme = plain.schemes.find((s) => s.id === plain.defaultScheme)!;
+    plain.palette.push({ ...plain.palette[0]!, id: "app-test", value: "#336699" });
     scheme.light = { ...(scheme.light ?? scheme.dark)!, background: "app-test" };
-    theme.modeStrategy = "light";
-    theme.frame.viewportColor = "";
-    expect(appColor({ theme })).toBe("#336699");
+    plain.modeStrategy = "light";
+    plain.frame.viewportColor = "";
+    expect(appColor({ theme: plain })).toBe("#336699");
   });
 
   it("names an image from elsewhere without drawing icons from it", () => {
