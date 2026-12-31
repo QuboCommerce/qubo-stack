@@ -208,6 +208,24 @@ the `qb_consent` cookie and answers the `open-consent` action. A block with thir
 it in `consentGate(ctx, { category, root }, render)` from `library/consent.tsx`, which shows a
 placeholder until the visitor agrees and nothing extra when the site has no banner or in the editor.
 
+### 2.12 Nudges and installed-app visibility
+
+`Nudge` (`library/nudge.tsx`) holds any content and comes up by itself. One block, five forms: `toast`,
+`banner`, `card` leave the page usable, `modal` and `sheet` block it. It is normally placed in the
+`overlay` group, so it is on every page. Its rules (`when`, `who`, `frequency`) travel as JSON on a closed
+`<dialog>` and `runtime/nudges.ts` decides in the browser, so pages stay cacheable and a visitor without
+JavaScript never sees one.
+
+- One at a time, in the order they came up, after the intro, page transition, consent banner and any
+  open dialog.
+- A showing counts when it appears, not when it is closed. When a limit cannot be stored, it stays away.
+- `localStorage`: `qb-nudge:<id>` holds count and last time, `qb-visits` only exists on sites with a
+  nudge for new or returning visitors.
+- In the Studio nudges are open and in line, so several can be edited without covering each other.
+
+Every section can also be hidden in the browser or in the installed app (`hideOn.browser`,
+`hideOn.standalone`, CSS `display-mode`). The Studio ignores these two so the section stays editable.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already
