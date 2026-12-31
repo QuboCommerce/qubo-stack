@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CategoryNode, PostDetail, ProductDetail } from "@qubo/storefront";
 import { activeModes, resolveRoleColor, toHex } from "@qubo/stylekit";
+import { appIconUrl } from "./app";
 import { tidyName } from "./names";
 import type { Storefront } from "./site";
 
@@ -62,12 +63,22 @@ function primaryHex(sf: Storefront) {
 }
 
 /** Head tags every page of a site shares, whatever its content. */
-export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "referrer"> {
+export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "referrer" | "applicationName" | "appleWebApp" | "other"> {
   const brand = sf.theme?.brand;
   const mark = brand?.mark?.url;
   const icon = brand?.favicon?.url || mark;
+  const app = sf.app;
+  const touch = appIconUrl(sf, "apple-180") || mark || icon;
   return {
-    icons: icon ? { icon, apple: mark || icon, other: isSvg(mark) ? [{ rel: "mask-icon", url: mark, color: primaryHex(sf) }] : undefined } : undefined,
+    ...(app
+      ? {
+          applicationName: app.name,
+          appleWebApp: { capable: app.display !== "browser", title: app.shortName, statusBarStyle: app.statusBar },
+          // iOS before 17.4 only knows this name; Next writes the newer one.
+          ...(app.display === "browser" ? {} : { other: { "apple-mobile-web-app-capable": "yes" } }),
+        }
+      : {}),
+    icons: icon || touch ? { icon, apple: touch, other: isSvg(mark) ? [{ rel: "mask-icon", url: mark, color: primaryHex(sf) }] : undefined } : undefined,
     referrer: "strict-origin-when-cross-origin",
   };
 }

@@ -6,6 +6,7 @@
  * drift from packages/api, the contract tests in that package should fail
  * before a storefront does.
  */
+import type { PublicApp } from "@qubo/shared/app";
 import type { PublicConsent } from "@qubo/shared/consent";
 
 export type PriceSource =
@@ -180,6 +181,8 @@ export type LayoutResponse = {
   assistant?: ChatAssistant;
   /** Cookie banner in the requested language. Absent while the site has none. */
   consent?: PublicConsent;
+  /** The site as an installable app, in the requested language. Absent while it is switched off. */
+  app?: PublicApp;
   /** Measurement ids per hostname. Only sent together with `consent`. */
   analytics?: { ga4: { hostname: string; id: string }[] };
 };

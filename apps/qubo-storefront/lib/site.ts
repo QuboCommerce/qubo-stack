@@ -36,6 +36,7 @@ export type Storefront = {
   locales: { locale: string; isPrimary: boolean }[];
   assistant?: LayoutResponse["assistant"];
   consent?: LayoutResponse["consent"];
+  app?: LayoutResponse["app"];
   /** Google Analytics id of this host, when the site has a cookie banner to ask with. Never set in site preview. */
   ga4Id: string | null;
 };
@@ -148,6 +149,7 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         locales: [...served].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
         assistant: layout.assistant,
         consent: layout.consent,
+        app: layout.app,
         // Unindexed hosts (dev) only count when they are listed themselves.
         ga4Id: preview || !layout.consent ? null : ga4Id(layout.analytics?.ga4 ?? [], host, noindex),
       };

@@ -187,8 +187,10 @@ ${["display", "heading", "body", "accent", "mono"]
 @media (min-width: 768px) and (max-width: 1023px) { [data-hide-tablet="true"] { display: none !important; } }
 @media (min-width: 1024px) { [data-hide-desktop="true"] { display: none !important; } }
 /* The installed app or the browser around it. The Studio is always a browser, so there both stay visible. */
-@media (display-mode: standalone) { :root:not([data-${p}-canvas]) [data-hide-standalone="true"] { display: none !important; } }
-@media not all and (display-mode: standalone) { :root:not([data-${p}-canvas]) [data-hide-browser="true"] { display: none !important; } }
+@media (display-mode: standalone), (display-mode: minimal-ui) { :root:not([data-${p}-canvas]) [data-hide-standalone="true"] { display: none !important; } }
+@media not all and (display-mode: standalone) { @media not all and (display-mode: minimal-ui) { :root:not([data-${p}-canvas], [data-${p}-display="standalone"]) [data-hide-browser="true"] { display: none !important; } } }
+/* Set by a script before first paint, for older iPhones that do not answer the media query. */
+:root[data-${p}-display="standalone"] [data-hide-standalone="true"] { display: none !important; }
 
 /* ---- page frame: sections as cards on a canvas. The var() fallbacks repeat the defaults of FrameSchema. */
 /* With viewport-fit=cover the page reaches under the notch; this keeps its content where it was. */
@@ -365,8 +367,64 @@ html[data-qb-intro-seen] .${p}-intro-screen:not([data-contained]) { display: non
 @keyframes ${p}-intro-door-end { to { transform: translate3d(101%, 0, 0); } }
 @keyframes ${p}-intro-done { to { visibility: hidden; } }
 
+/* staged intro: opening (media, or the cover itself), cover, brand exit, reveal. The inline script opens it,
+   runtime/intro.ts moves data-stage on. Without scripts nothing shows. */
+.${p}-intro-screen[data-staged][data-stage] { display: none; animation: none; overflow: hidden; pointer-events: auto; touch-action: none; }
+html[data-${p}-intro-stage] .${p}-intro-screen[data-staged][data-stage], .${p}-intro-screen[data-staged][data-stage][data-contained] { display: grid; }
+.${p}-intro-screen[data-staged][data-contained] { --${p}-intro-h: 100cqh; }
+.${p}-intro-screen[data-staged][data-stage] .${p}-intro-door[data-side] { animation: none; }
+.${p}-intro-media { position: absolute; inset: 0; background: var(--${p}-background); }
+.${p}-intro-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.${p}-intro-screen[data-staged] .${p}-intro-brand {
+  max-width: min(70%, calc(0.9 * var(--${p}-intro-w, 100vw) / max(1, var(--${p}-intro-to)))); scale: var(--${p}-intro-to); animation: none;
+}
+.${p}-intro-screen[data-staged] .${p}-intro-seam { animation: none; }
+.${p}-intro-links {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;
+  padding: calc(2.5rem + env(safe-area-inset-top, 0px)) 1rem calc(7.5rem + env(safe-area-inset-bottom, 0px)); color: var(--${p}-text);
+  font-family: var(--${p}-font-body, inherit); font-weight: 500; font-size: 0.625rem; line-height: 1.5; visibility: hidden; opacity: 0; transition: opacity 0.3s ease, visibility 0.3s;
+}
+.${p}-intro-links > div { display: flex; justify-content: space-evenly; gap: 1rem; }
+.${p}-intro-links a { flex: 1; padding: 1rem 0.25rem; margin-block: -1rem; text-align: center; color: inherit; text-decoration: none; }
+.${p}-intro-links a:hover { opacity: 0.8; }
+.${p}-intro-links a:focus-visible { outline: 2px solid currentColor; outline-offset: -0.5rem; }
+.${p}-intro-screen[data-media] .${p}-intro-links { color: var(--${p}-ink-light); }
+.${p}-intro-screen:is([data-stage="media"], [data-stage="cover"]:not([data-media])) .${p}-intro-links { visibility: visible; opacity: 1; }
+@media (min-width: 640px) { .${p}-intro-screen:not([data-contained]) .${p}-intro-links { font-size: 0.875rem; } }
+@media (min-width: 768px) { .${p}-intro-screen:not([data-contained]) .${p}-intro-links { font-size: 1rem; padding-block: 6rem 11rem; } }
+.${p}-intro-screen[data-contained] .${p}-intro-links { font-size: 0.5rem; gap: 0.25rem; padding: 1rem 0.5rem; }
+.${p}-intro-screen[data-contained] .${p}-intro-links a { padding-block: 0; margin-block: 0; pointer-events: none; }
+.${p}-intro-screen[data-staged][data-contained] .${p}-intro-brand { width: calc(20cqw * var(--${p}-intro-scale, 1)); }
+
+.${p}-intro-screen[data-stage="media"] :is(.${p}-intro-door, .${p}-intro-brand, .${p}-intro-seam) { visibility: hidden; }
+.${p}-intro-screen[data-staged][data-media][data-stage="cover"] .${p}-intro-door[data-side] { animation: ${p}-intro-fade-in var(--${p}-intro-cover) ease-out both; }
+.${p}-intro-screen[data-staged][data-stage="cover"] .${p}-intro-brand {
+  animation: ${p}-intro-fade-in calc(var(--${p}-intro-cover) * 0.5) ease-out both, ${p}-intro-brand-scale var(--${p}-intro-cover) ease-out both;
+}
+.${p}-intro-screen[data-staged][data-stage="cover"] .${p}-intro-seam { animation: ${p}-intro-seam calc(var(--${p}-intro-cover) * 0.5) var(--${p}-intro-ease) calc(var(--${p}-intro-cover) * 0.35) both; }
+.${p}-intro-screen:is([data-stage="brand-exit"], [data-stage="reveal"]) .${p}-intro-media { display: none; }
+.${p}-intro-screen[data-staged][data-stage="brand-exit"] .${p}-intro-brand { animation: ${p}-intro-fade-out var(--${p}-intro-brand-exit) ease-in-out both; }
+.${p}-intro-screen[data-staged][data-stage="brand-exit"][data-brand-exit="fly-up"] .${p}-intro-brand { animation-name: ${p}-intro-fly-up; }
+.${p}-intro-screen[data-staged][data-stage="brand-exit"] .${p}-intro-seam { animation: ${p}-intro-fade-out var(--${p}-intro-brand-exit) ease-out both; }
+.${p}-intro-screen[data-stage="reveal"]:not([data-brand-exit="none"]) :is(.${p}-intro-brand, .${p}-intro-seam) { visibility: hidden; }
+.${p}-intro-screen[data-staged][data-stage="reveal"] { pointer-events: none; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-brand-exit="none"] :is(.${p}-intro-brand, .${p}-intro-seam) { animation: ${p}-intro-fade-out calc(var(--${p}-intro-duration) * 0.4) ease-in both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="fade"] { animation: ${p}-intro-fade-out var(--${p}-intro-duration) var(--${p}-intro-ease) both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="lift"] { animation: ${p}-intro-lift var(--${p}-intro-duration) var(--${p}-intro-ease) both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="doors"] .${p}-intro-door[data-side] { animation: ${p}-intro-door-start var(--${p}-intro-duration) var(--${p}-intro-ease) both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="doors"] .${p}-intro-door[data-side="end"] { animation-name: ${p}-intro-door-end; }
+@keyframes ${p}-intro-fade-in { from { opacity: 0; } }
+@keyframes ${p}-intro-brand-scale { from { scale: var(--${p}-intro-from); } }
+@keyframes ${p}-intro-fly-up { to { opacity: 0; scale: calc(var(--${p}-intro-to) * 0.6); transform: translateY(calc(var(--${p}-intro-h, 100vh) * -0.4)); } }
+
+/* The page waits: no scroll under the opening, and the header comes in once the intro is gone. */
+html[data-${p}-intro-stage]:not([data-${p}-intro-stage="reveal"]) { overflow: hidden; }
+html[data-${p}-intro-stage] .${p}-section[data-block="SiteHeader"] { visibility: hidden; }
+html[data-${p}-intro-stage] .${p}-site-header { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .${p}-intro-screen { display: none; }
+  .${p}-intro-screen[data-staged][data-stage][data-contained] { display: none; }
   [data-entrance] { animation: none !important; }
   .${p}-button { transition: none; }
   .${p}-button::before { animation: none; }

@@ -1,5 +1,5 @@
 import { page, sectionGroup, site, siteLocale, template, translation } from "@qubo/db/schema";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Capability } from "@qubo/blocks";
 import { document } from "@qubo/db/schema";
 import { sameDocument } from "./content";
@@ -171,6 +171,25 @@ export async function sectionGroupDocumentId(siteId: string, kind: SectionGroupK
     .where(and(eq(sectionGroup.siteId, siteId), eq(sectionGroup.kind, kind)))
     .limit(1);
   return row?.documentId ?? null;
+}
+
+/** Used by storefronts: the address of each published page among `ids`, in a language (null: the primary one). Without the language prefix. */
+export async function publishedPagePaths(siteId: string, ids: string[], locale?: string | null): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const [rows, slugs] = await Promise.all([
+    db
+      .select({ id: page.id, slug: page.slug, isHomepage: page.isHomepage })
+      .from(page)
+      .where(and(eq(page.siteId, siteId), eq(page.state, "PUBLISHED"), inArray(page.id, ids))),
+    locale
+      ? db
+          .select({ ref: translation.ownerRef, slug: translation.value })
+          .from(translation)
+          .where(and(eq(translation.siteId, siteId), eq(translation.locale, locale), eq(translation.path, "slug"), inArray(translation.ownerRef, ids.map((id) => `page:${id}`))))
+      : [],
+  ]);
+  const translated = new Map(slugs.map((s) => [s.ref, s.slug]));
+  return new Map(rows.map((r) => [r.id, r.isHomepage ? "/" : `/${translated.get(`page:${r.id}`) || r.slug}`]));
 }
 
 /** The blog has its own routes at /blog, so a page there would never be seen. */

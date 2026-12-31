@@ -40,6 +40,16 @@ export type BusinessFacts = {
 export type ConsentChoice = "functional" | "analytics" | "marketing";
 type ConsentLabels = Record<"necessary" | ConsentChoice, string>;
 
+/** The site as an installable app, in the language being rendered (Settings > App). */
+export type AppInfo = {
+  /** On the install sheet; the short name is what stands under the icon. */
+  name: string;
+  shortName: string;
+  /** The icon as a home screen shows it. */
+  icon?: string;
+  texts: Record<"title" | "body" | "install" | "installed" | "shareIphone" | "shareIpad" | "shareBrowser" | "addHome" | "confirm" | "mac" | "menu" | "openFirst" | "unsupported" | "copyLink", string>;
+};
+
 /** Cookie banner of the site, in the language being rendered (Settings > Privacy). */
 export type ConsentInfo = {
   /** Changes with the categories in use; a stored choice for another version is asked again. */
@@ -93,6 +103,8 @@ export type RenderMetadata = {
   assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
   /** The site's cookie banner. Absent (no banner, or the editor): gated content renders as is. */
   consent?: ConsentInfo;
+  /** Set when the site can be installed: the page then carries the install sheet. */
+  app?: AppInfo;
   /** Render the theme's first-visit intro. Set by the storefront only. */
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice before first paint (dual themes). Storefront only. */

@@ -7,6 +7,7 @@ import { previewGranted } from "../lib/preview";
 import { db } from "@qubo/db/client";
 import { getIntegration } from "@qubo/db/integrations";
 import { organization, siteLocale, siteSettings } from "@qubo/db/schema";
+import { appPageIds, appSettings, publicApp } from "@qubo/shared/app";
 import { publicConsent } from "@qubo/shared/consent";
 import { eq } from "drizzle-orm";
 
@@ -423,6 +424,14 @@ export const studioPublic = new Elysia({ prefix: "/render" })
       const consent = publicConsent(settings?.consent, query.locale ?? primary ?? site.locale);
       // Without a banner nobody can agree to statistics, so the ids stay out of the page.
       const ga4 = consent ? await getIntegration(site.id, "ga4") : null;
+      const appConfig = appSettings(settings?.app);
+      const app = appConfig.enabled
+        ? publicApp(appConfig, {
+            locale: query.locale ?? primary ?? site.locale,
+            siteName: site.name,
+            paths: await studio.publishedPagePaths(site.id, appPageIds(appConfig), query.locale === primary ? null : query.locale),
+          })
+        : null;
       return {
         site,
         seo,
@@ -435,6 +444,7 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         locales,
         ...(assistant ? { assistant } : {}),
         ...(consent ? { consent } : {}),
+        ...(app ? { app } : {}),
         ...(ga4 ? { analytics: { ga4: ga4.config.ids } } : {}),
       };
     },

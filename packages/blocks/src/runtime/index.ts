@@ -9,6 +9,7 @@ export * from "./chapters";
 export * from "./tabs";
 export * from "./cluster";
 export * from "./actions";
+export * from "./app";
 export * from "./toast";
 export * from "./consent";
 export * from "./nudges";

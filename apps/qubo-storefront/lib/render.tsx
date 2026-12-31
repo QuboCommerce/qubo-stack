@@ -10,6 +10,7 @@ import { tidyName } from "./names";
 import { postCards, toArticle } from "./posts";
 import { reviewsData } from "./reviews";
 export { tidyName };
+import { appIconUrl } from "./app";
 import { homeLabel, plainText, siteHead, siteTitle } from "./seo";
 import { adminOrigin } from "./hosts";
 import { StaffBar } from "@/components/staff-bar";
@@ -360,6 +361,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     data: view.article ? { ...blockData, article: toArticle(sf, view.article) } : blockData,
     ...(sf.assistant ? { assistant: sf.assistant } : {}),
     ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
+    ...(sf.app ? { app: { name: sf.app.name, shortName: sf.app.shortName, icon: appIconUrl(sf, "apple-180"), texts: sf.app.texts } } : {}),
   };
   return (
     <>

@@ -2,8 +2,9 @@ import type { Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { permanentRedirect } from "next/navigation";
 import { instantiate, registry } from "@qubo/blocks";
-import { arrivalScript, mayArriveCovered } from "@qubo/blocks/runtime";
+import { appScript, arrivalScript, mayArriveCovered } from "@qubo/blocks/runtime";
 import { tokenHex } from "@qubo/stylekit";
+import { manifestUrl } from "@/lib/app";
 import { RenderView } from "@/lib/render";
 import { JsonLd, siteLd } from "@/lib/seo";
 import { getStorefront, hostFromParam, requestPath, type Storefront } from "@/lib/site";
@@ -51,6 +52,13 @@ export default async function SiteLayout({ children, params }: { children: React
     <html lang={sf?.locale ?? "en"} style={{ height: "100%", ...safeAreas }} suppressHydrationWarning>
       {/* The theme root fills the viewport, so short pages keep the theme background. */}
       <body style={{ margin: 0, height: "100%" }}>
+        {sf?.app ? (
+          <>
+            {/* Preview hosts only answer with their cookie, which a manifest request leaves out by default. */}
+            <link rel="manifest" href={manifestUrl(sf)} crossOrigin="use-credentials" />
+            <script dangerouslySetInnerHTML={{ __html: appScript() }} />
+          </>
+        ) : null}
         {/* Before first paint: keeps the previous page's transition cover up while this one loads. */}
         {mayArriveCovered(sf?.theme) ? <script dangerouslySetInnerHTML={{ __html: arrivalScript() }} /> : null}
         {sf?.maintenance ? <Maintenance sf={sf} /> : children}

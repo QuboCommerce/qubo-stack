@@ -9,6 +9,7 @@ import { startTabs } from "./tabs";
 import { startClusters } from "./cluster";
 import { startNav } from "./nav";
 import { startActions } from "./actions";
+import { startApp } from "./app";
 import { startConsent } from "./consent";
 import { startNudges } from "./nudges";
 import { startReviews } from "./reviews";
@@ -195,7 +196,7 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
   const doc = win.document;
   const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const still = reduced || theme?.motion.profile === "none";
-  const stops: (() => void)[] = [startNav(doc, { still }), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startClusters(doc, { still }), startActions(doc, { still }), startConsent(doc), startReviews(doc, { still })];
+  const stops: (() => void)[] = [startNav(doc, { still }), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startClusters(doc, { still }), startActions(doc, { still }), startConsent(doc), startApp(doc), startReviews(doc, { still })];
 
   // A scheduled site-wide effect is rendered hidden; switch it on inside its window.
   doc.querySelectorAll<HTMLElement>('[data-effect-scope="page"][data-effect-schedule]').forEach((el) => {

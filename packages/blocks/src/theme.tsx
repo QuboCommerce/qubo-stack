@@ -6,6 +6,7 @@ import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from ".
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
 import { ConsentBanner } from "./library/consent";
+import { InstallSheet } from "./library/install";
 
 const cssCache = new WeakMap<Theme, string>();
 
@@ -141,14 +142,16 @@ export function ThemeRoot({
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice (storefront). */
   rememberMode?: boolean;
-  /** Carries the site's cookie banner, when it has one. */
+  /** Carries the site's cookie banner and install sheet, when it has them. */
   metadata?: RenderMetadata;
 }) {
   const banner = metadata?.consent ? <ConsentBanner consent={metadata.consent} metadata={metadata} scheme={theme?.defaultScheme} /> : null;
+  const install = metadata?.app ? <InstallSheet app={metadata.app} metadata={metadata} scheme={theme?.defaultScheme} /> : null;
   if (!theme)
     return (
       <>
         {banner}
+        {install}
         {children}
       </>
     );
@@ -175,6 +178,7 @@ export function ThemeRoot({
       {pageBlocksNative(theme, page) ? <style>{"@view-transition { navigation: none; }"}</style> : null}
       <SurfaceLayers theme={theme} surface={theme.frame.canvasSurface} />
       {banner}
+      {install}
       {children}
       <PageEffect theme={theme} page={page} />
     </div>

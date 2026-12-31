@@ -1,4 +1,5 @@
 import type { ConsentChoice } from "../core/context";
+import { isStandalone } from "./app";
 import { afterIntro, type ConsentApi } from "./consent";
 
 /**
@@ -378,7 +379,7 @@ export function startNudges(doc: Document): () => void {
     } catch {}
   }
   const visitor = (): NudgeVisitor => ({
-    standalone: win.matchMedia("(display-mode: standalone)").matches || (win.navigator as Navigator & { standalone?: boolean }).standalone === true,
+    standalone: isStandalone(win),
     mobile: win.matchMedia("(max-width: 767px)").matches,
     returning: () => (visit === null ? null : visit > 1),
     // Without a cookie banner nothing on the site waits for an answer.

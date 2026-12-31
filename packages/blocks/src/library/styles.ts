@@ -1288,6 +1288,44 @@ ${stepRules("cluster-w", { base: "300px" }, (w) => `.qb-cluster-stage { --qb-clu
 }
 @media (prefers-reduced-motion: reduce) { .qb-cluster :is(.qb-cluster-stage, .qb-cluster-card, .qb-cluster-face) { transition: none; } }
 
+/* ---- install sheet: the site as an app ----------------------------------- */
+.qb-install {
+  position: fixed; z-index: 70; inset: auto 0 0; margin: 0 auto; padding: 0; width: 100%; max-width: 32rem; max-height: calc(100dvh - 1rem); overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--qb-border); border-width: 1px 0 0; border-radius: var(--qb-radius-xl) var(--qb-radius-xl) 0 0; background-color: var(--qb-background); color: var(--qb-text); font-size: var(--qb-step-0);
+  box-shadow: 0 20px 60px -20px color-mix(in oklab, var(--qb-text) 45%, transparent);
+}
+.qb-install[open] { animation: qb-install-in var(--qb-duration-base, 300ms) var(--qb-ease, ease) both; }
+@keyframes qb-install-in { from { opacity: 0; translate: 0 2rem; } }
+.qb-install::backdrop { background: rgb(0 0 0 / 0.5); }
+@media (min-width: 768px) { .qb-install { inset: 0; margin: auto; height: fit-content; border-width: 1px; border-radius: var(--qb-radius-lg); } }
+.qb-install-body { display: grid; gap: var(--qb-gap-md); padding: var(--qb-gap-md) var(--qb-gap-md) calc(var(--qb-gap-md) + var(--qb-safe-bottom, 0px)); }
+.qb-install p { margin: 0; }
+.qb-install-head { display: grid; grid-template-columns: auto 1fr auto; gap: var(--qb-gap-sm); align-items: start; }
+.qb-install-title { font-size: var(--qb-step-1); }
+.qb-install-icon { display: grid; justify-items: center; gap: 0.35rem; width: 4.75rem; text-align: center; }
+.qb-install-icon :is(img, span) { width: 4rem; height: 4rem; border-radius: 22.5%; object-fit: cover; box-shadow: 0 0 0 1px var(--qb-border); }
+.qb-install-icon span { display: grid; place-items: center; background: var(--qb-primary); color: var(--qb-on-primary); font-size: var(--qb-step-2); }
+.qb-install-icon small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.qb-install-way { display: none; }
+${["prompt", "iphone", "ipad", "ios-browser", "mac", "menu", "open-safari", "open-chrome", "unsupported"].map((w) => `.qb-install[data-way="${w}"] [data-for="${w}"]`).join(", ")} { display: grid; gap: var(--qb-gap-sm); }
+.qb-install-way .qb-button { width: 100%; min-height: 2.75rem; justify-content: center; }
+.qb-install-steps { display: grid; gap: var(--qb-gap-sm); margin: 0; padding: 0; list-style: none; }
+.qb-install-steps li { display: grid; grid-template-columns: 7rem 1fr; gap: var(--qb-gap-sm); align-items: center; }
+.qb-install-art { display: grid; align-content: center; gap: 0.35rem; height: 4.5rem; padding: 0.5rem; border: 1px solid var(--qb-border); border-radius: var(--qb-radius-md); background: color-mix(in oklab, var(--qb-text) 5%, transparent); }
+.qb-install-art i { display: block; height: 0.3rem; border-radius: 99px; background: color-mix(in oklab, var(--qb-text) 22%, transparent); }
+.qb-install-art b { display: flex; align-items: center; color: var(--qb-primary); }
+.qb-install-art svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.qb-install-art[data-art="toolbar"] { grid-template-columns: 1fr auto 1fr; align-items: center; align-content: end; }
+.qb-install-art[data-art="toolbar"] b { padding: 0.3rem; border-radius: 0.6rem; box-shadow: 0 0 0 2px currentColor; }
+.qb-install:is([data-way="ipad"], [data-way="ios-browser"]) .qb-install-art[data-art="toolbar"] { align-content: start; }
+.qb-install-art[data-art="list"] b { justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0.35rem; border-radius: 0.5rem; box-shadow: 0 0 0 2px currentColor; }
+.qb-install-art[data-art="list"] b i { flex: 1; background: currentColor; opacity: 0.5; }
+.qb-install-art[data-art="dialog"] { grid-template-columns: 1.9rem 1fr; align-items: center; }
+.qb-install-art[data-art="dialog"] b { grid-column: 1 / -1; justify-self: end; width: 1.9rem; height: 0.75rem; border-radius: 99px; background: currentColor; }
+.qb-install-art[data-art="dialog"] :is(img, i:nth-child(2)) { width: 1.9rem; height: 1.9rem; border-radius: 22.5%; }
+.qb-install .qb-consent-close:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .qb-install[open] { animation: none; } }
+
 /* ---- per-breakpoint values ---------------------------------------------- */
 ${responsivePropertyCss}
 .qb-r-gutter.qb-r-gutter > .qb-container { padding-inline: var(--qb-gutter); }
