@@ -248,6 +248,18 @@ container without a script.
   cards, on a timer that only runs on screen in a visible tab, or on a click.
 - Reduced motion, motion profile `none` and the Studio canvas keep the cluster as rendered.
 
+### 2.14 App (site setting) and page kinds
+
+`site_settings.app` (Settings > App, `@qubo/shared/app`) makes a site installable: name, icon, start
+page, shortcuts and the texts of the install window per language. It has no tokens of its own. The
+icon falls back to the brand mark, and the colour is the browser bar colour of the theme, or the page
+background when that is not set. The `install-app` action opens the browser's own prompt where there
+is one and otherwise `InstallSheet`, which shows the steps for the visitor's browser.
+
+A page has a `kind`. `page` is the default; `app` is a screen of the installed site, without header,
+footer or search listing, and with padding for the notch and the home bar. `pageKinds` in
+`page-settings.ts` says per kind what is left out, so a new kind is a new row there.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already

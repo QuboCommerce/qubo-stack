@@ -217,6 +217,23 @@ carries nothing about it, embeds load directly and Google Analytics never loads.
   the site (the `qubo_staff` hint cookie).
 - A theme's Google Fonts stylesheet is not gated. Upload fonts to avoid that request.
 
+## Installable app
+
+Settings > App, stored in `site_settings.app`, off by default. When off, pages have no manifest link
+and `/manifest.webmanifest` and `/app-icon/*` answer 404.
+
+- `/manifest.webmanifest` is made per site and language (`lib/app.ts`). Its `id` and `scope` are `/`,
+  so all languages are one app.
+- `/app-icon/<name>.png` draws the icon as a square PNG (192, 512, 512 maskable, 180 for Apple) on the
+  theme's browser bar colour. The `v` in the address changes with the picture and the colour.
+- `runtime/app.ts` answers the `install-app` action. With a `beforeinstallprompt` it opens the browser's
+  prompt, otherwise the install sheet with the steps for this browser. Inside the app of Instagram,
+  Facebook and others the sheet says which browser to open instead.
+- `?install` at the end of any address opens the sheet, for a QR code or a link in a message.
+- An inline script sets `data-qb-display` (`standalone` or `browser`) on `<html>` before the first paint.
+- A page with kind `app` has no header, footer or index listing and stays out of the sitemap.
+- There is no service worker: the installed site needs a connection.
+
 ## Media
 
 `/api/media/<org>/<asset>.<ext>` serves media-library files straight from storage (`@qubo/storage`
