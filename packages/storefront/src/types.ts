@@ -183,6 +183,8 @@ export type LayoutResponse = {
   consent?: PublicConsent;
   /** The site as an installable app, in the requested language. Absent while it is switched off. */
   app?: PublicApp;
+  /** Public booking account per provider. Only sent for sites with online booking. */
+  booking?: { salonized?: string };
   /** Measurement ids per hostname. Only sent together with `consent`. */
   analytics?: { ga4: { hostname: string; id: string }[] };
 };

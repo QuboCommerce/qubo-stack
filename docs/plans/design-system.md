@@ -210,6 +210,13 @@ the line length.
 ### 2.11 Consent (site setting) + gated third-party content
 
 `site_settings.consent` (Settings > Privacy, `@qubo/shared/consent`) decides whether a site asks, for
+### 2.10b Booking (section)
+
+`Booking` picks a provider and a mode; `library/booking.ts` turns the account into a frame, a
+script widget or a link. A new provider is one entry there, plus one in `runtime/booking.ts` when it
+brings a script. Colours of a script widget come from the theme (`--qb-primary` and the frame's
+background), so the section has no colour fields. Height is per breakpoint and takes px, vh or svh.
+
 which categories (functional, analytics, marketing), how the banner looks (bar, card or modal) and
 what it says per language. Colours, type and buttons are the theme's: no tokens of its own. `ThemeRoot`
 renders the banner closed from `metadata.consent`; `runtime/consent.ts` opens it, keeps the answer in

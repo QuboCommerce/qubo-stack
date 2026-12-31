@@ -51,6 +51,16 @@ The `Reviews` section (`packages/blocks/src/library/sections/reviews.tsx`) shows
 - `AggregateRating` is only in the page when the section's `structuredData` is on (off by default) and Google returned a rating. Turn it on for first-party reviews only.
 - The carousel is a row that scrolls by itself; `runtime/reviews.ts` adds the buttons and autoplay. The editor shows no Google reviews and nothing moves there.
 
+## Online booking
+
+The `Booking` section (`library/sections/booking.tsx`) needs the site's `booking` capability. It shows a widget, a list of services or a button from Salonized, Calendly or another address.
+
+- `library/booking.ts` is the registry: per provider it checks the account and builds the addresses. An "Other address" is framed only when `embedOf` allows its host. Any other https address becomes a button.
+- Salonized has two account names. The widget needs the company id from the salon's widget code (`AJt97...`). The services list and the booking page need the name before `.salonized.com`, which is what the `salonized` integration stores. With only the name, widget mode shows the services list.
+- A section without an account uses the site's `salonized` integration. The API sends that name with the layout, only for sites with `booking`, and blocks read it from `ctx.metadata.booking`.
+- With a cookie banner, everything waits for functional consent behind `consentGate`, with the fallback link beside the button that allows it.
+- `runtime/booking.ts` requests the Salonized script once, when the widget may load. After that it calls `szLoader.init()` for a widget that comes back. The editor never starts it and shows a box of the chosen height.
+
 ## Blog pages
 
 | Route | Renders |

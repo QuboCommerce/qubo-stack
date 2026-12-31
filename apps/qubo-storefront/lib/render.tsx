@@ -360,6 +360,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     rememberMode: true,
     data: view.article ? { ...blockData, article: toArticle(sf, view.article) } : blockData,
     ...(sf.assistant ? { assistant: sf.assistant } : {}),
+    ...(sf.booking ? { booking: sf.booking } : {}),
     ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
     ...(sf.app ? { app: { name: sf.app.name, shortName: sf.app.shortName, icon: appIconUrl(sf, "apple-180"), texts: sf.app.texts } } : {}),
   };

@@ -587,6 +587,19 @@ a.qb-chat-file:hover { text-decoration: underline; }
 .qb-map-frame { width: 100%; border: 0; border-radius: var(--qb-radius-lg); height: 24rem; }
 .qb-map-frame[data-size="sm"] { height: 16rem; }
 .qb-map-frame[data-size="lg"] { height: 36rem; }
+.qb-booking-frame { position: relative; display: grid; width: 100%; overflow: hidden; background: var(--qb-surface); color: var(--qb-on-surface); }
+.qb-booking-frame[data-border] { border: var(--qb-border-width) solid var(--qb-border); }
+.qb-booking-frame > .qb-consent-gate { background: none; }
+.qb-booking-frame .qb-consent-placeholder { border: 0; border-radius: inherit; }
+.qb-booking-frame > :is(iframe, .qb-booking-widget) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qb-booking-frame iframe { display: block; border: 0; }
+.qb-booking-widget { display: grid; accent-color: var(--qb-primary); outline: none; }
+.qb-booking-widget > iframe { width: 100% !important; height: 100% !important; }
+.qb-booking-widget > a { place-self: center; padding: 1rem; color: var(--qb-link); }
+.qb-booking-widget:has(> iframe) > a { display: none; }
+.qb-booking-note { display: grid; place-content: center; justify-items: center; gap: var(--qb-gap-xs); padding: 1rem; text-align: center; font: 500 13px/1.4 ui-sans-serif, system-ui, sans-serif; color: var(--qb-text-muted); }
+.qb-booking-note { max-width: 44ch; margin-inline: auto !important; }
+.qb-booking-link[data-align="center"] { text-align: center; }
 .qb-announcement { display: flex; justify-content: center; gap: var(--qb-gap-lg); flex-wrap: wrap; text-align: center; }
 .qb-announcement-item a, .qb-announcement-item > span { display: inline-flex; align-items: center; gap: 0.5em; color: inherit; text-decoration: none; }
 .qb-announcement-item { display: inline-flex; align-items: center; gap: 0.5em; }

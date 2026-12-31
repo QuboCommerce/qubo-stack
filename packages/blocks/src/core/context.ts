@@ -101,6 +101,8 @@ export type RenderMetadata = {
   data?: Record<string, unknown>;
   /** The site's AI assistant, when it answers in the live chat. */
   assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
+  /** Public booking account per provider (Settings > Integrations). Set by the storefront only. */
+  booking?: { salonized?: string };
   /** The site's cookie banner. Absent (no banner, or the editor): gated content renders as is. */
   consent?: ConsentInfo;
   /** Set when the site can be installed: the page then carries the install sheet. */

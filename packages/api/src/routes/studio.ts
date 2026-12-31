@@ -424,6 +424,7 @@ export const studioPublic = new Elysia({ prefix: "/render" })
       const consent = publicConsent(settings?.consent, query.locale ?? primary ?? site.locale);
       // Without a banner nobody can agree to statistics, so the ids stay out of the page.
       const ga4 = consent ? await getIntegration(site.id, "ga4") : null;
+      const salonized = site.capabilities.includes("booking") ? await getIntegration(site.id, "salonized") : null;
       const appConfig = appSettings(settings?.app);
       const app = appConfig.enabled
         ? publicApp(appConfig, {
@@ -445,6 +446,7 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         ...(assistant ? { assistant } : {}),
         ...(consent ? { consent } : {}),
         ...(app ? { app } : {}),
+        ...(salonized ? { booking: { salonized: salonized.config.account } } : {}),
         ...(ga4 ? { analytics: { ga4: ga4.config.ids } } : {}),
       };
     },
