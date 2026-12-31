@@ -4,7 +4,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { splitTranslationPath, stringsOf, translationPath, upgraded } from "./content";
 import { db, type Scope } from "./db";
 import { NotFoundError, ValidationError } from "./errors";
-import { PAGE_FIELDS, type PageField } from "./views";
+import { PAGE_FIELDS, assertPageSlugFree, type PageField } from "./views";
 
 export type TranslationStatus = (typeof translation.$inferSelect)["status"];
 
@@ -130,6 +130,7 @@ export async function upsertPageTranslations(
   const set = entries.filter(([, v]) => v?.trim()).map(([k, v]) => [k, k === "slug" ? slugify(v) : v.trim()] as const);
   const slug = set.find(([k]) => k === "slug")?.[1];
   if (slug) {
+    assertPageSlugFree(slug);
     const [taken] = await db
       .select({ ownerRef: translation.ownerRef })
       .from(translation)

@@ -6,7 +6,7 @@ import { db, type Scope } from "./db";
 import { createDocument, getDocument } from "./documents";
 import { NotFoundError, StudioError, ValidationError } from "./errors";
 import { getLiveTheme } from "./themes";
-import type { ResourceKind } from "./views";
+import { assertPageSlugFree, type ResourceKind } from "./views";
 
 const HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG = /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/;
@@ -107,6 +107,7 @@ export async function createPage(
   const title = input.title.trim();
   if (!title) throw new ValidationError([{ path: "title", message: "Give the page a title." }]);
   const slug = normaliseSlug(input.slug || title);
+  assertPageSlugFree(slug);
   const locale = await primaryLocale(scope.siteId);
   const [tpl] = await db
     .select({ documentId: template.documentId })
@@ -149,6 +150,7 @@ export async function updatePage(
   if (!row) throw new NotFoundError("Page");
   const slug = input.slug != null ? normaliseSlug(input.slug) : row.slug;
   if (slug !== row.slug) {
+    assertPageSlugFree(slug);
     const taken = await db
       .select({ id: page.id })
       .from(page)

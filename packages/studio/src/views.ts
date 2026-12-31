@@ -4,7 +4,8 @@ import type { Capability } from "@qubo/blocks";
 import { document } from "@qubo/db/schema";
 import { sameDocument } from "./content";
 import { db, type Scope } from "./db";
-import { NotFoundError } from "./errors";
+import { NotFoundError, ValidationError } from "./errors";
+import { ensureBlogTemplates } from "./provision";
 
 export type ResourceKind = (typeof template.$inferSelect)["resourceKind"];
 
@@ -48,6 +49,10 @@ export async function viewIndex(scope: Scope): Promise<ViewIndex> {
   const [s] = await db.select({ capabilities: site.capabilities }).from(site).where(eq(site.id, scope.siteId));
   if (!s) throw new NotFoundError("Site");
   const caps = new Set<string>(s.capabilities);
+  if (caps.has("blog")) {
+    const [blog, article] = await Promise.all([templateDocumentId(scope.siteId, "blog"), templateDocumentId(scope.siteId, "article")]);
+    if (!blog || !article) await ensureBlogTemplates(scope);
+  }
 
   const [templates, pages, groups] = await Promise.all([
     db
@@ -166,6 +171,11 @@ export async function sectionGroupDocumentId(siteId: string, kind: SectionGroupK
     .where(and(eq(sectionGroup.siteId, siteId), eq(sectionGroup.kind, kind)))
     .limit(1);
   return row?.documentId ?? null;
+}
+
+/** The blog has its own routes at /blog, so a page there would never be seen. */
+export function assertPageSlugFree(slug: string) {
+  if (slug === "blog" || slug.startsWith("blog/")) throw new ValidationError([{ path: "slug", message: `"${slug}" is reserved. Choose another address.` }]);
 }
 
 /** Used by storefronts: a published standalone page by slug (`""` = homepage). Site preview also sees drafts. */

@@ -4,7 +4,7 @@ import { document, organization, page, site, template, theme, user } from "@qubo
 import { hmFroidHomeFixture } from "@qubo/blocks/fixtures";
 import { registry } from "@qubo/blocks";
 import { hmFroidTheme } from "@qubo/stylekit";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   NotFoundError,
   StudioError,
@@ -15,6 +15,7 @@ import {
   createTemplate,
   deletePage,
   deleteTemplate,
+  ensureBlogTemplates,
   getDocument,
   liveThemeCss,
   publish,
@@ -53,6 +54,32 @@ beforeAll(async () => {
 afterAll(async () => {
   if (orgId) await db.delete(organization).where(eq(organization.id, orgId));
   if (userId) await db.delete(user).where(eq(user.id, userId));
+});
+
+describe("blog", () => {
+  it("creates the blog templates once, only for a site with the blog", async () => {
+    expect(await ensureBlogTemplates(s)).toBe(false);
+    await db.update(site).set({ capabilities: ["catalog", "blog"] }).where(eq(site.id, s.siteId));
+    const made = await Promise.all([ensureBlogTemplates(s), ensureBlogTemplates({ siteId: s.siteId })]);
+    expect(made.sort()).toEqual([false, true]);
+    const blog = (await viewIndex(s)).groups.find((g) => g.id === "blog")!;
+    expect(blog.entries.map((e) => e.resourceKind).sort()).toEqual(["article", "blog"]);
+    expect(blog.entries.every((e) => !e.hasUnpublishedChanges)).toBe(true);
+  });
+
+  it("gives a site its blog templates back when the Studio opens", async () => {
+    await db.delete(template).where(and(eq(template.siteId, s.siteId), eq(template.resourceKind, "article")));
+    expect((await viewIndex(s)).groups.find((g) => g.id === "blog")!.entries).toHaveLength(2);
+    await db.update(site).set({ capabilities: ["catalog"] }).where(eq(site.id, s.siteId));
+  });
+
+  it("keeps /blog for the blog", async () => {
+    await expect(createPage(s, { title: "Blog" })).rejects.toBeInstanceOf(ValidationError);
+    await expect(createPage(s, { title: "News", slug: "blog/news" })).rejects.toBeInstanceOf(ValidationError);
+    const p = await createPage(s, { title: "Blogging tips" });
+    await expect(updatePage(s, p.id, { slug: "Blog" })).rejects.toBeInstanceOf(ValidationError);
+    await deletePage(s, p.id);
+  });
 });
 
 describe("pages", () => {

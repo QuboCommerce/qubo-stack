@@ -356,7 +356,10 @@ export const studioPublic = new Elysia({ prefix: "/render" })
     "/templates/:kind",
     async ({ site, params, query, status, headers }) => {
       if (!site) return status(400, { error: "site_not_resolved" });
-      const id = await studio.templateDocumentId(site.id, params.kind as studio.ResourceKind, query.handle);
+      let id = await studio.templateDocumentId(site.id, params.kind as studio.ResourceKind, query.handle);
+      if (!id && (params.kind === "blog" || params.kind === "article") && (await studio.ensureBlogTemplates({ siteId: site.id }))) {
+        id = await studio.templateDocumentId(site.id, params.kind, query.handle);
+      }
       if (!id) return status(404, { error: "not_found" });
       const data = await studio.renderableDocument(site.id, id, query.locale, { draft: await previewGranted(site.id, headers) });
       if (!data) return status(404, { error: "not_found" });

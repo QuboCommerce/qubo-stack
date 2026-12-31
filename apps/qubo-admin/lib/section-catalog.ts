@@ -10,7 +10,7 @@ export const sectionGroups = [
   { id: "trust", label: "Trust & proof", blocks: ["Testimonials", "LogoCloud", "StatsBand", "Team", "Faq"] },
   { id: "convert", label: "Contact & conversion", blocks: ["CtaBand", "ContactForm", "Newsletter", "PricingTable", "Map"] },
   { id: "shop", label: "Shop", blocks: ["ProductGrid"] },
-  { id: "blog", label: "Blog", blocks: ["PostList"] },
+  { id: "blog", label: "Blog", blocks: ["PostList", "ArticleHeader", "ArticleBody", "ArticleGallery", "RelatedPosts"] },
   { id: "more", label: "More", blocks: [] as string[] },
 ] as const;
 

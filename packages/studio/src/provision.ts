@@ -8,9 +8,9 @@ import { db } from "@qubo/db/client";
 import { document, documentRevision, form, organization, organizationMember, sectionGroup, site, siteLocale, siteSettings, template, theme } from "@qubo/db/schema";
 import { registry } from "@qubo/blocks";
 import type { SiteType } from "@qubo/blocks/core";
-import { siteTypePresets, templateStarter } from "@qubo/blocks/presets";
+import { blogTemplates, siteTypePresets, templateStarter } from "@qubo/blocks/presets";
 import { builtInThemes, diagnoseTheme } from "@qubo/stylekit";
-import { and, eq, like, or } from "drizzle-orm";
+import { and, eq, inArray, like, or } from "drizzle-orm";
 import type { Scope } from "./db";
 import { ValidationError } from "./errors";
 import type { SectionGroupKind } from "./views";
@@ -68,7 +68,7 @@ export async function createOrganization(input: { name: string; legalName?: stri
   });
 }
 
-async function publishedDocument(tx: Tx, siteId: string, kind: "template" | "section_group", data: unknown, userId: string) {
+async function publishedDocument(tx: Tx, siteId: string, kind: "template" | "section_group", data: unknown, userId?: string) {
   const [doc] = await tx
     .insert(document)
     .values({ siteId, kind, draftData: data, publishedData: data, publishedAt: new Date(), updatedById: userId })
@@ -100,6 +100,29 @@ export async function ensureSectionGroup(scope: Scope & { userId: string }, kind
   });
 }
 
+/**
+ * The blog page and post templates of a site that has the blog, created when
+ * missing: a site can switch the blog on long after it was made. True when
+ * something was created, so the caller can refresh the storefront.
+ */
+export async function ensureBlogTemplates(scope: Scope): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    // Serialises the storefront and the Studio asking at once.
+    const [row] = await tx.select({ locale: site.locale, capabilities: site.capabilities }).from(site).where(eq(site.id, scope.siteId)).for("update");
+    if (!row?.capabilities.includes("blog")) return false;
+    const existing = await tx
+      .select({ kind: template.resourceKind })
+      .from(template)
+      .where(and(eq(template.siteId, scope.siteId), eq(template.handle, "default"), inArray(template.resourceKind, blogTemplates.map((t) => t.kind))));
+    const missing = blogTemplates.filter((t) => !existing.some((e) => e.kind === t.kind));
+    for (const t of missing) {
+      const documentId = await publishedDocument(tx, scope.siteId, "template", templateStarter(t.kind, registry, row.locale), scope.userId ?? undefined);
+      await tx.insert(template).values({ siteId: scope.siteId, resourceKind: t.kind, name: t.name, documentId });
+    }
+    return missing.length > 0;
+  });
+}
+
 export async function createSite(input: { organizationId: string; name: string; type: SiteType; locale: string; currency?: string; userId: string }) {
   const name = input.name.trim();
   if (name.length < 2) throw new ValidationError([{ path: "name", message: "Give the site a name." }]);
@@ -127,7 +150,7 @@ export async function createSite(input: { organizationId: string; name: string; 
     await tx.insert(siteSettings).values({ siteId });
     await tx.insert(siteLocale).values({ siteId, locale: input.locale, isPrimary: true, isPublished: true });
     for (const t of preset.templates) {
-      const documentId = await publishedDocument(tx, siteId, "template", templateStarter(t.kind, registry), input.userId);
+      const documentId = await publishedDocument(tx, siteId, "template", templateStarter(t.kind, registry, input.locale), input.userId);
       await tx.insert(template).values({ siteId, resourceKind: t.kind, name: t.name, isSystem: !!t.isSystem, documentId });
     }
     for (const kind of ["header", "footer", "overlay"] as const) await insertSectionGroup(tx, siteId, kind, input.userId);
