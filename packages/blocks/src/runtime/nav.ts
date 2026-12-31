@@ -11,15 +11,16 @@
  * - the sliding underline follows the pointer and rests on the current page.
  */
 
+import { headerFrom } from "../library/header-css";
+
 /** Below this scroll position a header never hides; within `END` of the page's end it always shows. */
 const HIDE_FROM = 70;
 const END = 120;
 /** Scrolling that stops for this long brings the header back. */
 const IDLE = 180;
 
-/** The sidebar pattern is a fixed rail from this width up (same number as the CSS). */
-const RAIL = 901;
-const isRail = (header: HTMLElement, win: Window) => header.dataset.pattern === "sidebar" && win.innerWidth >= RAIL;
+/** The sidebar pattern is a fixed rail from the width its CSS uses. */
+const isRail = (header: HTMLElement, win: Window) => header.dataset.pattern === "sidebar" && win.innerWidth >= headerFrom(header.dataset.collapseAt);
 
 type PopoverEl = HTMLElement & { hidePopover?: () => void };
 

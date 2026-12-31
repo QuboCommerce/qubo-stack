@@ -426,6 +426,18 @@ describe("SiteHeader navigation patterns", () => {
     renderToString(header.component({ ...header.defaults, id: "SiteHeader-t", ...props, puck: { metadata: { theme } } }) as never);
   const links = [{ label: "Shop", link: { kind: "url", value: "/shop" }, image: null, children: [{ label: "Ovens", link: { kind: "url", value: "/ovens" }, description: "Combi and pizza" }] }];
 
+  it("a header with its own collapse width prints the rules for that width only", () => {
+    const at = (props: Record<string, unknown>) =>
+      renderToString(header.component({ ...header.defaults, id: "SiteHeader-c", ...props, puck: { metadata: {} } }) as never);
+    expect(at({})).not.toMatch(/data-collapse-at|<style/);
+    const md = at({ collapseAt: "md" });
+    expect(md).toContain('data-collapse-at="md"');
+    expect(md).toMatch(/max-width: 767px[^@]*\.qb-site-nav { display: none/);
+    expect(md).not.toContain("--qb-rail");
+    expect(at({ collapseAt: "lg", pattern: "sidebar" })).toMatch(/min-width: 1024px\) {\s*\[data-theme\]:has/);
+    expect(at({ collapseAt: "md", pattern: "sheet" })).not.toContain("data-collapse-at");
+  });
+
   it("renders the menu as a native popover with the theme's nav motion", () => {
     const theme = { ...hmFroidTheme, motion: { ...hmFroidTheme.motion, nav: { enter: "circle", exit: "fade", durationIn: 500, durationOut: 200 } } } as typeof hmFroidTheme;
     const out = html({ pattern: "fullscreen", links }, theme);

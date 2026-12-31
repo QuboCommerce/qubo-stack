@@ -1,5 +1,5 @@
 import { imgSource } from "../../core";
-import { breakpointNames } from "@qubo/stylekit";
+import { breakpointNames, breakpoints } from "@qubo/stylekit";
 import type { CSSProperties } from "react";
 import {
   cameFromSite, currentLink, defineSection, f, linkTarget, localHref, mapResponsive, resolveLink, resolveMedia, spaceStepNames, stepVars, SurfaceLayers, textOf,
@@ -7,6 +7,7 @@ import {
 } from "../../core";
 import { IconGlyph } from "../icons";
 import { CartCount } from "../cart";
+import { collapseSteps, headerBarCss, headerRailCss, type CollapseStep } from "../header-css";
 
 const has = (ctx: BlockContext, capability: string) =>
   (ctx.metadata.site?.capabilities as string[] | undefined)?.includes(capability) ?? true;
@@ -282,6 +283,13 @@ export const SiteHeader = defineSection({
       ],
       { label: "Menu on small screens", default: "drop", group: "layout", description: "Used by the bar and sidebar layouts once the screen gets narrow." },
     ),
+    collapseAt: f.select(
+      [
+        { value: "auto", label: "Standard" },
+        ...collapseSteps.map((value) => ({ value, label: `${breakpoints[value]} px` })),
+      ],
+      { label: "Full navigation from", default: "auto", group: "layout", description: "Bar and sidebar layouts. Narrower screens get the menu button, and so does a bar whose links do not fit." },
+    ),
     side: f.select(["right", "left", "top", "bottom"], { label: "Comes in from", default: "right", group: "layout", description: "Side of the sheet, fullscreen slide and sidebar (left or right)." }),
     megaColumns: f.number({ label: "Mega menu columns", min: 1, max: 4, default: 3, group: "layout" }),
     stacked: f.toggle({
@@ -351,7 +359,7 @@ export const SiteHeader = defineSection({
     sheet: f.group(sheetFields, { label: "Side sheet", group: "style", description: "Look of the menu when it is a side sheet. The bottom area shows in every menu." }),
   },
   render: (
-    { logo, logoDark, name, links, pattern, menu, side, megaColumns, stacked, position, hideOnScroll, entrance, tone, indicator, separators, linkShadow, linkSpacing, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink, ctaIcon, ctaStyle, ctaMobile, ctaHideOnTarget, sheet },
+    { logo, logoDark, name, links, pattern, menu, side, megaColumns, collapseAt, stacked, position, hideOnScroll, entrance, tone, indicator, separators, linkShadow, linkSpacing, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink, ctaIcon, ctaStyle, ctaMobile, ctaHideOnTarget, sheet },
     ctx,
   ) => {
     const locales = ctx.metadata.locales ?? [];
@@ -370,6 +378,7 @@ export const SiteHeader = defineSection({
     const inBar = items.filter((l) => l.showOn !== "menu");
     const inMenu = items.filter((l) => l.showOn !== "bar");
     const inline = pattern === "bar" || pattern === "bar-mega" || pattern === "sidebar";
+    const ownStep = inline && collapseAt !== "auto" ? (collapseAt as CollapseStep) : undefined;
     const panel = menuPanelKind(pattern, menu);
     const menuId = menuIdOf(ctx.id);
     const nav = ctx.metadata.theme?.motion.nav;
@@ -412,9 +421,11 @@ export const SiteHeader = defineSection({
         data-tone={ink}
         data-stacked={(stacked && (pattern === "bar" || pattern === "bar-mega")) || undefined}
         data-collapse={inline ? "auto" : "always"}
+        data-collapse-at={ownStep}
         style={{ "--qb-mega-cols": megaColumns } as CSSProperties}
       >
         {entrance === "drop" && !still && !ctx.isEditing ? <script dangerouslySetInnerHTML={{ __html: headerEntranceScript }} /> : null}
+        {ownStep ? <style dangerouslySetInnerHTML={{ __html: pattern === "sidebar" ? `${headerBarCss(ownStep)}\n${headerRailCss(ownStep)}` : headerBarCss(ownStep) }} /> : null}
         <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
         {inline ? (
           <nav className="qb-site-nav" aria-label="Main">
