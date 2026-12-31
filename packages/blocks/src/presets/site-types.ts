@@ -42,6 +42,12 @@ const base: TemplateSeed[] = [
   { kind: "search", name: "Search" },
 ];
 
+/** Also given to any site that switches the blog on later. */
+export const blogTemplates: TemplateSeed[] = [
+  { kind: "blog", name: "Blog" },
+  { kind: "article", name: "Default article" },
+];
+
 /**
  * A site type is an optimal starting point for an objective. It only seeds
  * capabilities and templates; everything stays toggleable afterwards.
@@ -88,7 +94,7 @@ export const siteTypePresets: Record<SiteType, SiteTypePreset> = {
     description: "Publish articles and grow an audience.",
     icon: "newspaper",
     capabilities: ["blog", "leads", "locales"],
-    templates: [...base, { kind: "blog", name: "Blog" }, { kind: "article", name: "Default article" }, ...system],
+    templates: [...base, ...blogTemplates, ...system],
     defaultFlavor: "grounded",
   },
   custom: {
@@ -111,8 +117,15 @@ const titles: Partial<Record<ResourceKind, [string, string]>> = {
   booking: ["Book an appointment", "Pick a service and a time that suits you."],
 };
 
-/** Starter document for a template; merchants replace it in the Studio. */
-export function templateStarter(kind: ResourceKind, registry: BlockRegistry = defaultRegistry): DocumentData {
+const articleWords = {
+  en: { share: "Share", related: "Keep reading" },
+  fr: { share: "Partager", related: "À lire aussi" },
+  nl: { share: "Delen", related: "Lees ook" },
+  de: { share: "Teilen", related: "Weiterlesen" },
+};
+
+/** Starter document for a template; merchants replace it in the Studio. `locale`: the site's language, for the few words it holds. */
+export function templateStarter(kind: ResourceKind, registry: BlockRegistry = defaultRegistry, locale = "en"): DocumentData {
   const make = (type: string, opts: { preset?: string; props?: Record<string, unknown> } = {}) => instantiate(registry, type, opts);
   const text = (title: string, intro: string): SlotNode =>
     make("RichText", {
@@ -139,10 +152,30 @@ export function templateStarter(kind: ResourceKind, registry: BlockRegistry = de
       content = [make("ProductGrid")];
       break;
     case "blog":
-      content = [make("PostList")];
+      content = [
+        make("RichText", {
+          props: { content: [{ type: "Heading", props: { text: "Blog", level: "h1" } }], align: "start", section: { width: { base: "content" }, spacingBottom: { base: "none" } } },
+        }),
+        make("PostList", { props: { header: { title: "" }, limit: 9, showCategory: true, showReadingTime: true, section: { spacingTop: { base: "lg" } } } }),
+      ];
       break;
+    case "article": {
+      const words = articleWords[locale.slice(0, 2).toLowerCase() as keyof typeof articleWords] ?? articleWords.en;
+      content = [
+        make("ArticleHeader", { props: { align: "center" } }),
+        make("ArticleBody"),
+        make("ArticleGallery"),
+        make("RichText", {
+          props: {
+            content: [{ type: "Button", props: { label: words.share, link: { kind: "action", value: "share" }, emphasis: "outline", icon: "share-2", iconPosition: "start" } }],
+            section: { spacingTop: { base: "md" } },
+          },
+        }),
+        make("RelatedPosts", { props: { header: { title: words.related } } }),
+      ];
+      break;
+    }
     case "page":
-    case "article":
     case "service":
       content = [make("RichText")];
       break;

@@ -77,6 +77,13 @@ in every enabled locale; click or drag words to toggle ranges; preset picker on 
 the current `highlight` string on Heading (versioned `migrate` converts the matched word to a
 range in the source locale).
 
+### 2.2a Buttons (theme)
+
+A button style has a `fill` (solid or a two-stop `gradient`, primary emphasis only), a
+`borderColor`, a `shadow` and `hoverShadow`, a `textShadow`, `press` and an `effect`. `shine`
+moves a light round the edge of primary and secondary buttons, with pseudo-elements only.
+Every colour is a role, resolved on the button so it follows the section's scheme.
+
 ### 2.2b Page frame (theme) + Section Chrome `shape`
 
 `theme.frame` says how sections sit on the page: `mode` ("bands" edge to edge, "cards" on a

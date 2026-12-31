@@ -15,11 +15,13 @@ import {
   hashText,
   migrateDocument,
   registry,
+  resolveBodyLinks,
   toJsonSchema,
   toPuckConfig,
   validateDocument,
   walkNodes,
   type DocumentData,
+  type RenderMetadata,
   type SlotNode,
 } from "../index";
 import { QuboRender } from "../render";
@@ -314,6 +316,51 @@ describe("puck & AI contracts", () => {
     expect(embedSrc("https://evil.example.com/x")).toBeNull();
     expect(embedSrc("http://www.youtube.com/watch?v=abc")).toBeNull();
     expect(embedSrc("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("blog blocks", () => {
+  const render = (node: SlotNode, metadata: RenderMetadata = {}) => renderToString(<QuboRender registry={registry} data={doc(node)} metadata={{ theme: hmFroidTheme, ...metadata }} />);
+  const post = { title: "Mon article", date: "1 mai 2026", dateTime: "2026-05-01T08:00:00.000Z", minutes: 4, category: "Conseils", gallery: [] };
+
+  it("shows the post, a sample in the editor, and nothing on a page without one", () => {
+    const node = instantiate(registry, "ArticleHeader");
+    const live = render(node, { locale: "fr", data: { article: post } });
+    expect(live).toMatch(/<h1[^>]*>Mon article<\/h1>/);
+    expect(live).toContain("4 min de lecture");
+    expect(live).toContain('dateTime="2026-05-01T08:00:00.000Z"');
+    expect(render(node, { blueprint: true })).toContain("The title of the post");
+    expect(render(node)).not.toContain("<h1");
+  });
+
+  it("falls back to the stacked layout when a post has no cover", () => {
+    const node = instantiate(registry, "ArticleHeader", { props: { layout: "overlay" } });
+    expect(render(node, { data: { article: post } })).toContain('data-layout="stacked"');
+    expect(render(node, { data: { article: { ...post, cover: { src: "https://cdn.test/a.webp", alt: "Cover" } } } })).toContain('data-layout="overlay"');
+  });
+
+  it("turns page and product links of a post into paths of the language being rendered", () => {
+    const html = '<p><a href="page:contact#form">a</a> <a target="_blank" href="product:frigo-600">b</a> <a href="https://example.test/page:x">c</a> href="page:text"</p>';
+    expect(resolveBodyLinks(html, { basePath: "/nl", links: { "page:contact": "/nl/contacteer-ons" } })).toBe(
+      '<p><a href="/nl/contacteer-ons#form">a</a> <a target="_blank" href="/nl/products/frigo-600">b</a> <a href="https://example.test/page:x">c</a> href="page:text"</p>',
+    );
+  });
+
+  it("paginates the blog page with /page/N and keeps the first page's own address", () => {
+    const node = instantiate(registry, "PostList", { props: { limit: 1 } });
+    const items = [{ title: "Post", href: "/blog/post" }];
+    const html = render(node, { data: { [node.props.id as string]: { items, page: { number: 2, size: 1, total: 3, path: "/blog", segment: "page" } } } });
+    expect(html).toContain('href="/blog" rel="prev"');
+    expect(html).toContain('href="/blog/page/3" rel="next"');
+    expect(render(node, { data: { [node.props.id as string]: items } })).not.toContain("qb-pagination\"");
+  });
+
+  it("puts the newest post apart on the first page only", () => {
+    const node = instantiate(registry, "PostList", { props: { layout: "featured-first" } });
+    const page = (number: number) => ({ items: [{ title: "A", href: "/a" }, { title: "B", href: "/b" }], page: { number, size: 3, total: 6, path: "/blog", segment: "page" } });
+    const featured = '<div class="qb-posts qb-posts-featured"';
+    expect(render(node, { data: { [node.props.id as string]: page(1) } })).toContain(featured);
+    expect(render(node, { data: { [node.props.id as string]: page(2) } })).not.toContain(featured);
   });
 });
 

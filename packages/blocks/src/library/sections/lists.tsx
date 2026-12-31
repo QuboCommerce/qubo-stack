@@ -1,6 +1,6 @@
 import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
-import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf } from "../../core";
+import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type BlockContext, type ResolvedMedia } from "../../core";
 import { CompareSlider } from "../compare";
 import { IconGlyph } from "../icons";
 import { aspectOptions, cx, Empty, radiusOptions } from "../shared";
@@ -349,6 +349,52 @@ export const LogoCloud = defineSection({
   },
 });
 
+/** The gallery's image grid with its lightbox; post galleries use it too. */
+export function GalleryImages({ items, layout, style, lightbox, ctx }: {
+  items: { media: ResolvedMedia | null; caption?: string }[];
+  layout: "grid" | "masonry" | "carousel";
+  style: CSSProperties;
+  lightbox: boolean;
+  ctx: BlockContext;
+}) {
+  return (
+    <ul className={cx(layout === "carousel" ? "qb-rail" : "qb-grid", "qb-gallery")} data-layout={layout} style={style}>
+      {items.map((it, i) => {
+        const pid = `${ctx.id || "g"}-lb-${i}`;
+        return (
+          <li key={i}>
+            <figure>
+              {it.media ? (
+                lightbox && !ctx.isEditing ? (
+                  <button type="button" popoverTarget={pid} className="qb-gallery-open" aria-label={it.media.alt || `Open image ${i + 1}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
+                  </button>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
+                )
+              ) : (
+                <Empty label="Image" ctx={ctx} minHeight={120} />
+              )}
+              {it.caption ? <figcaption className="qb-muted">{it.caption}</figcaption> : null}
+            </figure>
+            {it.media && lightbox && !ctx.isEditing ? (
+              <div id={pid} popover="auto" className="qb-lightbox">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" />
+                <button type="button" popoverTarget={pid} popoverTargetAction="hide" className="qb-lightbox-close" aria-label="Close">
+                  <IconGlyph name="x" size="1.25em" />
+                </button>
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export const Gallery = defineSection({
   name: "Gallery",
   label: "Gallery",
@@ -393,40 +439,7 @@ export const Gallery = defineSection({
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
-        <ul className={cx(layout === "carousel" ? "qb-rail" : "qb-grid", "qb-gallery")} data-layout={layout} style={style}>
-          {resolved.map((it, i) => {
-            const pid = `${ctx.id || "g"}-lb-${i}`;
-            return (
-              <li key={i}>
-                <figure>
-                  {it.media ? (
-                    lightbox && !ctx.isEditing ? (
-                      <button type="button" popoverTarget={pid} className="qb-gallery-open" aria-label={it.media.alt || `Open image ${i + 1}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
-                      </button>
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
-                    )
-                  ) : (
-                    <Empty label="Image" ctx={ctx} minHeight={120} />
-                  )}
-                  {it.caption ? <figcaption className="qb-muted">{it.caption}</figcaption> : null}
-                </figure>
-                {it.media && lightbox && !ctx.isEditing ? (
-                  <div id={pid} popover="auto" className="qb-lightbox">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...imgSource(it.media.src, "(min-width: 768px) 50vw, 100vw", it.media.width)} alt={it.media.alt} loading="lazy" />
-                    <button type="button" popoverTarget={pid} popoverTargetAction="hide" className="qb-lightbox-close" aria-label="Close">
-                      <IconGlyph name="x" size="1.25em" />
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <GalleryImages items={resolved} layout={layout} style={style} lightbox={lightbox} ctx={ctx} />
       </>
     );
   },

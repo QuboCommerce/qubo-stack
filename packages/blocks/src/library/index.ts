@@ -6,6 +6,7 @@ import { tabsBlocks } from "./tabs";
 import { composableSections } from "./sections/composable";
 import { listSections } from "./sections/lists";
 import { dataSections, formSections, siteSections } from "./sections/more";
+import { blogSections } from "./sections/blog";
 import { siteChromeSections } from "./sections/site";
 import { commerceSections } from "./sections/commerce";
 import { accountSections } from "./sections/account";
@@ -20,6 +21,7 @@ export * from "./tabs";
 export * from "./sections/composable";
 export * from "./sections/lists";
 export * from "./sections/more";
+export * from "./sections/blog";
 export * from "./sections/site";
 export * from "./sections/commerce";
 export * from "./sections/account";
@@ -39,6 +41,7 @@ export const library = [
   ...siteChromeSections,
   ...siteSections,
   ...dataSections,
+  ...blogSections,
   ...commerceSections,
   ...accountSections,
   ...chatBlocks,

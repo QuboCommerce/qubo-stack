@@ -320,6 +320,7 @@
         "emphasis": {
           "primary": "Principal",
           "secondary": "Secondaire",
+          "soft": "Doux",
           "outline": "Contour",
           "ghost": "Discret",
           "link": "Lien"
@@ -453,7 +454,33 @@
         "inset": "Intérieure (bord)",
         "insetShadow": "Ombre intérieure",
         "usedByButton": "Utilisée par un style de bouton",
-        "deleteShadow": "Supprimer l'ombre"
+        "deleteShadow": "Supprimer l'ombre",
+        "fill": "Remplissage",
+        "fills": {
+          "solid": "Uni",
+          "gradient": "Dégradé"
+        },
+        "from": "De",
+        "to": "Vers",
+        "angle": "Angle",
+        "gradientHint": "Utilisé par le bouton principal. Les autres variantes gardent leur couleur.",
+        "ownBorderColour": "Couleur de bordure propre",
+        "borderColour": "Couleur de la bordure",
+        "effect": "Effet",
+        "effects": {
+          "none": "Aucun",
+          "shine": "Reflet"
+        },
+        "shineColour": "Couleur du reflet",
+        "shineSize": "Largeur du reflet",
+        "shineDuration": "Durée d'une traversée",
+        "shineHint": "Une lumière parcourt le bord des boutons principaux et secondaires. Elle reste immobile pour les visiteurs qui préfèrent moins d'animations.",
+        "press": "Rétrécir à l'appui",
+        "hoverShadow": "Ombre au survol",
+        "followHover": "Selon l'effet de survol",
+        "textShadow": "Ombre du texte",
+        "sectionColour": "Couleur selon la section",
+        "offsetSide": "Décalage · horizontal"
       },
       "typography": {
         "fontsTitle": "Polices",

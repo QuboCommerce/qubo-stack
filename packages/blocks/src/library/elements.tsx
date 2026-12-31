@@ -94,7 +94,7 @@ export const Heading = defineBlock({
   },
 });
 
-const measures = { prose: undefined, wide: "90ch", full: "none" };
+export const measures = { prose: undefined, wide: "90ch", full: "none" };
 
 export const Text = defineBlock({
   name: "Text",
@@ -154,11 +154,12 @@ export const Button = defineBlock({
     buttonStyle: f.buttonStyle({ label: "Button style" }),
     icon: f.icon({ label: "Icon" }),
     iconPosition: f.select(["end", "start"], { label: "Icon position", default: "end", group: "style" }),
+    trail: f.select(["none", "arrow"], { label: "After the label", default: "none", group: "style", description: "An arrow that belongs to the text: it stays on the line of the last word and shares its underline." }),
     size: f.select(["sm", "md", "lg"], { label: "Size", default: "md", group: "style" }),
     font: f.select([{ value: "inherit", label: "Button style" }, ...fontRoles], { label: "Label font", default: "inherit", group: "style" }),
     fullWidth: f.toggle({ label: "Full width", group: "layout" }),
   },
-  render: ({ label, link, emphasis, buttonStyle, icon, iconPosition, size, font, fullWidth }, ctx) => {
+  render: ({ label, link, emphasis, buttonStyle, icon, iconPosition, trail, size, font, fullWidth }, ctx) => {
     const href = resolveLink(link, ctx.metadata);
     const glyph = icon ? <IconGlyph name={icon} size="1.1em" /> : null;
     const style = {
@@ -177,7 +178,10 @@ export const Button = defineBlock({
         {...linkTarget(link)}
       >
         {iconPosition === "start" ? glyph : null}
-        <span>{label}</span>
+        <span>
+          {label}
+          {trail === "arrow" ? <span className="qb-button-trail" aria-hidden="true">{"\u00a0\u2192"}</span> : null}
+        </span>
         {iconPosition === "end" ? glyph : null}
       </a>
     );

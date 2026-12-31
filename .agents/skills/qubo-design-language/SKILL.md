@@ -18,7 +18,8 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Type (font roles, fluid or fixed steps, uploaded fonts) | `theme.typeset` | `f.fontRole`, `f.step("type")`, `typeFields` in `library/type.tsx` (weight, italic, tone, tracking, leading) | `compileTheme` (`--qb-font-<role>*`, `--qb-step-N`, `@font-face`), `fontPreloads` |
 | Text shadows | `theme.shape.textShadows` | `f.preset("textShadow")` | `[data-text-shadow]` rules in `compileTheme` |
 | Line breaks per breakpoint and locale | on the element | `f.breaks(of)`, plain-text fields only | `Decorated` (`<br class="qb-br" data-bp>`), CSS in `library/styles.ts` |
-| Space, shape, buttons | `theme.space`, `theme.shape`, `theme.buttons` | `f.step("space")` | `compileTheme` |
+| Space, shape | `theme.space`, `theme.shape` | `f.step("space")` | `compileTheme` |
+| Buttons (fill or gradient, border, shadow at rest and on hover, shine, press) | `theme.buttons`, `theme.shape.shadows` (`paint` follows the section) | `f.buttonStyle`, `f.emphasis` (`primary`, `secondary`, `soft`, `outline`, `ghost`, `link`), Button `trail` | `buttonRules` in `compileTheme` (scheme colours are set on `.qb-button`, never on the root), button CSS in stylekit `base.ts` |
 | Surfaces (gradients, textures, layered presets: gradient, radial, noise, sparkle, art) | `theme.surfaces` | Chrome `background`, Container `surface`, `theme.frame.canvasSurface` | `SectionChrome`, `SurfaceLayers` (`core/surface.tsx`), one CSS rule per layer from `compileTheme` |
 | Page frame (cards on a canvas, gutters, corners, browser colour, selection, scrollbar) | `theme.frame` | Chrome `shape`, `corners`, `clip` | stylekit `frameRules` + base CSS, `ThemeRoot`, storefront `generateViewport` |
 | Edges, art, entrance | Section Chrome fields | every section | `core/chrome.tsx`, stylekit base CSS |

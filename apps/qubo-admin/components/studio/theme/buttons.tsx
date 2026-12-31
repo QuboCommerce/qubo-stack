@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, Group, SliderField, TokenSelect, uniqueSlug } from "./controls";
+import { DurationField, PaintField } from "./design-controls";
 import { useWeightName } from "./use-labels";
 import { ThemeScope } from "./preview";
 
@@ -29,6 +30,7 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
   const setShadow = (id: string, patch: Partial<Shadow>, key?: string) =>
     update((th) => ({ ...th, shape: { ...th.shape, shadows: th.shape.shadows.map((s) => (s.id === id ? { ...s, ...patch } : s)) } }), key);
 
+  const shadowInUse = (id: string) => theme.buttons.some((b) => b.shadow === id || b.hoverShadow === id);
   const r = theme.shape.radius;
 
   return (
@@ -72,7 +74,7 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
             return (
               <li key={b.id} className={cn("overflow-hidden rounded-lg ring-1 ring-border transition-colors", isOpen && "bg-muted/60")}>
                 <ThemeScope theme={theme} mode={mode} button={b.id} className="flex flex-wrap items-center gap-2 px-3 py-3.5">
-                  {(["primary", "secondary", "outline"] as const).map((e) => (
+                  {(["primary", "secondary", "soft", "outline"] as const).map((e) => (
                     <span key={e} className="qb-button" data-emphasis={e} data-button-style={b.id} data-size="sm" style={{ pointerEvents: "none", fontSize: 12 }}>
                       {ts(`emphasis.${e}`)}
                     </span>
@@ -129,10 +131,59 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
                           </SelectContent>
                         </Select>
                       </Field>
+                      <Field label={t("hoverShadow")}>
+                        <Select value={b.hoverShadow ?? "__none"} onValueChange={(v) => setButton(b.id, { hoverShadow: v === "__none" ? null : v })}>
+                          <SelectTrigger size="sm" className="h-8 w-full text-xs" aria-label={t("hoverShadow")}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none" className="text-xs">{t("followHover")}</SelectItem>
+                            {theme.shape.shadows.map((s) => <SelectItem key={s.id} value={s.id} className="text-xs">{s.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      <Field label={t("textShadow")}>
+                        <Select value={b.textShadow ?? "__none"} onValueChange={(v) => setButton(b.id, { textShadow: v === "__none" ? null : v })}>
+                          <SelectTrigger size="sm" className="h-8 w-full text-xs" aria-label={t("textShadow")}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none" className="text-xs">{t("hovers.none")}</SelectItem>
+                            {theme.shape.textShadows.map((s) => <SelectItem key={s.id} value={s.id} className="text-xs">{s.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </Field>
                     </div>
-                    <SliderField label={t("border")} value={b.borderWidth} min={0} max={4} step={1} format={(v) => `${v}px`} onChange={(v) => setButton(b.id, { borderWidth: v }, `bbw:${b.id}`)} />
-                    <SliderField label={t("paddingSides")} value={b.paddingX} min={1} max={12} step={1} onChange={(v) => setButton(b.id, { paddingX: v }, `bpx:${b.id}`)} />
-                    <SliderField label={t("paddingHeight")} value={b.paddingY} min={1} max={8} step={1} onChange={(v) => setButton(b.id, { paddingY: v }, `bpy:${b.id}`)} />
+                    <Field label={t("fill")}>
+                      <ToggleGroup type="single" variant="outline" size="sm" value={b.fill} onValueChange={(v) => v && setButton(b.id, { fill: v as ButtonStyle["fill"] })} className="w-full" aria-label={t("fill")}>
+                        {(["solid", "gradient"] as const).map((k) => <ToggleGroupItem key={k} value={k} className="flex-1 text-xs">{t(`fills.${k}`)}</ToggleGroupItem>)}
+                      </ToggleGroup>
+                    </Field>
+                    {b.fill === "gradient" && (
+                      <div className="space-y-3.5 border-l pl-3" data-button-gradient>
+                        <PaintField theme={theme} mode={mode} label={t("from")} value={b.gradient.from} onChange={(from) => setButton(b.id, { gradient: { ...b.gradient, from } }, `bgf:${b.id}`)} />
+                        <PaintField theme={theme} mode={mode} label={t("to")} value={b.gradient.to} onChange={(to) => setButton(b.id, { gradient: { ...b.gradient, to } }, `bgt:${b.id}`)} />
+                        <SliderField label={t("angle")} value={b.gradient.angle} min={0} max={360} step={5} format={(v) => `${v}°`} hint={t("gradientHint")} onChange={(angle) => setButton(b.id, { gradient: { ...b.gradient, angle } }, `bga:${b.id}`)} />
+                      </div>
+                    )}
+                    <SliderField label={t("border")} value={b.borderWidth} min={0} max={6} step={0.1} format={(v) => `${v}px`} onChange={(v) => setButton(b.id, { borderWidth: v }, `bbw:${b.id}`)} />
+                    <Field label={t("ownBorderColour")} inline>
+                      <Switch checked={b.borderColor !== null} onCheckedChange={(on) => setButton(b.id, { borderColor: on ? { role: "border", alpha: 1 } : null })} aria-label={t("ownBorderColour")} />
+                    </Field>
+                    {b.borderColor && <PaintField theme={theme} mode={mode} label={t("borderColour")} value={b.borderColor} onChange={(borderColor) => setButton(b.id, { borderColor }, `bbc:${b.id}`)} />}
+                    <Field label={t("effect")}>
+                      <ToggleGroup type="single" variant="outline" size="sm" value={b.effect} onValueChange={(v) => v && setButton(b.id, { effect: v as ButtonStyle["effect"] })} className="w-full" aria-label={t("effect")}>
+                        {(["none", "shine"] as const).map((k) => <ToggleGroupItem key={k} value={k} className="flex-1 text-xs">{t(`effects.${k}`)}</ToggleGroupItem>)}
+                      </ToggleGroup>
+                    </Field>
+                    {b.effect === "shine" && (
+                      <div className="space-y-3.5 border-l pl-3" data-button-shine>
+                        <PaintField theme={theme} mode={mode} label={t("shineColour")} value={b.shine.color} onChange={(color) => setButton(b.id, { shine: { ...b.shine, color } }, `bsc:${b.id}`)} />
+                        <SliderField label={t("shineSize")} value={b.shine.size} min={0.02} max={0.2} step={0.01} format={(v) => `${v.toFixed(2)}em`} onChange={(size) => setButton(b.id, { shine: { ...b.shine, size } }, `bss:${b.id}`)} />
+                        <DurationField label={t("shineDuration")} value={b.shine.duration} min={500} max={20000} hint={t("shineHint")} onChange={(duration) => setButton(b.id, { shine: { ...b.shine, duration } }, `bsd:${b.id}`)} />
+                      </div>
+                    )}
+                    <Field label={t("press")} inline>
+                      <Switch checked={b.press} onCheckedChange={(press) => setButton(b.id, { press })} aria-label={t("press")} />
+                    </Field>
+                    <SliderField label={t("paddingSides")} value={b.paddingX} min={1} max={12} step={0.1} onChange={(v) => setButton(b.id, { paddingX: v }, `bpx:${b.id}`)} />
+                    <SliderField label={t("paddingHeight")} value={b.paddingY} min={1} max={8} step={0.1} onChange={(v) => setButton(b.id, { paddingY: v }, `bpy:${b.id}`)} />
                     <SliderField label={t("letterSpacing")} value={b.tracking} min={-0.05} max={0.2} step={0.01} format={(v) => `${v.toFixed(2)}em`} onChange={(v) => setButton(b.id, { tracking: v }, `btr:${b.id}`)} />
                     <Field label={t("allCaps")} inline>
                       <Switch checked={b.uppercase} onCheckedChange={(uppercase) => setButton(b.id, { uppercase })} aria-label={t("allCaps")} />
@@ -185,7 +236,7 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
             onClick={() => {
               const id = uniqueSlug("shadow", theme.shape.shadows.map((s) => s.id));
               const ink = theme.palette.find((p) => p.group === "neutral") ?? theme.palette[0]!;
-              update((th) => ({ ...th, shape: { ...th.shape, shadows: [...th.shape.shadows, { id, name: t("newShadow"), x: 0, y: 6, blur: 18, spread: 0, inset: false, color: { token: ink.id, mix: { alpha: 0.15 } } }] } }));
+              update((th) => ({ ...th, shape: { ...th.shape, shadows: [...th.shape.shadows, { id, name: t("newShadow"), x: 0, y: 6, blur: 18, spread: 0, inset: false, color: { token: ink.id, mix: { alpha: 0.15 } }, paint: null }] } }));
               setOpenShadow(id);
             }}
           >
@@ -215,11 +266,19 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
                     <Field label={t("name")}>
                       <Input className="h-8 text-[13px]" value={s.name} onChange={(e) => setShadow(s.id, { name: e.target.value }, `shn:${s.id}`)} />
                     </Field>
+                    <Field label={t("sectionColour")} inline>
+                      <Switch checked={s.paint !== null} onCheckedChange={(on) => setShadow(s.id, { paint: on ? { role: "primary", alpha: ref.mix?.alpha ?? 1 } : null })} aria-label={t("sectionColour")} />
+                    </Field>
+                    {s.paint ? (
+                      <PaintField theme={theme} mode={mode} label={t("colour")} value={s.paint} onChange={(paint) => setShadow(s.id, { paint }, `shp:${s.id}`)} />
+                    ) : (<>
                     <Field label={t("colour")}>
                       <TokenSelect theme={theme} value={ref.token} onChange={(token) => token && setShadow(s.id, { color: { token, mix: ref.mix } })} />
                     </Field>
-                    <SliderField label={t("strength")} value={ref.mix?.alpha ?? 1} min={0} max={0.6} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setShadow(s.id, { color: { token: ref.token, mix: { ...ref.mix, alpha: v } } }, `sha:${s.id}`)} />
-                    <SliderField label={t("offset")} value={s.y} min={0} max={48} step={1} format={(v) => `${v}px`} onChange={(v) => setShadow(s.id, { y: v }, `shy:${s.id}`)} />
+                    <SliderField label={t("strength")} value={ref.mix?.alpha ?? 1} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setShadow(s.id, { color: { token: ref.token, mix: { ...ref.mix, alpha: v } } }, `sha:${s.id}`)} />
+                    </>)}
+                    <SliderField label={t("offsetSide")} value={s.x} min={-48} max={48} step={1} format={(v) => `${v}px`} onChange={(v) => setShadow(s.id, { x: v }, `shx:${s.id}`)} />
+                    <SliderField label={t("offset")} value={s.y} min={-48} max={48} step={1} format={(v) => `${v}px`} onChange={(v) => setShadow(s.id, { y: v }, `shy:${s.id}`)} />
                     <SliderField label={t("blur")} value={s.blur} min={0} max={80} step={1} format={(v) => `${v}px`} onChange={(v) => setShadow(s.id, { blur: v }, `shb:${s.id}`)} />
                     <SliderField label={t("spread")} value={s.spread} min={-16} max={16} step={1} format={(v) => `${v}px`} onChange={(v) => setShadow(s.id, { spread: v }, `shs:${s.id}`)} />
                     <Field label={t("inset")} inline>
@@ -229,7 +288,7 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
                       variant="ghost"
                       size="sm"
                       className="h-8 w-full gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      disabled={theme.buttons.some((b) => b.shadow === s.id)}
+                      disabled={shadowInUse(s.id)}
                       onClick={() =>
                         update((th) => ({
                           ...th,
@@ -238,7 +297,7 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
                         }))
                       }
                     >
-                      <Trash2 className="size-3.5" /> {theme.buttons.some((b) => b.shadow === s.id) ? t("usedByButton") : t("deleteShadow")}
+                      <Trash2 className="size-3.5" /> {shadowInUse(s.id) ? t("usedByButton") : t("deleteShadow")}
                     </Button>
                   </div>
                 )}

@@ -35,7 +35,13 @@ export function TextShadows({ theme, update, mode }: { theme: Theme; update: The
           setList(() => copy.list);
           setOpenId(copy.id);
         }}
-        onDelete={(id) => setList((l) => l.filter((s) => s.id !== id))}
+        onDelete={(id) =>
+          update((th) => ({
+            ...th,
+            shape: { ...th.shape, textShadows: th.shape.textShadows.filter((s) => s.id !== id) },
+            buttons: th.buttons.map((b) => (b.textShadow === id ? { ...b, textShadow: null } : b)),
+          }))
+        }
       />
       {open && (
         <div className="space-y-3.5 rounded-lg bg-muted/60 p-3 ring-1 ring-border" data-text-shadow-editor={open.id}>

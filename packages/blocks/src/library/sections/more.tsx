@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, localHref, resolveLink, type BlockContext } from "../../core";
 import { catalogWords } from "../catalog-words";
 import { IconGlyph } from "../icons";
-import { cx, gap } from "../shared";
+import { gap } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 import { embedOf } from "../elements";
 import { consentGate } from "../consent";
@@ -287,13 +287,17 @@ export type ProductGridData =
       items: ProductCard[];
       /** Search query on the search page; prefills the search box. */
       query?: string;
-      page?: { number: number; size: number; total: number; path: string };
+      page?: ListPage;
     };
+
+/** Where a paginated list stands. `segment` puts the number in the path (`/blog/page/2`) instead of `?page=2`. */
+export type ListPage = { number: number; size: number; total: number; path: string; segment?: string };
 
 const placeholderProducts = (n: number): ProductCard[] =>
   Array.from({ length: n }, (_, i) => ({ title: `Product ${i + 1}`, href: "#", price: "€ —" }));
 
-function pageHref(path: string, query: string | undefined, n: number) {
+function pageHref({ path, segment }: ListPage, query: string | undefined, n: number) {
+  if (segment) return n > 1 ? `${path}/${segment}/${n}` : path;
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (n > 1) params.set("page", String(n));
@@ -312,13 +316,13 @@ export function pageList(current: number, pages: number): (number | null)[] {
   return out;
 }
 
-function Pagination({ page, query, ctx }: { page: NonNullable<Extract<ProductGridData, { items: unknown }>["page"]>; query?: string; ctx: BlockContext }) {
+export function Pagination({ page, query, ctx }: { page: ListPage; query?: string; ctx: BlockContext }) {
   const pages = Math.max(1, Math.ceil(page.total / page.size));
   if (pages < 2 && page.number <= 1) return null;
   const t = catalogWords(ctx.metadata);
   const from = Math.min((page.number - 1) * page.size + 1, page.total);
   const to = Math.min(page.number * page.size, page.total);
-  const link = (n: number) => (ctx.isEditing ? undefined : pageHref(page.path, query, n));
+  const link = (n: number) => (ctx.isEditing ? undefined : pageHref(page, query, n));
   return (
     <nav className="qb-pagination" aria-label={t.pages}>
       <p className="qb-muted qb-pagination-range">{page.total ? t.range(from, to, page.total) : null}</p>
@@ -430,59 +434,6 @@ export const ProductGrid = defineSection({
           ))}
         </ul>
         {data?.page ? <Pagination page={data.page} query={data.query} ctx={ctx} /> : null}
-      </>
-    );
-  },
-});
-
-export type PostCard = { title: string; href: string; excerpt?: string; date?: string; image?: { src: string; alt: string } };
-
-export const PostList = defineSection({
-  name: "PostList",
-  label: "Blog posts",
-  description: "Latest articles from the blog as cards.",
-  category: "blog",
-  icon: "newspaper",
-  requires: ["blog"],
-  keywords: ["blog", "articles", "news"],
-  fields: {
-    header: header({ title: "From the blog", align: "start" }),
-    tag: f.text({ label: "Only posts tagged", translatable: false }),
-    limit: f.number({ label: "Number of posts", min: 1, max: 12, step: 1, default: 3 }),
-    columns: columnsField(1, 2, 3),
-    showExcerpt: f.toggle({ label: "Show excerpt", default: true, group: "style" }),
-    showDate: f.toggle({ label: "Show date", default: true, group: "style" }),
-  },
-  render: ({ header: h, limit, columns, showExcerpt, showDate }, ctx) => {
-    const data = ctx.metadata.data?.[ctx.id] as PostCard[] | undefined;
-    const posts: PostCard[] =
-      data ??
-      (ctx.isEditing || ctx.metadata.blueprint
-        ? Array.from({ length: limit }, (_, i) => ({ title: `Article ${i + 1}`, href: "#", excerpt: "A short excerpt of the article.", date: "" }))
-        : []);
-    return (
-      <>
-        <SectionHeader value={h} ctx={ctx} />
-        <div className="qb-grid" style={{ ...colsStyle(columns, "lg"), "--qb-media-aspect": "16/9" } as CSSProperties}>
-          {posts.slice(0, limit).map((p, i) => (
-            <article key={i} className={cx("qb-card")} data-look="plain" data-linked>
-              {p.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="qb-card-media" {...imgSource(p.image.src, "(min-width: 768px) 33vw, 100vw")} alt={p.image.alt} loading="lazy" />
-              ) : (
-                <span className="qb-media-placeholder" aria-hidden="true" />
-              )}
-              <div className="qb-card-body" style={{ padding: `${gap("sm")} 0` }}>
-                {showDate && p.date ? <p className="qb-muted qb-small">{p.date}</p> : null}
-                <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
-                  {p.title}
-                </h3>
-                {showExcerpt && p.excerpt ? <p className="qb-muted">{p.excerpt}</p> : null}
-              </div>
-              {!ctx.isEditing ? <a className="qb-card-link" href={p.href} aria-label={p.title} /> : null}
-            </article>
-          ))}
-        </div>
       </>
     );
   },
@@ -639,4 +590,4 @@ export const CollectionHeader = defineSection({
 
 export const formSections = [Newsletter, ContactForm, MapSection];
 export const siteSections = [AnnouncementBar];
-export const dataSections = [ProductGrid, CollectionHeader, PostList, SiteTree];
+export const dataSections = [ProductGrid, CollectionHeader, SiteTree];

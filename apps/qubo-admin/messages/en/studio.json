@@ -320,6 +320,7 @@
         "emphasis": {
           "primary": "Primary",
           "secondary": "Secondary",
+          "soft": "Soft",
           "outline": "Outline",
           "ghost": "Ghost",
           "link": "Link"
@@ -453,7 +454,33 @@
         "inset": "Inset (edge)",
         "insetShadow": "Inset shadow",
         "usedByButton": "Used by a button style",
-        "deleteShadow": "Delete shadow"
+        "deleteShadow": "Delete shadow",
+        "fill": "Fill",
+        "fills": {
+          "solid": "Solid",
+          "gradient": "Gradient"
+        },
+        "from": "From",
+        "to": "To",
+        "angle": "Angle",
+        "gradientHint": "Used by the primary button. The other emphases keep their own colour.",
+        "ownBorderColour": "Own border colour",
+        "borderColour": "Border colour",
+        "effect": "Effect",
+        "effects": {
+          "none": "None",
+          "shine": "Shine"
+        },
+        "shineColour": "Shine colour",
+        "shineSize": "Shine width",
+        "shineDuration": "Time per crossing",
+        "shineHint": "A light runs round the edge of primary and secondary buttons. It stands still for visitors who prefer less motion.",
+        "press": "Shrink while pressed",
+        "hoverShadow": "Shadow on hover",
+        "followHover": "From the hover effect",
+        "textShadow": "Text shadow",
+        "sectionColour": "Colour follows the section",
+        "offsetSide": "Offset · sideways"
       },
       "typography": {
         "fontsTitle": "Fonts",

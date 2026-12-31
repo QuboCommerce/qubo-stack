@@ -90,3 +90,10 @@ describe("type settings", () => {
     ]);
   });
 });
+
+describe("button trail", () => {
+  it("ties the arrow to the last word and keeps it from screen readers", () => {
+    expect(html("Button", { label: "Plan je intake", trail: "arrow" })).toContain('<span>Plan je intake<span class="qb-button-trail" aria-hidden="true">\u00a0\u2192</span></span>');
+    expect(html("Button", { label: "Plan je intake" })).toContain("<span>Plan je intake</span>");
+  });
+});
