@@ -184,8 +184,8 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
     getPost: (slug: string, params: { locale?: string; preview?: string } = {}) =>
       orNull(request<{ post: PostDetail }>(`/blog/posts/${encodeURIComponent(slug)}${qs({ locale: options.locale, ...params })}`).then((r) => r.post)),
 
-    /** The site's Google rating and latest reviews; null when there are none to show. */
-    getGoogleReviews: () => request<GoogleReviewsResponse>(`/reviews/google${qs({ locale: options.locale })}`).then((r) => r.google),
+    /** The site's Google rating and latest reviews; null when there are none to show. Never cached here: a fetch cache keeps its copy on disk, the API keeps one in memory. */
+    getGoogleReviews: () => request<GoogleReviewsResponse>(`/reviews/google${qs({ locale: options.locale })}`, { cache: "no-store" }).then((r) => r.google),
 
     /** Every indexable URL of the site (products, categories, collections, published pages, posts). */
     getSitemap: () => request<SitemapResponse>("/render/sitemap"),

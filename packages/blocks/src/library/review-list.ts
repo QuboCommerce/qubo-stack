@@ -8,7 +8,7 @@ export type ReviewsData = {
   google: Omit<Review, "source" | "sourceLabel">[];
   /** Order of a shuffled list. */
   seed: number;
-  /** AggregateRating JSON-LD, only when Google returned a rating. */
+  /** AggregateRating JSON-LD, only when the section asks for it and Google returned a rating. */
   structuredData?: object;
 };
 

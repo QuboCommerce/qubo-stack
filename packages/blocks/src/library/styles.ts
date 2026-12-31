@@ -392,7 +392,7 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-feature-media { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--qb-radius-md); }
 .qb-testimonial[data-look="card"] { background: var(--qb-surface); color: var(--qb-on-surface); padding: var(--qb-gap-md); border-radius: var(--qb-radius-lg); height: 100%; }
 .qb-review .qb-avatar { display: grid; place-items: center; background: color-mix(in oklab, currentColor 10%, transparent); color: inherit; font-weight: 600; }
-.qb-review-by { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.qb-review-by { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .qb-review-source { display: inline-flex; align-items: center; gap: 0.4em; margin-inline-start: auto; flex: none; font-size: var(--qb-step-n1); }
 .qb-review-text { white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
 .qb-reviews { min-width: 0; }

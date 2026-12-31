@@ -48,16 +48,16 @@ export type PlaceReviewsDeps = {
   /** Null when the site has no Google source. */
   source: (siteId: string) => Promise<{ placeId: string; key: string } | null>;
   fetch: typeof fetchPlace;
-  lastGood: (siteId: string, language: string) => Promise<PlaceReviews | null>;
-  save: (siteId: string, placeId: string, language: string, value: PlaceReviews) => Promise<unknown>;
   now?: () => number;
 };
 
 /**
  * One call to Google per hour, place and language, shared by requests that
- * arrive together. When Google fails, the last good answer is used.
+ * arrive together. When Google fails, the last good answer is used for as long
+ * as this process lives. Review content stays in memory and is never stored:
+ * Google's terms do not allow keeping it.
  */
-export function createPlaceReviews({ source, fetch, lastGood, save, now = Date.now }: PlaceReviewsDeps) {
+export function createPlaceReviews({ source, fetch, now = Date.now }: PlaceReviewsDeps) {
   const memory = new Map<string, { key: string; until: number; value: Promise<PlaceReviews | null> }>();
   return async (siteId: string, language: string): Promise<PlaceReviews | null> => {
     const from = await source(siteId);
@@ -66,19 +66,15 @@ export function createPlaceReviews({ source, fetch, lastGood, save, now = Date.n
     const hit = memory.get(id);
     if (hit && hit.key === from.key && hit.until > now()) return hit.value;
 
-    const load = async () => {
-      try {
-        const value = await fetch(from, language);
-        await save(siteId, from.placeId, language, value).catch((error) => console.warn(`[reviews] could not keep the answer for site ${siteId}`, error));
-        return value;
-      } catch (error) {
+    const entry = {
+      key: from.key,
+      until: now() + HOUR,
+      value: fetch(from, language).catch((error) => {
         console.warn(`[reviews] Google Places failed for site ${siteId}: ${error instanceof Error ? error.message : error}`);
         entry.until = now() + RETRY;
-        return lastGood(siteId, language).catch(() => null);
-      }
+        return hit?.value ?? null;
+      }),
     };
-    const entry = { key: from.key, until: now() + HOUR, value: Promise.resolve<PlaceReviews | null>(null) };
-    entry.value = load();
     memory.set(id, entry);
     return entry.value;
   };

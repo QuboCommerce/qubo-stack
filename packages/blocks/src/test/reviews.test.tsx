@@ -45,9 +45,10 @@ describe("Reviews section", () => {
     expect(html).not.toContain("ld+json");
   });
 
-  it("shows Google reviews only when the source is on, with the rating escaped", () => {
+  it("shows Google reviews only when the source is on, and the rating only when asked for, escaped", () => {
     const data = { seed: 1, google: [live("Bo")], structuredData: { name: "</script>" } };
-    const html = render({ sources: { manual: false, google: true }, items }, data);
+    expect(render({ sources: { manual: false, google: true }, items }, data)).not.toContain("ld+json");
+    const html = render({ sources: { manual: false, google: true }, items, structuredData: true }, data);
     expect(html).toContain("Bo on Google");
     expect(html).not.toContain("Prima");
     expect(html).toContain('{"name":"\\u003c/script>"}');

@@ -40,6 +40,17 @@ The site is then resolved in this order:
 - Blocks read the same facts from `ctx.metadata.site.business` on the storefront. The editor canvas does not set it.
 - `<meta name=keywords>` is not emitted: search engines ignore it.
 
+## Reviews
+
+The `Reviews` section (`packages/blocks/src/library/sections/reviews.tsx`) shows a list kept by hand, the reviews of the site's place on Google, or both.
+
+- Google needs the `google_places` integration (Settings > Integrations). `lib/reviews.ts` asks `GET /v1/reviews/google` (`getGoogleReviews`), and only the API calls Google, so a visitor's browser never does.
+- The API asks Google once an hour per place and language. When Google fails it answers with the last good result and tries again after five minutes. Without one, the section shows the list kept by hand.
+- Review content from Google stays in the memory of the API process. Google's terms do not allow storing it, so it is not in the database and the storefront fetches it with `no-store`. A restart starts empty.
+- `mergeReviews` (`library/review-list.ts`) puts the kept list first and drops a kept Google review when the same author is in the live answer. It then applies the lowest rating, the shuffle and the maximum.
+- `AggregateRating` is only in the page when the section's `structuredData` is on (off by default) and Google returned a rating. Turn it on for first-party reviews only.
+- The carousel is a row that scrolls by itself; `runtime/reviews.ts` adds the buttons and autoplay. The editor shows no Google reviews and nothing moves there.
+
 ## Blog pages
 
 | Route | Renders |
@@ -266,5 +277,6 @@ site's `maintenance` template, or a built-in notice with `maintenance_message`, 
 | `QUBO_ADMIN_HOSTS` | Dev admin host override (default `qubo.<host>`) |
 | `ADMIN_SUBDOMAIN` | Admin host prefix (default `qubo`) |
 | `QUBO_REVALIDATE_SECRET` | Verifies publish hooks |
+| `QUBO_GOOGLE_PLACES_URL` | qubo-api: another address for the Google Places API, for tests |
 | `STORAGE_DIR` / `STORAGE_ENDPOINT`… | Media files: local folder, or an S3-compatible bucket (see `.env.example`) |
 | `LEGACY_ASSET_ROOT` | Folder behind `/api/legacy-assets/*` |

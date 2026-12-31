@@ -258,8 +258,8 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
       return;
     }
     if (node.type === "Reviews") {
-      const { id, sources } = node.props as { id: string; sources?: { google?: boolean } };
-      jobs.push(reviewsData(sf, Boolean(sources?.google)).then((d): [string, unknown] => [id, d]));
+      const { id, sources, structuredData } = node.props as { id: string; sources?: { google?: boolean }; structuredData?: boolean };
+      jobs.push(reviewsData(sf, { google: Boolean(sources?.google), rating: Boolean(structuredData) }).then((d): [string, unknown] => [id, d]));
       return;
     }
     if (node.type !== "ProductGrid") return;

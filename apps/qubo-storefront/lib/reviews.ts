@@ -18,7 +18,7 @@ export function timeAgo(iso: string | null, locale: string, now = Date.now()): s
 }
 
 /** What a Reviews section needs besides its own list. Google being away leaves its part empty. */
-export async function reviewsData(sf: Storefront, google: boolean): Promise<ReviewsData> {
+export async function reviewsData(sf: Storefront, { google, rating }: { google: boolean; rating: boolean }): Promise<ReviewsData> {
   const seed = Math.floor(Math.random() * 2 ** 32);
   const place = google
     ? await sf.client.getGoogleReviews().catch((error) => {
@@ -29,6 +29,6 @@ export async function reviewsData(sf: Storefront, google: boolean): Promise<Revi
   return {
     seed,
     google: (place?.reviews ?? []).map((r) => ({ quote: r.text, author: r.author, rating: r.rating, date: timeAgo(r.publishedAt, sf.locale) })),
-    structuredData: ratingLd(sf, place) ?? undefined,
+    structuredData: (rating && ratingLd(sf, place)) || undefined,
   };
 }

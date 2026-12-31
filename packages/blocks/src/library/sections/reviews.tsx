@@ -68,10 +68,16 @@ export const Reviews = defineSection({
     shuffle: f.toggle({ label: "New order on every visit", group: "advanced" }),
     minRating: f.number({ label: "Lowest rating shown", min: 1, max: 5, step: 1, default: 1, group: "advanced" }),
     max: f.number({ label: "Most reviews shown", min: 3, max: 30, step: 1, default: 12, group: "advanced" }),
+    structuredData: f.toggle({
+      label: "Rating in search results data",
+      description: "Adds the Google rating to the page for search engines. Only turn this on for first-party reviews, collected by the business itself: search engines may penalise ratings taken from another review site.",
+      default: false,
+      group: "advanced",
+    }),
     showSource: f.toggle({ label: "Show where it was written", description: "Google asks for its name beside its reviews.", default: true, group: "style" }),
     look: f.select(["card", "plain"], { label: "Look", default: "card", group: "style" }),
   },
-  render: ({ header: h, sources, items, layout, columns, autoplay, shuffle, minRating, max, showSource, look }, ctx) => {
+  render: ({ header: h, sources, items, layout, columns, autoplay, shuffle, minRating, max, structuredData, showSource, look }, ctx) => {
     const data = ctx.metadata.data?.[ctx.id] as ReviewsData | undefined;
     const reviews = mergeReviews(sources.manual ? items : [], (sources.google && data?.google) || [], {
       minRating,
@@ -121,7 +127,7 @@ export const Reviews = defineSection({
             {cards}
           </div>
         )}
-        {data?.structuredData ? (
+        {structuredData && data?.structuredData ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data.structuredData).replace(/</g, "\\u003c") }} />
         ) : null}
       </>
