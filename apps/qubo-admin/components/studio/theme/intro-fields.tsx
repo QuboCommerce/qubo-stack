@@ -1,7 +1,7 @@
 "use client";
 
 import { INTRO_MAX_LINKS, introBrandExits, introContentEnters, introEnds, introPages, introStaged, type BrandAsset, type Intro } from "@qubo/stylekit";
-import { ArrowUp, ImagePlus, X } from "lucide-react";
+import { ArrowUp, Film, ImagePlus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { QuickPick, Thumb } from "@/components/media/quick-pick";
@@ -73,13 +73,17 @@ function IntroMedia({ value, onChange, site }: { value: Intro["media"]; onChange
         {slots.map((slot) => {
           const asset = value[slot];
           const kind = slot === "poster" ? "image" : "video";
+          const file = asset?.url?.split("/").pop() ?? "";
           return (
             <div key={slot} className="flex items-center gap-2 p-1.5">
               <button type="button" onClick={() => setPicking(slot)} aria-label={`${tr(`slots.${slot}`)}: ${asset?.url ? tm("replace") : tm("choose", { accept: kind })}`} className="flex min-w-0 flex-1 items-center gap-2 rounded text-left text-xs hover:bg-accent/40">
                 <span className="flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground">
-                  {asset?.url ? <Thumb item={{ kind, url: asset.url, alt: asset.alt, filename: asset.url.split("/").pop() ?? "" }} className="object-cover" /> : <ImagePlus className="size-4" />}
+                  {!asset?.url ? <ImagePlus className="size-4" /> : kind === "video" ? <Film className="size-4" /> : <Thumb item={{ kind, url: asset.url, alt: asset.alt, filename: file }} className="object-cover" />}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{tr(`slots.${slot}`)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{tr(`slots.${slot}`)}</span>
+                  {file && <span className="block truncate text-[11px] text-muted-foreground">{file}</span>}
+                </span>
               </button>
               {asset && (
                 <Button type="button" size="icon" variant="ghost" className="size-7" onClick={() => onChange({ ...value, [slot]: null })} aria-label={`${tr(`slots.${slot}`)}: ${tm("remove")}`}>
