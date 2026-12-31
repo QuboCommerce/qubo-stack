@@ -67,11 +67,13 @@ const cardFields = {
 };
 type CardOptions = Record<keyof typeof cardFields, boolean>;
 
-function PostCardView({ post, options, ctx, level: Tag, size = "1", sizes = "(min-width: 768px) 33vw, 100vw" }: {
+function PostCardView({ post, options, ctx, level: Tag, wide, size = "1", sizes = "(min-width: 768px) 33vw, 100vw" }: {
   post: PostCard;
   options: CardOptions;
   ctx: BlockContext;
   level: "h2" | "h3";
+  /** Cover beside the text: without a cover the text takes the row. In a grid an empty cover keeps the cards aligned. */
+  wide?: boolean;
   size?: string;
   sizes?: string;
 }) {
@@ -80,11 +82,12 @@ function PostCardView({ post, options, ctx, level: Tag, size = "1", sizes = "(mi
     options.showDate && post.date,
     options.showReadingTime && post.minutes ? blogWords(ctx.metadata).minutes(post.minutes) : undefined,
   );
+  const cover = options.showCover && (Boolean(post.image) || !wide || placeholders(ctx));
   return (
-    <article className="qb-card" data-look="plain" data-linked data-no-cover={!options.showCover || undefined}>
-      {!options.showCover ? null : post.image ? (
+    <article className="qb-card" data-look="plain" data-linked data-no-cover={!cover || undefined}>
+      {!cover ? null : post.image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="qb-card-media" {...imgSource(post.image.src, sizes, post.image.width)} alt={post.image.alt} loading="lazy" />
+        <img className="qb-card-media qb-post-cover" {...imgSource(post.image.src, sizes, post.image.width)} alt={post.image.alt} loading="lazy" />
       ) : (
         <span className="qb-media-placeholder" aria-hidden="true" />
       )}
@@ -133,14 +136,14 @@ export const PostList = defineSection({
     const level = h.title ? "h3" : "h2";
     const featured = layout === "featured-first" && (data?.page?.number ?? 1) === 1 ? posts[0] : undefined;
     const rest = featured ? posts.slice(1) : posts;
-    const cards = rest.map((p, i) => <PostCardView key={i} post={p} options={options} ctx={ctx} level={level} />);
+    const cards = rest.map((p, i) => <PostCardView key={i} post={p} options={options} ctx={ctx} level={level} wide={layout === "list"} />);
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
         {data?.page && !posts.length ? <p className="qb-muted">{blogWords(ctx.metadata).noPosts}</p> : null}
         {featured ? (
           <div className="qb-posts qb-posts-featured" style={aspect}>
-            <PostCardView post={featured} options={options} ctx={ctx} level={level} size="3" sizes="(min-width: 768px) 60vw, 100vw" />
+            <PostCardView post={featured} options={options} ctx={ctx} level={level} wide size="3" sizes="(min-width: 768px) 60vw, 100vw" />
           </div>
         ) : null}
         {layout === "list" ? (

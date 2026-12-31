@@ -1149,6 +1149,9 @@ a[data-qb-action] { cursor: pointer; }
 :root:not([data-qb-canvas]) .qb-section:has(> .qb-container > * > .qb-nudge):not(:has(> .qb-container > * > :not(.qb-nudge, .qb-scroll-top))) { display: contents; }
 
 /* ---- per-breakpoint values ---------------------------------------------- */
+.qb-post-cover { border-radius: var(--qb-radius-md); }
 ${responsivePropertyCss}
 .qb-r-gutter.qb-r-gutter > .qb-container { padding-inline: var(--qb-gutter); }
 ${typeCss}`;
+.qb-article-body > * + * { margin-top: 1em; }
+.qb-article-body > :is(h2, h3) + * { margin-top: 0.5em; }
