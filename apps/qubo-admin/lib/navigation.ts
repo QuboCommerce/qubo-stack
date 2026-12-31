@@ -12,6 +12,7 @@ import {
   Settings,
   ShoppingBag,
   Tag,
+  Tv,
   Users,
 } from "lucide-react";
 
@@ -126,6 +127,7 @@ const groups: NavGroup[] = [
           { key: "preferences", href: "/online-store/preferences" },
         ],
       },
+      { key: "screens", href: "/screens", icon: Tv },
     ],
   },
 ];

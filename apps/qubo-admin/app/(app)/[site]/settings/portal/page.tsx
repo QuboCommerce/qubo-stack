@@ -59,6 +59,7 @@ export default async function PortalSettings({ params }: { params: Promise<{ sit
               <div><dt className="text-muted-foreground">{t("limits.seats")}</dt><dd className="font-medium">{fmtLimit(ent.limits.seats)}</dd></div>
               <div><dt className="text-muted-foreground">{t("limits.domains")}</dt><dd className="font-medium">{fmtLimit(ent.limits.customDomainsPerSite)}</dd></div>
               <div><dt className="text-muted-foreground">{t("limits.apps")}</dt><dd className="font-medium">{fmtLimit(ent.limits.cubiclesPerSite)}</dd></div>
+              <div><dt className="text-muted-foreground">{t("limits.screens")}</dt><dd className="font-medium">{fmtLimit(ent.limits.screensPerSite)}</dd></div>
               <div><dt className="text-muted-foreground">{t("limits.features")}</dt><dd className="font-medium">{ent.features.length ? ent.features.join(", ") : "—"}</dd></div>
             </dl>
             {ent.source === "unlinked" && (

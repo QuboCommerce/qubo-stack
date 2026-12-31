@@ -4,6 +4,7 @@
       "unpublished": "Unpublished changes",
       "systemPage": "System page",
       "app": "App",
+      "screen": "Screen",
       "trigger": "Editing {label}. Change view",
       "search": "Search templates and pages…",
       "empty": "No matching view.",
@@ -170,7 +171,9 @@
         "md": "Tablet · 768",
         "lg": "Small laptop · 1024",
         "xl": "Laptop · 1280",
-        "2xl": "Desktop · 1536"
+        "2xl": "Desktop · 1536",
+        "tv": "TV · 1920 × 1080",
+        "tvPortrait": "Upright TV · 1080 × 1920"
       },
       "playTransition": "Play page transition",
       "playTransitionNamed": "Play page transition: {name}",

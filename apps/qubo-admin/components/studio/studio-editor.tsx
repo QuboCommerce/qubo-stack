@@ -28,11 +28,13 @@ import {
   MoreHorizontal,
   PanelLeft,
   Plus,
+  RectangleVertical,
   Redo2,
   Rocket,
   SlidersHorizontal,
   Sun,
   Trash2,
+  Tv,
   Undo2,
   X,
 } from "lucide-react";
@@ -73,6 +75,7 @@ import { BlockPresenceOverlay, DocumentPresence } from "@/components/presence";
 import { useDocumentSync, type DocumentSync } from "./use-document-sync";
 import { useLiveCanvas, useStudioLease, type StudioLease } from "./use-studio-lease";
 import { peerColor } from "@/components/presence";
+import { TvStage } from "./tv-stage";
 import { ViewPicker } from "./view-picker";
 import { ThemePanel } from "./theme/theme-panel";
 import { CanvasScrollbar } from "./canvas-scrollbar";
@@ -118,12 +121,16 @@ function useMedia(query: string) {
   );
 }
 
-type Viewport = "fit" | Breakpoint;
+type Viewport = "fit" | Breakpoint | "tv" | "tvPortrait";
 /** Each breakpoint is previewed where it starts; base has no start, so it gets a phone's width. */
 const viewports: { id: Viewport; width: number | null }[] = [
   { id: "fit", width: null },
   ...breakpointNames.map((id) => ({ id, width: breakpoints[id] || 375 })),
 ];
+/** Offered for pages of the kind "screen": a TV has one size, and the canvas is scaled to fit. */
+const tvSizes = { tv: { width: 1920, height: 1080 }, tvPortrait: { width: 1080, height: 1920 } };
+const screenViewports: typeof viewports = [{ id: "tv", width: null }, { id: "tvPortrait", width: null }, ...viewports];
+const tvSizeOf = (v: Viewport) => (v === "tv" || v === "tvPortrait" ? tvSizes[v] : null);
 
 // ----------------------------------------------------------------- canvas ---
 
@@ -187,9 +194,9 @@ export function StudioEditor(props: StudioEditorProps) {
   );
 
   // "Fit" follows the window, so it edits the value for every width rather than
-  // an override for whatever width this screen happens to have.
-  const [viewport, setViewport] = useState<Viewport>("fit");
-  const canvasBreakpoint = useMemo(() => ({ breakpoint: viewport === "fit" ? ("base" as const) : viewport, show: setViewport }), [viewport]);
+  // an override for whatever width this screen happens to have. A TV has no other widths either.
+  const [viewport, setViewport] = useState<Viewport>(props.view.pageKind === "screen" ? "tv" : "fit");
+  const canvasBreakpoint = useMemo(() => ({ breakpoint: viewport === "fit" || viewport === "tv" || viewport === "tvPortrait" ? ("base" as const) : viewport, show: setViewport }), [viewport]);
 
   const [canvasDoc, setCanvasDoc] = useState<Document | null>(null);
   const overrides = useMemo(
@@ -562,7 +569,9 @@ function StudioLayout({
     [addAt, getPuck, t],
   );
 
-  const vp = viewports.find((v) => v.id === viewport)!;
+  const tvSize = tvSizeOf(viewport);
+  const width = viewports.find((v) => v.id === viewport)?.width ?? "100%";
+  const isScreen = view.pageKind === "screen";
 
   const left = (
     <div className="flex h-full min-h-0 flex-col">
@@ -671,7 +680,7 @@ function StudioLayout({
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {tabletUp && (
             <div className="hidden items-center rounded-lg border bg-muted/50 p-0.5 md:flex" role="radiogroup" aria-label={t("previewSize")}>
-              {viewports.map((v) => (
+              {(isScreen ? screenViewports : viewports).map((v) => (
                 <Tooltip key={v.id}>
                   <TooltipTrigger asChild>
                     <button
@@ -684,7 +693,7 @@ function StudioLayout({
                         viewport === v.id ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {v.width ?? <Monitor className="size-3.5" />}
+                      {v.id === "tv" ? <Tv className="size-3.5" /> : v.id === "tvPortrait" ? <RectangleVertical className="size-3.5" /> : (v.width ?? <Monitor className="size-3.5" />)}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>{t(`viewports.${v.id}`)}</TooltipContent>
@@ -745,7 +754,7 @@ function StudioLayout({
                 <>
                   <DropdownMenuLabel className="text-xs text-muted-foreground">{t("previewSize")}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={viewport} onValueChange={(v) => setViewport(v as Viewport)}>
-                    {viewports.map((v) => (
+                    {(isScreen ? screenViewports : viewports).map((v) => (
                       <DropdownMenuRadioItem key={v.id} value={v.id}>{t(`viewports.${v.id}`)}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
@@ -816,17 +825,20 @@ function StudioLayout({
           <div className={cn("flex min-h-0 flex-1", tabletUp && "p-3 lg:p-4 min-[1920px]:p-6")}>
             <div
               className="relative mx-auto h-full min-h-0 shrink-0 transition-[width] duration-300 ease-out"
-              style={{ width: vp.width ?? "100%" }}
+              style={{ width }}
             >
               <div
                 className={cn(
-                  "studio-canvas relative z-10 h-full overflow-hidden bg-background",
+                  "studio-canvas relative z-10 h-full overflow-hidden",
+                  !tvSize && "bg-background",
                   // A ring, not a border: a border would make the canvas narrower than the breakpoint it shows.
-                  tabletUp && "rounded-xl shadow-sm ring-1 ring-border",
+                  tabletUp && !tvSize && "rounded-xl shadow-sm ring-1 ring-border",
                   scrollDrag && "[&_iframe]:pointer-events-none",
                 )}
               >
-                <Puck.Preview />
+                <TvStage size={tvSize}>
+                  <Puck.Preview />
+                </TvStage>
               </div>
               <CanvasScrollbar doc={canvasDoc} inset={!tabletUp} onDrag={setScrollDrag} />
             </div>

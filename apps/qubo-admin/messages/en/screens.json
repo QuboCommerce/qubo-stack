@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "title": "Screens",
+    "subtitle": "Show a page on the TVs in your venue. Open a screen's address in the browser of the TV and leave it on: it picks up every publish by itself.",
+    "add": "Add screen",
+    "usage": {
+      "unlimited": "{used, plural, =0 {No screens yet} one {# screen} other {# screens}}",
+      "within": "{used} of {limit, plural, one {# screen} other {# screens}}",
+      "over": "{used, plural, one {# screen} other {# screens}} (plan covers {limit})"
+    },
+    "limit": "Your {plan} plan covers {count, plural, one {# screen} other {# screens}} per site. Delete a screen to free one up, or upgrade.",
+    "locked": "Outside your plan",
+    "lockedHelp": "This screen keeps playing, but its settings can only be changed again once your plan covers it.",
+    "empty": {
+      "title": "No screens yet",
+      "description": "Add one for each TV: a menu above the counter, a welcome in the lobby, what is on today."
+    },
+    "online": "Online",
+    "offline": "Offline",
+    "never": "Never connected",
+    "lastSeen": "Last seen {time}",
+    "size": "{width} × {height}",
+    "default": "Default",
+    "defaultHelp": "Also opens at {url}",
+    "landscape": "Landscape",
+    "portrait": "Portrait",
+    "noPage": "No page chosen",
+    "notPublished": "Not published yet, so the screen stays empty",
+    "address": "Address of {name}",
+    "noAddress": "This site has no public address yet.",
+    "openPreview": "Open preview",
+    "editPage": "Edit page",
+    "actions": "Actions for {name}",
+    "menu": {
+      "settings": "Settings",
+      "makeDefault": "Make default",
+      "newAddress": "New address",
+      "delete": "Delete"
+    },
+    "form": {
+      "addTitle": "Add a screen",
+      "addDescription": "One for each TV. You can change everything later.",
+      "editTitle": "Settings of {name}",
+      "editDescription": "The screen follows within half a minute.",
+      "name": "Name",
+      "namePlaceholder": "Bar, left of the counter",
+      "orientation": "How the TV hangs",
+      "landscapeHelp": "Wider than tall, 1920 × 1080.",
+      "portraitHelp": "Taller than wide, 1080 × 1920.",
+      "page": "What it shows",
+      "pageHint": "Pages of the kind \"TV screen\" are listed here.",
+      "pageNew": "A new page",
+      "pageNone": "Nothing yet",
+      "save": "Save",
+      "saving": "Saving…",
+      "submit": "Add screen",
+      "adding": "Adding…"
+    },
+    "newAddress": {
+      "title": "Give {name} a new address?",
+      "description": "The current address stops working at once. Open the new one on the TV afterwards.",
+      "confirm": "New address"
+    },
+    "delete": {
+      "title": "Delete {name}?",
+      "description": "The TV shows a \"not set up\" notice. The page it plays stays.",
+      "confirm": "Delete screen"
+    },
+    "errors": {
+      "generic": "That did not work. Try again.",
+      "gone": "This screen or page no longer exists. Reload the list.",
+      "name": "Give the screen a name."
+    }
+  }
+}

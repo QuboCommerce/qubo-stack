@@ -14,5 +14,6 @@ import ui from "./ui.json";
 import inventory from "./inventory.json";
 import collections from "./collections.json";
 import blog from "./blog.json";
+import screens from "./screens.json";
 
-export default { ...common, ...nav, ...shell, ...auth, ...dashboard, ...products, ...commerce, ...media, ...promotions, ...settings, ...onlineStore, ...studio, ...ui, ...inventory, ...collections, ...blog };
+export default { ...common, ...nav, ...shell, ...auth, ...dashboard, ...products, ...commerce, ...media, ...promotions, ...settings, ...onlineStore, ...studio, ...ui, ...inventory, ...collections, ...blog, ...screens };

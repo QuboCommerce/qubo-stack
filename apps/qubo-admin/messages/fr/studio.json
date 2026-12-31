@@ -4,6 +4,7 @@
       "unpublished": "Modifications non publiées",
       "systemPage": "Page système",
       "app": "App",
+      "screen": "Écran",
       "trigger": "Modification de {label}. Changer de vue",
       "search": "Rechercher un modèle ou une page…",
       "empty": "Aucune vue correspondante.",
@@ -170,7 +171,9 @@
         "md": "Tablette · 768",
         "lg": "Petit portable · 1024",
         "xl": "Portable · 1280",
-        "2xl": "Ordinateur · 1536"
+        "2xl": "Ordinateur · 1536",
+        "tv": "Téléviseur · 1920 × 1080",
+        "tvPortrait": "Téléviseur vertical · 1080 × 1920"
       },
       "playTransition": "Lire la transition de page",
       "playTransitionNamed": "Lire la transition de page : {name}",

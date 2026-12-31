@@ -1118,6 +1118,7 @@
       "seats": "Staff seats",
       "domains": "Domains per site",
       "apps": "Apps per site",
+      "screens": "Screens per site",
       "features": "Features"
     },
     "unlimited": "Unlimited",

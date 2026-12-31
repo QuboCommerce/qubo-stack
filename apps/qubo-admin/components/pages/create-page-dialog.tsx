@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { FilePlus2, Lock, Plus, Smartphone } from "lucide-react";
+import { FilePlus2, Lock, Plus, Smartphone, Tv } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,8 +34,9 @@ export const slugify = (s: string) =>
     .replace(/^[-/]+|[-/]+$/g, "");
 
 const BLANK = "";
-/** Not a blueprint: a blank page of the kind "app". */
+/** Not blueprints: blank pages of the kinds "app" and "screen". */
 const APP_SCREEN = "app-screen";
+const TV_SCREEN = "tv-screen";
 
 export function CreatePageDialog({
   site,
@@ -115,6 +116,15 @@ export function CreatePageDialog({
               title={t("appScreen")}
               description={t("appScreenDescription")}
               icon={<Smartphone className="size-4" />}
+            />
+            <RadioCard
+              name="choice"
+              value={TV_SCREEN}
+              checked={choice === TV_SCREEN}
+              onChange={() => pick(TV_SCREEN)}
+              title={t("tvScreen")}
+              description={t("tvScreenDescription")}
+              icon={<Tv className="size-4" />}
             />
             {available.map((s) => {
               const Icon = blueprintIcon(s.icon);
