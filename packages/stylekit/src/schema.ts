@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { breakpointNames, type Breakpoint } from "./breakpoints";
+import { LinkSchema } from "./link";
 
 /**
  * StyleKit theme model, v1.
@@ -434,16 +435,55 @@ export const builtInTransitions: z.input<typeof TransitionSchema>[] = [
 export const navMoves = ["slide", "fade", "scale", "circle"] as const;
 export type NavMove = (typeof navMoves)[number];
 
+/** Same shape as a block media value, so the studio media picker fills it. */
+export const BrandAssetSchema = z.object({
+  assetId: z.string().optional(),
+  url: z.string().optional(),
+  alt: z.string().default(""),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+export type BrandAsset = z.infer<typeof BrandAssetSchema>;
+
 /**
  * First-visit intro: the brand on a full-screen cover that leaves on its own.
- * Rendered by the storefront inside the theme root, CSS only; skipped under
- * reduced motion and when `profile` is "none".
+ * Rendered by the storefront inside the theme root; skipped under reduced
+ * motion and when `profile` is "none". The plain cover is CSS only. Media,
+ * links, another way to end or a brand exit make it staged (`introStaged`):
+ * opening, cover, brand exit, reveal, run by `@qubo/blocks` `runtime/intro.ts`.
  */
 export const introExits = ["fade", "lift", "doors"] as const;
 export type IntroExit = (typeof introExits)[number];
 /** `auto` shows the logo on light schemes and the inverse logo on dark ones. */
 export const introIcons = ["auto", "logo", "logoInverse", "mark"] as const;
 export const introFrequencies = ["session", "visit", "load"] as const;
+/** What ends the opening stage of a staged intro. `timer` is `hold`, `interaction` a scroll, swipe, key or tap. */
+export const introEnds = ["timer", "interaction", "media-end"] as const;
+export type IntroEnd = (typeof introEnds)[number];
+export const introBrandExits = ["none", "fly-up", "fade"] as const;
+/** How the page comes in under the leaving cover. */
+export const introContentEnters = ["none", "rise"] as const;
+export const introPages = ["home", "all"] as const;
+export const INTRO_MAX_LINKS = 8;
+
+const introAsset = BrandAssetSchema.nullable().default(null);
+const introMedia = z.object({
+  video: introAsset,
+  /** The same video in a second format (WebM next to MP4). */
+  videoAlt: introAsset,
+  /** Phones only, under 640px. */
+  videoMobile: introAsset,
+  videoMobileAlt: introAsset,
+  poster: introAsset,
+});
+const introStages = z.object({
+  /** The cover fades in over the media while the brand scales from `brandFrom` to `brandTo`. */
+  coverMs: ms(5000, 800),
+  brandFrom: z.number().min(0.25).max(4).default(1),
+  brandTo: z.number().min(0.25).max(4).default(1),
+  brandExit: z.enum(introBrandExits).default("none"),
+  brandExitMs: ms(5000, 600),
+});
 
 export const IntroSchema = z.object({
   enabled: z.boolean().default(false),
@@ -459,8 +499,8 @@ export const IntroSchema = z.object({
   /** A hairline in the accent colour draws through the centre before the exit. */
   seam: z.boolean().default(false),
   exit: z.enum(introExits).default("fade"),
-  /** Time the brand stays on screen before the exit starts. */
-  hold: ms(5000, 900),
+  /** Time the brand stays on screen before the exit starts. In a staged intro, how long the `timer` end waits. */
+  hold: ms(60000, 900),
   duration: ms(3000, 600),
   /** Empty = the theme easing. */
   easing: z.string().default(""),
@@ -469,8 +509,30 @@ export const IntroSchema = z.object({
    * `load` on arrival and on reload but not after a link inside the site or back/forward.
    */
   frequency: z.enum(introFrequencies).default("session"),
+  media: introMedia.default(() => introMedia.parse({})),
+  /** Quick links over the opening stage, in two rows. */
+  links: z.array(z.object({ label: z.string().default(""), link: LinkSchema.default({ kind: "url", value: "" }) })).max(INTRO_MAX_LINKS).default([]),
+  endOn: z.array(z.enum(introEnds)).default(["timer"]),
+  stages: introStages.default(() => introStages.parse({})),
+  contentEnter: z.enum(introContentEnters).default("none"),
+  pages: z.enum(introPages).default("all"),
 });
 export type Intro = z.infer<typeof IntroSchema>;
+
+/** Whether the intro runs in stages. False keeps the plain CSS cover. */
+export function introStaged(i: Intro): boolean {
+  const { video, videoAlt, videoMobile, videoMobileAlt, poster } = i.media;
+  return Boolean(
+    [video, videoAlt, videoMobile, videoMobileAlt, poster].some((a) => a?.url || a?.assetId) ||
+      i.links.length ||
+      i.endOn.length !== 1 ||
+      i.endOn[0] !== "timer" ||
+      i.stages.brandExit !== "none" ||
+      i.stages.brandFrom !== 1 ||
+      i.stages.brandTo !== 1 ||
+      i.contentEnter !== "none",
+  );
+}
 
 export const MotionSchema = z.object({
   profile: z.enum(["none", "subtle", "lively"]).default("subtle"),
@@ -499,16 +561,6 @@ export const MotionSchema = z.object({
 export type Motion = z.infer<typeof MotionSchema>;
 
 // ------------------------------------------------------------------ brand ---
-
-/** Same shape as a block media value, so the studio media picker fills it. */
-export const BrandAssetSchema = z.object({
-  assetId: z.string().optional(),
-  url: z.string().optional(),
-  alt: z.string().default(""),
-  width: z.number().int().positive().optional(),
-  height: z.number().int().positive().optional(),
-});
-export type BrandAsset = z.infer<typeof BrandAssetSchema>;
 
 /**
  * A brand icon as SVG path data. Rendered as a CSS mask filled with

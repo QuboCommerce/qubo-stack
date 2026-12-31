@@ -5,6 +5,9 @@ import {
   compileTheme,
   contrastRatio,
   defineTheme,
+  IntroSchema,
+  introStaged,
+  woosterTheme,
   diagnoseTheme,
   expandToDual,
   extraFontUrls,
@@ -295,6 +298,22 @@ describe("design language sections", () => {
     expect(t.motion.intro).toMatchObject({ enabled: false, exit: "fade", frequency: "session", hold: 900 });
     expect(t.brand.glyphs).toEqual([]);
     expect(compileTheme(t).css).not.toContain("--qb-glyph-");
+  });
+
+  it("runs a stored plain intro as before and turns staged only for what needs stages", () => {
+    const plain = woosterTheme.motion.intro;
+    expect(introStaged(plain)).toBe(false);
+    expect(plain).toMatchObject({ exit: "doors", hold: 1100, duration: 720, endOn: ["timer"], links: [], pages: "all", contentEnter: "none" });
+    const intro = (v: object) => introStaged(IntroSchema.parse(v));
+    expect(intro({ pages: "home", grow: 1.2 })).toBe(false);
+    expect(intro({ media: { video: null } })).toBe(false);
+    expect(intro({ media: { poster: { url: "/p.jpg" } } })).toBe(true);
+    expect(intro({ links: [{ label: "Prijzen", link: { kind: "page", value: "prijzen" } }] })).toBe(true);
+    expect(intro({ endOn: ["timer", "interaction"] })).toBe(true);
+    expect(intro({ stages: { brandExit: "fly-up" } })).toBe(true);
+    expect(intro({ stages: { brandFrom: 1.5, brandTo: 2 } })).toBe(true);
+    expect(intro({ contentEnter: "rise" })).toBe(true);
+    expect(() => intro({ links: [{ label: "x", link: { kind: "action", value: "nope" } }] })).toThrow();
   });
 
   it("compiles brand glyphs to scoped mask urls and rejects markup in path data", () => {
