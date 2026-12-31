@@ -91,8 +91,8 @@ describe("resolve", () => {
   });
 
   it("collapses and expands modes", () => {
-    const lume = builtInThemes.lume;
-    const dark = collapseMode(lume, "dark");
+    const wooster = builtInThemes.wooster;
+    const dark = collapseMode(wooster, "dark");
     expect(dark.modeStrategy).toBe("dark");
     expect(dark.schemes.every((s) => !s.light && s.dark)).toBe(true);
     const dual = expandToDual(dark);
@@ -203,10 +203,10 @@ describe("compile", () => {
   });
 
   it("emits dark + system blocks only for dual themes", () => {
-    const { css } = compileTheme(builtInThemes.lume);
-    expect(css).toContain('[data-theme="lume"][data-mode="dark"] [data-scheme="canvas"]');
+    const { css } = compileTheme(builtInThemes.wooster);
+    expect(css).toContain('[data-theme="wooster"][data-mode="dark"] [data-scheme="paper"]');
     expect(css).toContain("@media (prefers-color-scheme: dark)");
-    const collapsed = compileTheme(collapseMode(builtInThemes.lume, "light")).css;
+    const collapsed = compileTheme(collapseMode(builtInThemes.wooster, "light")).css;
     expect(collapsed).not.toContain("prefers-color-scheme");
   });
 
