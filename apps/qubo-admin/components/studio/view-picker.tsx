@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, Lock } from "lucide-react";
 import type { ViewIndex } from "@qubo/studio";
 import { cn } from "@qubo/shared/utils";
+import { Badge } from "@/components/ui/badge";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { viewIcons } from "@/lib/view-meta";
@@ -39,6 +40,7 @@ export function ViewPicker({ index, current, onSelect }: { index: ViewIndex; cur
           {e.label}
           {e.description && <span className="ml-1.5 text-xs text-muted-foreground">{e.description}</span>}
         </span>
+        {e.pageKind === "app" && <Badge variant="outline">{t("app")}</Badge>}
         {e.hasUnpublishedChanges && <span className="size-1.5 rounded-full bg-amber-500" title={t("unpublished")} />}
         {e.isSystem && e.resourceKind && <Lock className="size-3 text-muted-foreground" aria-label={t("systemPage")} />}
         <Check className={cn("size-3.5", e.key === current.key ? "opacity-100" : "opacity-0")} />
@@ -56,6 +58,7 @@ export function ViewPicker({ index, current, onSelect }: { index: ViewIndex; cur
         >
           <Icon className="size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-left">{current.label}</span>
+          {current.pageKind === "app" && <Badge variant="outline">{t("app")}</Badge>}
           {current.isSystem && current.resourceKind && <Lock className="size-3 shrink-0 text-muted-foreground" />}
           <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>

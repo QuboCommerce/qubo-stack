@@ -1,4 +1,4 @@
-import { activeModes, resolveRoleColor, toHex, tokenHex } from "@qubo/stylekit";
+import { viewportHex } from "@qubo/stylekit";
 import { APP_ICONS, appIconSource, type AppIconName } from "@qubo/storage";
 import { hashText } from "@qubo/blocks";
 import type { Storefront } from "./site";
@@ -7,13 +7,8 @@ import type { Storefront } from "./site";
 
 const at = (sf: Storefront, path: string) => (path === "/" ? sf.basePath || "/" : `${sf.basePath}${path}`);
 
-/** Behind the icon, around the page while it opens and in the bar above it: the theme's browser bar colour, else the page's own background. */
-export function appColor({ theme }: Pick<Storefront, "theme">): string {
-  if (!theme) return "#ffffff";
-  const scheme = theme.schemes.find((s) => s.id === theme.defaultScheme) ?? theme.schemes[0];
-  const background = scheme && resolveRoleColor(theme, scheme, activeModes(theme)[0]!, "background");
-  return tokenHex(theme, theme.frame.viewportColor) ?? (background ? toHex(background) : "#ffffff");
-}
+/** Behind the icon, around the page while it opens and in the bar above it. */
+export const appColor = ({ theme }: Pick<Storefront, "theme">) => (theme ? viewportHex(theme) : "#ffffff");
 
 /** The app's own icon, else the brand mark, else the favicon. */
 export function appIconImage(sf: Storefront): string | undefined {

@@ -1,6 +1,6 @@
 import { page, sectionGroup, site, siteLocale, template, translation } from "@qubo/db/schema";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
-import type { Capability } from "@qubo/blocks";
+import { pageSettings, type Capability, type DocumentData, type PageKind } from "@qubo/blocks";
 import { document } from "@qubo/db/schema";
 import { sameDocument } from "./content";
 import { db, type Scope } from "./db";
@@ -36,6 +36,8 @@ export type ViewEntry = {
   handle?: string;
   isSystem: boolean;
   hasUnpublishedChanges: boolean;
+  /** Set on pages that are not ordinary ones, such as an app screen. */
+  pageKind?: PageKind;
 };
 
 export type ViewIndex = {
@@ -119,6 +121,7 @@ export async function viewIndex(scope: Scope): Promise<ViewIndex> {
           description: `/${p.slug}`,
           isSystem: false,
           hasUnpublishedChanges: dirty(p),
+          pageKind: pageSettings((p.draft as DocumentData | null)?.root?.props).kind,
         });
       }
     }

@@ -3,6 +3,7 @@
     "viewPicker": {
       "unpublished": "Unpublished changes",
       "systemPage": "System page",
+      "app": "App",
       "trigger": "Editing {label}. Change view",
       "search": "Search templates and pages…",
       "empty": "No matching view.",

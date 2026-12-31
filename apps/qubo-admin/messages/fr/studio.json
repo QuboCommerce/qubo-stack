@@ -3,6 +3,7 @@
     "viewPicker": {
       "unpublished": "Modifications non publiées",
       "systemPage": "Page système",
+      "app": "App",
       "trigger": "Modification de {label}. Changer de vue",
       "search": "Rechercher un modèle ou une page…",
       "empty": "Aucune vue correspondante.",

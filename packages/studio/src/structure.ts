@@ -1,7 +1,7 @@
 import { baseCss, compileTheme, ThemeSchema, type CompileOptions } from "@qubo/stylekit";
 import { document, page, sectionGroup, site, template, translation } from "@qubo/db/schema";
-import type { DocumentData } from "@qubo/blocks";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { pageSettings, type DocumentData } from "@qubo/blocks";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { db, type Scope } from "./db";
 import { createDocument, getDocument } from "./documents";
 import { NotFoundError, StudioError, ValidationError } from "./errors";
@@ -186,7 +186,13 @@ export async function deletePage(scope: Scope, id: string) {
 }
 
 export async function listPages(scope: Scope) {
-  return db.select().from(page).where(eq(page.siteId, scope.siteId)).orderBy(asc(page.title));
+  const rows = await db
+    .select({ page, root: sql<unknown>`${document.draftData} -> 'root' -> 'props'` })
+    .from(page)
+    .leftJoin(document, eq(document.id, page.documentId))
+    .where(eq(page.siteId, scope.siteId))
+    .orderBy(asc(page.title));
+  return rows.map((r) => ({ ...r.page, kind: pageSettings(r.root).kind ?? "page" }));
 }
 
 export async function listSectionGroups(scope: Scope) {

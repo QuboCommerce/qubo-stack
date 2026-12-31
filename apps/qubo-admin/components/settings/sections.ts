@@ -16,6 +16,7 @@ import {
   Receipt,
   Scale,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Store,
   Truck,
@@ -24,7 +25,7 @@ import {
 } from "lucide-react";
 
 export type SettingsSlug =
-  | "general" | "business" | "brand" | "domains" | "languages" | "notifications" | "inbox" | "assistant" | "users" | "ai" | "sites" | "portal" | "security"
+  | "general" | "business" | "brand" | "domains" | "languages" | "app" | "notifications" | "inbox" | "assistant" | "users" | "ai" | "sites" | "portal" | "security"
   | "payments" | "checkout" | "shipping" | "taxes" | "catalog" | "policies" | "privacy" | "integrations" | "storage";
 
 export type SettingsGroupId = "site" | "organization" | "account" | "commerce" | "legal";
@@ -47,6 +48,7 @@ export const settingsGroups: { id: SettingsGroupId; items: SettingsSection[] }[]
       { slug: "brand", icon: Palette },
       { slug: "domains", icon: Globe, ready: true },
       { slug: "languages", icon: Languages, ready: true },
+      { slug: "app", icon: Smartphone, ready: true },
       { slug: "notifications", icon: Bell },
       { slug: "inbox", icon: Inbox, requires: "leads", ready: true },
       { slug: "assistant", icon: Bot, requires: "leads", ready: true },

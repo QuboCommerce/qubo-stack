@@ -65,6 +65,7 @@ export default async function PagesPage({ params }: { params: Promise<{ site: st
                     <Link href={studioHref(slug, `page:${p.id}`)} className="min-w-0 flex-1 truncate font-medium hover:underline">
                       {p.title} <span className="font-normal text-muted-foreground">/{p.slug}</span>
                     </Link>
+                    {p.kind === "app" && <Badge variant="outline">{t("app")}</Badge>}
                     <Badge variant="outline" className="gap-1.5">
                       <StatusDot tone={live ? "success" : "muted"} /> {live ? t("published", { time: relativeTime(p.publishedAt ?? p.updatedAt) }) : t("draft")}
                     </Badge>

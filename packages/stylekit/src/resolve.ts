@@ -95,6 +95,13 @@ export function tokenHex(theme: Pick<Theme, "palette">, id: string): string | un
   return color ? toHex(color) : undefined;
 }
 
+/** The colour around the page, for an installed app and its icon: the browser bar colour, else the page's own background. */
+export function viewportHex(theme: Theme): string {
+  const scheme = theme.schemes.find((s) => s.id === theme.defaultScheme) ?? theme.schemes[0];
+  const background = scheme && resolveRoleColor(theme, scheme, activeModes(theme)[0]!, "background");
+  return tokenHex(theme, theme.frame.viewportColor) ?? (background ? toHex(background) : "#ffffff");
+}
+
 /** Palette tokens the frame reads, by field. */
 export function frameTokens(frame: Frame): { field: string; token: string }[] {
   return [
