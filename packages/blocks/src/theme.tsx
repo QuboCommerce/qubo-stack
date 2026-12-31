@@ -1,4 +1,4 @@
-import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, type CompileOptions, type Theme } from "@qubo/stylekit";
+import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, introStaged, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
 import { cameFromSite, SurfaceLayers, type RenderMetadata } from "./core";
@@ -71,9 +71,32 @@ export function introScript(frequency: "session" | "visit" | "load", totalMs: nu
   return `(function(){var h=document.documentElement,k="qb-intro";try{${skip}if(${remember}&&sessionStorage.getItem(k)){h.setAttribute("data-qb-intro-seen","");return}${remember ? 'sessionStorage.setItem(k,"1")' : ""}}catch(e){}setTimeout(function(){h.setAttribute("data-qb-intro-seen","")},${totalMs + 100})})();`;
 }
 
-/** First-visit brand intro (theme.motion.intro). Storefront only: the editor never passes `intro`. */
+/**
+ * Inline script right after a staged intro: opens it before first paint, or
+ * marks it seen when this visit should not get one, so nothing is downloaded
+ * for it. An early scroll is remembered for the runtime; if the runtime never
+ * arrives, the intro leaves on its own.
+ */
+export function stagedIntroScript(frequency: "session" | "visit" | "load", interaction: boolean): string {
+  const skip =
+    frequency === "load"
+      ? `if(${cameFromSite})return seen();`
+      : frequency === "session"
+        ? 'if(sessionStorage.getItem("qb-intro"))return seen();sessionStorage.setItem("qb-intro","1");'
+        : "";
+  const early = interaction
+    ? 'function hit(e){if(e.type!=="wheel"||Math.abs(e.deltaY)>10)w.__quboIntro.hit=true}["wheel","touchmove"].forEach(function(t){w.addEventListener(t,hit,{passive:true,once:true})});'
+    : "";
+  return `(function(){var w=window,d=document,h=d.documentElement,s=d.currentScript.previousElementSibling;function seen(){h.removeAttribute("data-qb-intro-stage");h.setAttribute("data-qb-intro-seen","")}if(w.matchMedia("(prefers-reduced-motion: reduce)").matches)return seen();try{${skip}}catch(e){}w.__quboIntro={at:Date.now()};h.setAttribute("data-qb-intro-stage",s.getAttribute("data-stage"));${early}var v=s.querySelector("video");if(v){v.muted=true;if(v.dataset.poster)v.poster=v.dataset.poster;var l=JSON.parse(v.dataset.sources).filter(function(x){return(!x.media||w.matchMedia(x.media).matches)&&(!x.type||v.canPlayType(x.type))});if(l[0]){v.src=l[0].src;var q=v.play();if(q)q.catch(function(){})}}setTimeout(function(){if(!s.hasAttribute("data-live"))seen()},${STAGED_GIVE_UP})})();`;
+}
+
+/** How long a staged intro waits for the site runtime before it leaves on its own. */
+const STAGED_GIVE_UP = 10000;
+const quickLinks = { en: "Quick links", fr: "Liens rapides", nl: "Snelle links" };
+
+/** The first-visit brand intro of a page (theme.motion.intro). Storefront only: the editor never passes `intro`. */
 /** The theme's first-visit cover. `contained` plays it inside the nearest positioned box (Studio preview). */
-export function Intro({ theme, contained = false }: { theme: Theme; contained?: boolean }) {
+export function Intro({ theme, contained = false, metadata = { theme } }: { theme: Theme; contained?: boolean; metadata?: RenderMetadata }) {
   const i = theme.motion.intro;
   if (!contained && (!i.enabled || theme.motion.profile === "none")) return null;
   const b = theme.brand;
@@ -90,17 +113,83 @@ export function Intro({ theme, contained = false }: { theme: Theme; contained?: 
   const paint = <div className="qb-intro-paint" data-gradient={i.gradient || undefined} />;
   return (
     <>
+  const doors = (
+    <>
+      <div className="qb-intro-door" data-side="start">{paint}</div>
+      <div className="qb-intro-door" data-side="end">{paint}</div>
+      {i.seam ? <span className="qb-intro-seam" /> : null}
+      <div className="qb-intro-brand">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {src ? <img src={src} alt="" data-on={onDark ? "light" : undefined} /> : null}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {onDark ? <img src={onDark} alt="" data-on="dark" /> : null}
+      </div>
+    </>
+  );
+  if (introStaged(i)) {
+    const { video, videoAlt, videoMobile, videoMobileAlt, poster } = i.media;
+    const sources = videoSources({ wide: [video, videoAlt], phone: [videoMobile, videoMobileAlt] }, metadata).map((v) => (v.media ? { ...v, media: "(max-width: 639px)" } : v));
+    const still = resolveMedia(poster, metadata)?.src;
+    const media = sources.length > 0 || Boolean(still);
+    const links = i.links.flatMap(({ label, link }) => {
+      const href = resolveLink(link, metadata);
+      return label && href ? [{ label, href, attrs: linkTarget(link) }] : [];
+    });
+    const half = Math.ceil(links.length / 2);
+    const lang = (metadata.locale || metadata.site?.locale || "en").slice(0, 2).toLowerCase();
+    return (
+      <>
+        <div
+          className="qb-intro-screen"
+          data-staged=""
+          data-stage={media ? "media" : "cover"}
+          data-media={media || undefined}
+          data-brand-exit={i.stages.brandExit}
+          data-contained={contained || undefined}
+          data-scheme={i.scheme || theme.defaultScheme}
+          data-exit={i.exit}
+          style={
+            {
+              ...style,
+              "--qb-intro-cover": `${i.stages.coverMs}ms`,
+              "--qb-intro-from": String(i.stages.brandFrom),
+              "--qb-intro-to": String(Number((i.stages.brandTo * i.grow).toFixed(3))),
+              "--qb-intro-brand-exit": `${i.stages.brandExitMs}ms`,
+            } as CSSProperties
+          }
+          aria-hidden={links.length && !contained ? undefined : "true"}
+          suppressHydrationWarning
+        >
+          {media ? (
+            <div className="qb-intro-media" aria-hidden="true">
+              {/* The script below sets the file and poster, so a visit without the intro downloads neither. */}
+              <video muted playsInline preload="auto" loop={!i.endOn.includes("media-end")} tabIndex={-1} data-sources={JSON.stringify(sources)} data-poster={still} suppressHydrationWarning />
+            </div>
+          ) : null}
+          {doors}
+          {links.length ? (
+            <nav className="qb-intro-links" aria-label={quickLinks[lang as keyof typeof quickLinks] ?? quickLinks.en}>
+              {[links.slice(0, half), links.slice(half)].map((row, n) =>
+                row.length ? (
+                  <div key={n}>
+                    {row.map((l, k) => (
+                      <a key={k} href={contained ? undefined : l.href} {...l.attrs}>
+                        {l.label}
+                      </a>
+                    ))}
+                  </div>
+                ) : null,
+              )}
+            </nav>
+          ) : null}
+        </div>
+        {contained ? null : <script dangerouslySetInnerHTML={{ __html: stagedIntroScript(i.frequency, i.endOn.includes("interaction")) }} />}
+      </>
+    );
+  }
       {contained ? null : <script dangerouslySetInnerHTML={{ __html: introScript(i.frequency, i.hold + i.duration) }} />}
       <div className="qb-intro-screen" data-contained={contained || undefined} data-scheme={i.scheme || theme.defaultScheme} data-exit={i.exit} style={style} aria-hidden="true">
-        <div className="qb-intro-door" data-side="start">{paint}</div>
-        <div className="qb-intro-door" data-side="end">{paint}</div>
-        {i.seam ? <span className="qb-intro-seam" /> : null}
-        <div className="qb-intro-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {src ? <img src={src} alt="" data-on={onDark ? "light" : undefined} /> : null}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {onDark ? <img src={onDark} alt="" data-on="dark" /> : null}
-        </div>
+        {doors}
       </div>
     </>
   );
@@ -173,7 +262,7 @@ export function ThemeRoot({
     >
       {dual && rememberMode ? <script dangerouslySetInnerHTML={{ __html: modeScript() }} /> : null}
       {styles ? <ThemeStyles theme={theme} /> : null}
-      {intro ? <Intro theme={theme} /> : null}
+      {intro ? <Intro theme={theme} metadata={metadata} /> : null}
       {/* Later @view-transition rules win: this page opts out of the theme's crossfade. */}
       {pageBlocksNative(theme, page) ? <style>{"@view-transition { navigation: none; }"}</style> : null}
       <SurfaceLayers theme={theme} surface={theme.frame.canvasSurface} />

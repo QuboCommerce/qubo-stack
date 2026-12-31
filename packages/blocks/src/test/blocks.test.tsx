@@ -1,4 +1,4 @@
-import { baseCss, builtInThemes, hmFroidTheme, woosterTheme } from "@qubo/stylekit";
+import { baseCss, builtInThemes, hmFroidTheme, IntroSchema, woosterTheme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -26,7 +26,7 @@ import {
 } from "../index";
 import { QuboRender } from "../render";
 import { pageSettings, type PageSettings } from "../page-settings";
-import { introScript, ThemeRoot } from "../theme";
+import { introScript, stagedIntroScript, ThemeRoot } from "../theme";
 import { ChatWidget } from "../library/chat";
 import { IconGlyph } from "../library/icons";
 import { createEditorConfig } from "../editor";
@@ -698,6 +698,85 @@ describe("page settings", () => {
     const out = renderToString(<ThemeRoot theme={theme} intro>x</ThemeRoot>);
     expect(out).toMatch(/src="\/l.svg"[^>]*data-on="light"/);
     expect(out).toMatch(/src="\/d.svg"[^>]*data-on="dark"/);
+  });
+
+  describe("staged intro", () => {
+    const url = (value: string) => ({ kind: "url" as const, value });
+    const staged = (v: object = {}) => ({
+      ...theme,
+      motion: {
+        ...theme.motion,
+        intro: IntroSchema.parse({
+          enabled: true, exit: "doors", endOn: ["interaction", "media-end"], contentEnter: "rise", pages: "home",
+          media: { video: { url: "/a.mp4" }, videoAlt: { url: "/a.webm" }, videoMobile: { url: "/m.mp4" }, poster: { url: "/p.jpg" } },
+          links: ["/a", "/b", "/c", ""].map((v) => ({ label: `L${v}`, link: url(v) })),
+          ...v,
+        }),
+      },
+    });
+    const page = (path: string, basePath = "", v?: object) => {
+      const t = staged(v);
+      return renderToString(<ThemeRoot theme={t} intro metadata={{ theme: t, path, basePath }}>x</ThemeRoot>);
+    };
+
+    it("opens on its media with ranked files the browser only fetches once the script picks one", () => {
+      const out = page("/");
+      expect(out).toMatch(/class="qb-intro-screen" data-staged="" data-stage="media"/);
+      expect(out).not.toMatch(/<video[^>]* (src|poster)=/);
+      const sources = JSON.parse(out.match(/data-sources="([^"]*)"/)![1]!.replaceAll("&quot;", '"'));
+      expect(sources.map((s: { src: string; media?: string }) => [s.src, s.media])).toEqual([["/m.mp4", "(max-width: 639px)"], ["/a.webm", undefined], ["/a.mp4", undefined]]);
+      expect(out).not.toMatch(/<video[^>]* loop/);
+      expect(page("/", "", { endOn: ["timer"] })).toMatch(/<video[^>]* loop/);
+    });
+
+    it("splits the links that lead somewhere over two rows, under the language prefix", () => {
+      const nav = page("/nl", "/nl").match(/<nav class="qb-intro-links".*?<\/nav>/)![0];
+      expect(nav.match(/<div>/g)).toHaveLength(2);
+      expect([...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1])).toEqual(["/nl/a", "/nl/b", "/nl/c"]);
+    });
+
+    it("stays on the home page of every language when asked to", () => {
+      expect(page("/nl", "/nl")).toContain('class="qb-intro-screen"');
+      expect(page("/contact")).not.toContain('class="qb-intro-screen"');
+      expect(page("/nl/contact", "/nl")).not.toContain('class="qb-intro-screen"');
+      expect(page("/contact", "", { pages: "all" })).toContain('class="qb-intro-screen"');
+    });
+
+    it("opens on the cover without media", () => {
+      expect(page("/", "", { media: {} })).toMatch(/data-stage="cover"(?![^>]*data-media)/);
+    });
+
+    const visit = (v: { type?: string; referrer?: string; still?: boolean; stored?: boolean; frequency?: "session" | "visit" | "load"; phone?: boolean }) => {
+      const attrs: Record<string, string> = {};
+      const video = { dataset: { sources: JSON.stringify([{ src: "/m.webm", type: "video/webm", media: "(max-width: 639px)" }, { src: "/m.mp4", type: "video/mp4", media: "(max-width: 639px)" }, { src: "/a.mp4", type: "video/mp4" }]) }, canPlayType: (t: string) => (t === "video/mp4" ? "maybe" : ""), play: () => undefined, src: "" };
+      const screen = { getAttribute: () => "media", hasAttribute: () => false, querySelector: () => video };
+      const g = {
+        document: {
+          documentElement: { setAttribute: (k: string, x: string) => (attrs[k] = x), removeAttribute: (k: string) => delete attrs[k] },
+          currentScript: { previousElementSibling: screen },
+          referrer: v.referrer ?? "",
+        },
+        window: { matchMedia: (q: string) => ({ matches: q.includes("reduced-motion") ? Boolean(v.still) : Boolean(v.phone) }), addEventListener: () => undefined },
+        performance: { getEntriesByType: () => [{ type: v.type ?? "navigate" }] },
+        location: { origin: "https://w.test" },
+        sessionStorage: { getItem: () => (v.stored ? "1" : null), setItem: () => undefined },
+        setTimeout: () => 0,
+        URL,
+      };
+      new Function(...Object.keys(g), stagedIntroScript(v.frequency ?? "load", true))(...Object.values(g));
+      return { stage: attrs["data-qb-intro-stage"], seen: "data-qb-intro-seen" in attrs, src: video.src };
+    };
+
+    it("opens on arrival and reload, and fetches nothing when the visit gets no intro", () => {
+      const skipped = { stage: undefined, seen: true, src: "" };
+      expect(visit({})).toEqual({ stage: "media", seen: false, src: "/a.mp4" });
+      expect(visit({ phone: true }).src).toBe("/m.mp4");
+      expect(visit({ type: "reload", referrer: "https://w.test/a" }).stage).toBe("media");
+      expect(visit({ referrer: "https://w.test/a" })).toEqual(skipped);
+      expect(visit({ still: true })).toEqual(skipped);
+      expect(visit({ frequency: "session", stored: true })).toEqual(skipped);
+      expect(visit({ frequency: "visit", referrer: "https://w.test/a", stored: true }).stage).toBe("media");
+    });
   });
 
   it("starts dual themes in their main mode and remembers the visitor's pick only on request", () => {

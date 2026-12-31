@@ -13,6 +13,7 @@ import { startApp } from "./app";
 import { startConsent } from "./consent";
 import { startNudges } from "./nudges";
 import { startReviews } from "./reviews";
+import { startIntro } from "./intro";
 import { createTransition, type TransitionRun, type TransitionTheme } from "./transition";
 import { pageTransitionId, type PageSettings } from "../page-settings";
 
@@ -204,6 +205,7 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
     if (inSchedule({ enabled: true, from, to })) el.dataset.effectLive = "true";
     else el.remove();
   });
+  stops.push(startIntro(doc, theme?.motion.intro));
   const fx = startEffects(doc, { reduced });
   stops.push(() => fx.stop());
   if (!reduced) stops.push(startDecor(doc));
