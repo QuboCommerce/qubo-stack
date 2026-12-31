@@ -10,6 +10,7 @@ import {
   jsonb,
   decimal,
 } from "drizzle-orm/pg-core";
+import type { AppSettings } from "@qubo/shared/app";
 import type { ConsentSettings } from "@qubo/shared/consent";
 import { user } from "./auth";
 
@@ -206,6 +207,8 @@ export const siteSettings = pgTable("site_settings", {
   assistant: jsonb("assistant").$type<AssistantSettings>(),
   /** Cookie banner and what it gates. Null = never set up, which is off. */
   consent: jsonb("consent").$type<ConsentSettings>(),
+  /** The installable app (Settings > App). Null = never set up, which is off. */
+  app: jsonb("app").$type<AppSettings>(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
