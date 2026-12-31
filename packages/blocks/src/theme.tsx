@@ -162,9 +162,10 @@ export function ThemeRoot({
       data-toast={theme.frame.toast}
       data-mode={effectiveMode}
       data-button-style={theme.defaultButton}
+      data-page-kind={page?.kind}
       data-surface-host={theme.frame.canvasSurface ? "" : undefined}
       className={className}
-      style={{ minHeight: "100%" }}
+      style={{ minHeight: page?.kind ? "100svh" : "100%" }}
       suppressHydrationWarning={dual && rememberMode}
     >
       {dual && rememberMode ? <script dangerouslySetInnerHTML={{ __html: modeScript() }} /> : null}

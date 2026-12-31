@@ -25,6 +25,7 @@ import {
   type SlotNode,
 } from "../index";
 import { QuboRender } from "../render";
+import { pageSettings, type PageSettings } from "../page-settings";
 import { introScript, ThemeRoot } from "../theme";
 import { ChatWidget } from "../library/chat";
 import { IconGlyph } from "../library/icons";
@@ -655,7 +656,7 @@ describe("page settings", () => {
     motion: { ...hmFroidTheme.motion, transition: "native" },
     effects: { ...hmFroidTheme.effects, active: snow.id, schedule: { enabled: true, from: "12-01", to: "01-06" } },
   };
-  const html = (page: { transition?: string; effect?: string }) => renderToString(<ThemeRoot theme={theme} page={page}>x</ThemeRoot>);
+  const html = (page: PageSettings) => renderToString(<ThemeRoot theme={theme} page={page}>x</ThemeRoot>);
 
   it("renders the theme effect with its schedule, a page pick without, or nothing", () => {
     expect(html({})).toContain('data-effect-schedule="12-01..01-06"');
@@ -719,9 +720,14 @@ describe("page settings", () => {
     expect(html({ transition: "none" })).toContain("navigation: none");
   });
 
+  it("gives an app screen its own frame and leaves other pages alone", () => {
+    expect(html({ kind: "app" })).toMatch(/data-page-kind="app"[^>]*min-height:100svh/);
+    for (const props of [{}, { kind: "page" }, { kind: "constructor" }]) expect(html(pageSettings(props))).not.toMatch(/<div[^>]*data-page-kind/);
+  });
+
   it("exposes page fields on the root, except for header and footer groups", () => {
     const fields = (cfg: ReturnType<typeof createEditorConfig>) => Object.keys((cfg.root as { fields: object }).fields);
-    expect(fields(createEditorConfig(registry))).toEqual(["title", "transition", "effect", "headerTone"]);
+    expect(fields(createEditorConfig(registry))).toEqual(["title", "kind", "transition", "effect", "headerTone"]);
     expect(fields(createEditorConfig(registry, { page: false }))).toEqual(["title"]);
     expect(toJsonSchema(registry).properties.root.properties.props).toMatchObject({ properties: { transition: {}, effect: {} } });
   });

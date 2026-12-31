@@ -6,17 +6,32 @@ import type { Effect, Theme, Transition } from "@qubo/stylekit";
  * anything else is a preset id from the theme. Pure functions: the storefront,
  * the studio and the browser runtime all resolve a page the same way.
  */
-export type PageSettings = { transition?: string; effect?: string; headerTone?: "light" | "dark" };
+export type PageSettings = { transition?: string; effect?: string; headerTone?: "light" | "dark"; kind?: PageKind };
+
+/**
+ * What surrounds a page. `header` and `footer`: whether the site's own are drawn.
+ * `index`: whether search engines and the visitor's site map may list it.
+ */
+export const pageKinds = {
+  page: { header: true, footer: true, index: true },
+  app: { header: false, footer: false, index: false },
+} as const satisfies Record<string, { header: boolean; footer: boolean; index: boolean }>;
+export type PageKind = keyof typeof pageKinds;
+
+/** The kind in stored data; anything unknown is an ordinary page. */
+export const pageKind = (value: unknown): PageKind => (typeof value === "string" && Object.hasOwn(pageKinds, value) ? (value as PageKind) : "page");
 
 export const PAGE_NONE = "none";
 
 export function pageSettings(rootProps: unknown): PageSettings {
   const p = (rootProps ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const kind = pageKind(p.kind);
   return {
     transition: str(p.transition),
     effect: str(p.effect),
     ...(p.headerTone === "light" || p.headerTone === "dark" ? { headerTone: p.headerTone } : {}),
+    ...(kind === "page" ? {} : { kind }),
   };
 }
 

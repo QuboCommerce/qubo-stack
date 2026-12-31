@@ -1,3 +1,4 @@
+import { pageKind, pageKinds } from "@qubo/blocks";
 import { getStorefront, hostFromParam, localeHref } from "@/lib/site";
 
 // Host-resolved at request time; never prerender at build (no API there).
@@ -20,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ site: s
   // Logical entries; `paths` carries per-locale slugs for pages that have translated ones.
   const entries: { path: string; lastmod?: string; paths?: Record<string, string> }[] = [
     { path: "/" },
-    ...data.pages.map((p) => ({
+    ...data.pages.filter((p) => pageKinds[pageKind(p.kind)].index).map((p) => ({
       path: `/${p.slug}`,
       lastmod: p.updatedAt,
       paths: Object.fromEntries(Object.entries(p.locales).flatMap(([l, t]) => (t.slug ? [[l, `/${t.slug}`]] : []))),

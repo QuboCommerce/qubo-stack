@@ -226,8 +226,8 @@ export type SitemapResponse = {
   categories: SitemapEntry[];
   /** Published collections. */
   collections: SitemapEntry[];
-  /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. */
-  pages: (SitemapEntry & { title: string; locales: Record<string, { slug?: string; title?: string }> })[];
+  /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. `kind` is sent unless it is an ordinary page. */
+  pages: (SitemapEntry & { title: string; kind?: string; locales: Record<string, { slug?: string; title?: string }> })[];
   /** Published blog posts, newest first, each in one language. Empty without the `blog` capability. */
   posts: (SitemapEntry & { title: string; locale: string })[];
 };

@@ -6,6 +6,13 @@ import { f } from "./fields";
  * when nothing on the canvas is selected. Resolved by `page-settings.ts`.
  */
 export const pageFields = {
+  kind: f.select(
+    [
+      { value: "page", label: "Page" },
+      { value: "app", label: "App screen" },
+    ],
+    { label: "Kind of page", default: "page", description: "An app screen has no header or footer, fills the phone and stays out of search engines. For the pages of an installed app." },
+  ),
   transition: f.preset("transition", {
     label: "Page transition",
     empty: "theme",
@@ -28,6 +35,7 @@ export const pageFields = {
 
 export const pageRootSchema = z.object({
   title: z.string().optional().describe("Page title (browser tab and search results)."),
+  kind: pageFields.kind.schema.optional(),
   transition: pageFields.transition.schema.optional(),
   effect: pageFields.effect.schema.optional(),
   headerTone: pageFields.headerTone.schema.optional(),
