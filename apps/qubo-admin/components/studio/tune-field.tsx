@@ -4,6 +4,7 @@ import { ActionBar, createUsePuck, type Field } from "@puckeditor/core";
 import {
   anchorPoints,
   cleanTune,
+  DocumentFonts,
   isTuned,
   nodeCss,
   registry,
@@ -20,9 +21,10 @@ import {
   type TuneKey,
   type TuneValue,
 } from "@qubo/blocks";
+import type { Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BreakpointSteps, useCanvasBreakpoint } from "./breakpoint-steps";
 
 const usePuck = createUsePuck();
@@ -248,6 +250,16 @@ export function CanvasNodeStyles() {
   const data = usePuck((s) => s.appState.data);
   const css = useMemo(() => nodeCss(data as DocumentData, registry), [data]);
   return <style data-qb-nodes="page" dangerouslySetInnerHTML={{ __html: `${slotRootReset}\n${css}` }} />;
+}
+
+/** The theme being edited, for what renders inside the canvas iframe. */
+export const CanvasTheme = createContext<Theme | null>(null);
+
+/** Google font cuts the document asks for on top of the theme's, as the storefront loads them. */
+export function CanvasFonts() {
+  const data = usePuck((s) => s.appState.data);
+  const theme = useContext(CanvasTheme);
+  return theme ? <DocumentFonts theme={theme} data={[data as DocumentData]} registry={registry} /> : null;
 }
 
 /** The selection label on the canvas, with a mark when the selected node is tuned. */

@@ -82,6 +82,27 @@
       "matchedByPhrase": "Matched by phrase",
       "notTranslated": "Not translated yet. Pick words once the translation exists."
     },
+    "lineComposer": {
+      "title": "Line breaks",
+      "description": "Click a gap between two words to break the line there. Each width follows the smaller one until it has breaks of its own.",
+      "compose": "Choose where lines break",
+      "composedAt": "Set at: {list}",
+      "all": "All",
+      "reset": "Line breaks were reset because the text changed.",
+      "reopen": "Set them again",
+      "loading": "Loading languages…",
+      "shownAt": "{name}: {width} px wide on the page",
+      "cancel": "Cancel",
+      "save": "Save",
+      "notTranslated": "Not translated yet. Set line breaks once the translation exists.",
+      "ownBreaks": "{count, plural, one {# break of its own} other {# breaks of its own}}",
+      "noBreaks": "No breaks from this width up",
+      "follows": "Same as {name}",
+      "natural": "Wraps by itself",
+      "copySmaller": "Copy from smaller",
+      "clear": "Clear",
+      "breakAfter": "Break after “{word}”"
+    },
     "publishErrors": {
       "forbidden": "Only owners and admins can publish.",
       "generic": "Something went wrong. Your changes are still in the editor.",

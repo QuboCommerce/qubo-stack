@@ -50,3 +50,4 @@ export const library = [
 ];
 
 export const registry = createRegistry(library);
+export { documentFontUses, DocumentFonts } from "./type";

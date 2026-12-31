@@ -8,6 +8,7 @@ export * from "./surface";
 export * from "./document";
 export * from "./node-styles";
 export * from "./commands";
+export * from "./breaks";
 export * from "./decor";
 export * from "./blueprint";
 export * from "./json-schema";

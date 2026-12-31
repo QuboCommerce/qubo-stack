@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { NodeStyles, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
+import { DocumentFonts, NodeStyles, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
 import type { CollectionHeaderData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
 import { QuboRender } from "@qubo/blocks/render";
 import { runtimeTheme } from "@qubo/blocks/runtime";
@@ -325,6 +325,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
   return (
     <>
       <QuboRender registry={registry} data={data} metadata={metadata} />
+      {sf.theme ? <DocumentFonts theme={sf.theme} data={[sf.header as DocumentData | null, body as DocumentData, sf.footer as DocumentData | null, sf.overlay as DocumentData | null]} registry={registry} /> : null}
       <NodeStyles name="header" data={sf.header as DocumentData | null} registry={registry} />
       <NodeStyles name="page" data={body as DocumentData} registry={registry} />
       <NodeStyles name="footer" data={sf.footer as DocumentData | null} registry={registry} />

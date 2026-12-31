@@ -33,6 +33,8 @@ export function presetList(kind: PresetKind, theme: Theme | undefined): { id: st
       return theme.effects.presets;
     case "transition":
       return theme.motion.transitions;
+    case "textShadow":
+      return theme.shape.textShadows;
   }
 }
 
@@ -132,7 +134,8 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
         ...(def.max !== undefined ? { max: def.max } : {}),
       } as Field;
     }
-    // The Studio replaces both with its own controls; these keep a bare Puck usable.
+    // The Studio replaces these with its own controls; they keep a bare Puck usable.
+    case "breaks":
     case "tune":
       return { type: "custom", label, render: () => null as never } as Field;
     case "css":

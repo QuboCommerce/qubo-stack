@@ -1,4 +1,5 @@
 import { linkActions, type LinkAction } from "../core/fields";
+import { typeCss } from "./type";
 import { responsivePropertyCss, stepRules, stepVarRegistrations } from "../core/responsive";
 
 /** Actions the site runtime always answers; their triggers show from the first paint. The others wait for a feature to register. */
@@ -989,4 +990,4 @@ a[data-qb-action] { cursor: pointer; }
 /* ---- per-breakpoint values ---------------------------------------------- */
 ${responsivePropertyCss}
 .qb-r-gutter.qb-r-gutter > .qb-container { padding-inline: var(--qb-gutter); }
-`;
+${typeCss}`;

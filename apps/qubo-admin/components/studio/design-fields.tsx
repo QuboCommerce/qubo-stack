@@ -17,7 +17,7 @@ import { ThemeScope } from "./theme/preview";
 
 const usePuck = createUsePuck();
 const NONE = "__none";
-const themeMode = (theme: Theme | undefined): Mode => (theme?.modeStrategy === "dark" ? "dark" : "light");
+export const themeMode = (theme: Theme | undefined): Mode => (theme?.modeStrategy === "dark" ? "dark" : "light");
 
 // ------------------------------------------------------- duration, easing ---
 
@@ -184,7 +184,7 @@ function DecoratedPreview({ theme, text, value }: { theme: Theme; text: string; 
 }
 
 /** Relative path of the decorated text, from Puck's field name ("items[0].decor" → "items.0.title"). */
-function textPathFor(name: string, of: string): string {
+export function textPathFor(name: string, of: string): string {
   const parts = name.replace(/\[(\d+)\]/g, ".$1").split(".");
   parts.pop();
   return [...parts, of].join(".");
@@ -276,6 +276,43 @@ function DecorField({
   );
 }
 
+/** A text field in every site language; null while loading, or for as long as `enabled` is off. */
+export function useLocaleTexts(site: { slug: string; documentId: string }, path: string, primaryText: string, enabled = true) {
+  const t = useTranslations("studio.designFields");
+  const [loaded, setLoaded] = useState<LocaleText[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void localeTextsAction(site.slug, { documentId: site.documentId, path }).then((res) => {
+      if (!live) return;
+      setError(res.ok ? null : res.error);
+      setLoaded(res.ok ? res.locales : [{ locale: "en", label: t("mainLanguage"), primary: true, text: null, status: "source" }]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [enabled, site.slug, site.documentId, path]);
+  const locales = useMemo(() => loaded?.map((l) => (l.primary ? { ...l, text: primaryText } : l)) ?? null, [loaded, primaryText]);
+  return { locales, error };
+}
+
+export function LocaleHeader({ entry, children }: { entry: LocaleText; children?: React.ReactNode }) {
+  const t = useTranslations("studio.designFields");
+  const statusNote: Partial<Record<LocaleText["status"], string>> = { stale: t("statusStale"), draft: t("statusDraft") };
+  return (
+    <header className="mb-2 flex items-center gap-2">
+      <span className="text-[13px] font-medium">{entry.label}</span>
+      <span className="font-mono text-[11px] text-muted-foreground">{entry.locale}</span>
+      {entry.primary && <span className="rounded bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{t("main")}</span>}
+      {statusNote[entry.status] && (
+        <span className="flex items-center gap-1 text-[11px] text-amber-600"><AlertTriangle className="size-3" />{statusNote[entry.status]}</span>
+      )}
+      {children}
+    </header>
+  );
+}
+
 function DecorDialog({
   theme,
   site,
@@ -294,24 +331,8 @@ function DecorDialog({
   onSave: (v: DecorValue) => void;
 }) {
   const t = useTranslations("studio.designFields");
-  const [locales, setLocales] = useState<LocaleText[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { locales, error } = useLocaleTexts(site, path, primaryText);
   const [draft, setDraft] = useState<DecorValue>(value);
-
-  useEffect(() => {
-    let live = true;
-    void localeTextsAction(site.slug, { documentId: site.documentId, path }).then((res) => {
-      if (!live) return;
-      if (res.ok) setLocales(res.locales.map((l) => (l.primary ? { ...l, text: primaryText } : l)));
-      else {
-        setError(res.error);
-        setLocales([{ locale: "en", label: t("mainLanguage"), primary: true, text: primaryText, status: "source" }]);
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [site.slug, site.documentId, path, primaryText]);
 
   const current = new Set((locales ?? []).flatMap((l) => (l.text ? [hashText(l.text)] : [])));
   const stale = locales ? draft.ranges.filter((r) => !current.has(r.hash)).length : 0;
@@ -369,10 +390,6 @@ function DecorDialog({
 
 function LocaleRow({ theme, entry, value, onPick }: { theme: Theme; entry: LocaleText; value: DecorValue; onPick: (text: string, at: [number, number][]) => void }) {
   const t = useTranslations("studio.designFields");
-  const statusNote: Partial<Record<LocaleText["status"], string>> = {
-    stale: t("statusStale"),
-    draft: t("statusDraft"),
-  };
   const text = entry.text ?? "";
   const words = useMemo(() => wordsOf(text, entry.locale), [text, entry.locale]);
   const own = value.ranges.find((r) => r.hash === hashText(text));
@@ -410,15 +427,9 @@ function LocaleRow({ theme, entry, value, onPick }: { theme: Theme; entry: Local
 
   return (
     <section className="rounded-lg border p-3">
-      <header className="mb-2 flex items-center gap-2">
-        <span className="text-[13px] font-medium">{entry.label}</span>
-        <span className="font-mono text-[11px] text-muted-foreground">{entry.locale}</span>
-        {entry.primary && <span className="rounded bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{t("main")}</span>}
-        {statusNote[entry.status] && (
-          <span className="flex items-center gap-1 text-[11px] text-amber-600"><AlertTriangle className="size-3" />{statusNote[entry.status]}</span>
-        )}
+      <LocaleHeader entry={entry}>
         {!own && at.length > 0 && <span className="text-[11px] text-muted-foreground">{t("matchedByPhrase")}</span>}
-      </header>
+      </LocaleHeader>
       {entry.text === null ? (
         <p className="text-xs text-muted-foreground">{t("notTranslated")}</p>
       ) : (

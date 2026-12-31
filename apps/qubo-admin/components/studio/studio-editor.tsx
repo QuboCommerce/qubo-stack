@@ -45,7 +45,8 @@ import { CanvasBreakpoint } from "./breakpoint-steps";
 import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
 import { linkFieldAdapter } from "./link-field";
 import { mediaFieldAdapter } from "./media-field";
-import { CanvasNodeStyles, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
+import { breaksFieldAdapter } from "./line-composer";
+import { CanvasFonts, CanvasNodeStyles, CanvasTheme, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
 import { loadThemeAction, publishThemeAction } from "@/app/theme-actions";
 import { Button } from "@/components/ui/button";
@@ -147,7 +148,7 @@ export function StudioEditor(props: StudioEditorProps) {
   const theme = useDeferredValue(themeEditor.theme ?? props.theme);
   // Field options (scheme, button and preset pickers) only change when those lists do.
   const fieldThemeKey = theme
-    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.surfaces.presets, theme.effects.presets, theme.motion.transitions].map((l) => l.map((x) => [x.id, x.name]))])
+    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.surfaces.presets, theme.effects.presets, theme.motion.transitions, theme.shape.textShadows].map((l) => l.map((x) => [x.id, x.name]))])
     : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const fieldTheme = useMemo(() => theme, [fieldThemeKey]);
@@ -175,6 +176,7 @@ export function StudioEditor(props: StudioEditorProps) {
           tune: tuneFieldAdapter,
           css: cssFieldAdapter,
           decor: decorFieldAdapter({ slug: site.slug, documentId: doc.id }),
+          breaks: breaksFieldAdapter({ slug: site.slug, documentId: doc.id }),
         },
       }) as Config,
     [site.capabilities, site.slug, site.id, doc.id, fieldTheme, audience, props.view.key],
@@ -192,6 +194,7 @@ export function StudioEditor(props: StudioEditorProps) {
         <CanvasRuntime document={d} onDocument={setCanvasDoc}>
           {children}
           <CanvasNodeStyles />
+          <CanvasFonts />
         </CanvasRuntime>
       ),
       actionBar: TunedActionBar,
@@ -238,20 +241,22 @@ export function StudioEditor(props: StudioEditorProps) {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <Puck
-        key={editor.key}
-        config={config}
-        data={editor.data as Partial<Data>}
-        onChange={onChange}
-        metadata={metadata}
-        iframe={{ enabled: true }}
-        overrides={overrides}
-        permissions={following ? readOnlyPermissions : editPermissions}
-      >
-        <CanvasBreakpoint value={canvasBreakpoint}>
-          <StudioLayout {...props} viewport={viewport} setViewport={setViewport} canvasDoc={canvasDoc} theme={theme} themeEditor={themeEditor} sync={sync} mode={mode} setMode={setMode} replace={replace} lease={lease} pushRef={pushRef} />
-        </CanvasBreakpoint>
-      </Puck>
+      <CanvasTheme value={theme ?? null}>
+        <Puck
+          key={editor.key}
+          config={config}
+          data={editor.data as Partial<Data>}
+          onChange={onChange}
+          metadata={metadata}
+          iframe={{ enabled: true }}
+          overrides={overrides}
+          permissions={following ? readOnlyPermissions : editPermissions}
+        >
+          <CanvasBreakpoint value={canvasBreakpoint}>
+            <StudioLayout {...props} viewport={viewport} setViewport={setViewport} canvasDoc={canvasDoc} theme={theme} themeEditor={themeEditor} sync={sync} mode={mode} setMode={setMode} replace={replace} lease={lease} pushRef={pushRef} />
+          </CanvasBreakpoint>
+        </Puck>
+      </CanvasTheme>
     </TooltipProvider>
   );
 }

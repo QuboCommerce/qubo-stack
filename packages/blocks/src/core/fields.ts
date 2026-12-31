@@ -1,4 +1,4 @@
-import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps } from "@qubo/stylekit";
+import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps, type Breakpoint } from "@qubo/stylekit";
 import { z } from "zod";
 import type { Responsive } from "./responsive";
 import { CUSTOM_CSS_MAX, sanitizeCss, tuneValueSchema, type TuneValue } from "./tune";
@@ -127,6 +127,15 @@ export type DecorRange = { hash: string; at: [number, number][] };
 export type DecorValue = { preset: string; match: string; ranges: DecorRange[] };
 export type DecorDef = Def<"decor", DecorValue, { of: string }>;
 
+/**
+ * Forced line breaks of a sibling text field (`of`), per breakpoint. Offsets
+ * are the ends of words, keyed like `DecorRange` by the hash of the exact text.
+ * A breakpoint without its own list follows the smaller one; `[]` means none from there up.
+ */
+export type LineBreaks = Partial<Record<Breakpoint, number[]>>;
+export type BreaksValue = { ranges: { hash: string; at: LineBreaks }[] };
+export type BreaksDef = Def<"breaks", BreaksValue, { of: string }>;
+
 /** Milliseconds. Edited with a 100ms-step slider plus an exact input. */
 export type DurationDef = Def<"duration", number, { min: number; max: number }>;
 
@@ -134,7 +143,7 @@ export type DurationDef = Def<"duration", number, { min: number; max: number }>;
 export type EasingDef = Def<"easing", string>;
 
 /** Theme preset lists a field can point at. */
-export const presetKinds = ["gradient", "surface", "decor", "effect", "transition"] as const;
+export const presetKinds = ["gradient", "surface", "decor", "effect", "transition", "textShadow"] as const;
 export type PresetKind = (typeof presetKinds)[number];
 const presetSources: Record<PresetKind, string> = {
   gradient: "surfaces.gradients",
@@ -142,6 +151,7 @@ const presetSources: Record<PresetKind, string> = {
   decor: "decor",
   effect: "effects.presets",
   transition: "motion.transitions",
+  textShadow: "shape.textShadows",
 };
 /**
  * A preset id from the theme. "" = none or inherit, per `empty`; with
@@ -158,6 +168,7 @@ export type CssDef = Def<"css", string | undefined>;
 export type AnyFieldDef =
   | TextDef
   | DecorDef
+  | BreaksDef
   | DurationDef
   | EasingDef
   | PresetDef
@@ -228,6 +239,12 @@ const decorSchema = z.object({
   match: z.string().default(""),
   ranges: z
     .array(z.object({ hash: z.string(), at: z.array(z.tuple([z.number().int().min(0), z.number().int().min(0)])) }))
+    .default([]),
+});
+
+const breaksSchema = z.object({
+  ranges: z
+    .array(z.object({ hash: z.string(), at: z.object(Object.fromEntries(breakpointNames.map((bp) => [bp, z.array(z.number().int().min(0)).optional()]))) }))
     .default([]),
 });
 
@@ -416,6 +433,18 @@ export const f = {
       kind: "decor",
       schema: describe(decorSchema, m) as unknown as z.ZodType<DecorValue>,
       default: o.default ?? { preset: "", match: "", ranges: [] },
+      meta: { group: "style", ...m },
+      of,
+    };
+  },
+
+  /** Forced line breaks for the text field `of` (a sibling key). */
+  breaks(of: string, o: Opts<BreaksValue> = {}): BreaksDef {
+    const m = meta(o, "Line breaks");
+    return {
+      kind: "breaks",
+      schema: describe(breaksSchema, { ...m, description: `${m.description ? `${m.description} ` : ""}Composed in the editor; leave ranges empty.` }) as unknown as z.ZodType<BreaksValue>,
+      default: o.default ?? { ranges: [] },
       meta: { group: "style", ...m },
       of,
     };

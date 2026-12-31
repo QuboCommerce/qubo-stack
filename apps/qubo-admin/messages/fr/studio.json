@@ -82,6 +82,27 @@
       "matchedByPhrase": "Repérée par l'expression",
       "notTranslated": "Pas encore traduit. Choisissez les mots une fois la traduction disponible."
     },
+    "lineComposer": {
+      "title": "Retours à la ligne",
+      "description": "Cliquez sur l’espace entre deux mots pour y couper la ligne. Chaque largeur suit la plus petite tant qu’elle n’a pas ses propres coupures.",
+      "compose": "Choisir où couper les lignes",
+      "composedAt": "Définis à : {list}",
+      "all": "Toutes",
+      "reset": "Les retours à la ligne ont été réinitialisés, car le texte a changé.",
+      "reopen": "Les définir à nouveau",
+      "loading": "Chargement des langues…",
+      "shownAt": "{name} : {width} px de large sur la page",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "notTranslated": "Pas encore traduit. Définissez les retours à la ligne une fois la traduction prête.",
+      "ownBreaks": "{count, plural, one {# coupure propre} other {# coupures propres}}",
+      "noBreaks": "Aucune coupure à partir de cette largeur",
+      "follows": "Comme {name}",
+      "natural": "Retour automatique",
+      "copySmaller": "Copier depuis la plus petite",
+      "clear": "Effacer",
+      "breakAfter": "Couper après « {word} »"
+    },
     "publishErrors": {
       "forbidden": "Seuls les propriétaires et les administrateurs peuvent publier.",
       "generic": "Une erreur est survenue. Vos modifications sont toujours dans l'éditeur.",
