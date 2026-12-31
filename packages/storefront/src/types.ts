@@ -226,8 +226,8 @@ export type SitemapResponse = {
   categories: SitemapEntry[];
   /** Published collections. */
   collections: SitemapEntry[];
-  /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. */
-  pages: (SitemapEntry & { title: string; locales: Record<string, { slug?: string; title?: string }> })[];
+  /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. `kind` is sent unless it is an ordinary page. */
+  pages: (SitemapEntry & { title: string; kind?: string; locales: Record<string, { slug?: string; title?: string }> })[];
   /** Published blog posts, newest first, each in one language. Empty without the `blog` capability. */
   posts: (SitemapEntry & { title: string; locale: string })[];
 };
@@ -263,6 +263,16 @@ export type PostDetail = PostSummary & {
 };
 
 export type PostListResponse = { posts: PostSummary[]; total: number; page: number; limit: number; pageCount: number };
+
+/** Reviews of the site's place on Google; null without a Google source, or when Google never answered. */
+export type GoogleReviewsResponse = {
+  google: {
+    /** Average over all `count` reviews on Google, not only the ones listed. */
+    rating: number | null;
+    count: number;
+    reviews: { author: string; text: string; rating: number; publishedAt: string | null }[];
+  } | null;
+};
 
 export type PostListParams = {
   page?: number;

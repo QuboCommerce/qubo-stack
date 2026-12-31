@@ -8,6 +8,7 @@ import type {
   PostDetail,
   PostListParams,
   PostListResponse,
+  GoogleReviewsResponse,
   PageResponse,
   TemplateKind,
   TemplateResponse,
@@ -182,6 +183,9 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
     /** One post by slug; null when missing or unpublished. `preview`: a post preview token, shows the draft. */
     getPost: (slug: string, params: { locale?: string; preview?: string } = {}) =>
       orNull(request<{ post: PostDetail }>(`/blog/posts/${encodeURIComponent(slug)}${qs({ locale: options.locale, ...params })}`).then((r) => r.post)),
+
+    /** The site's Google rating and latest reviews; null when there are none to show. */
+    getGoogleReviews: () => request<GoogleReviewsResponse>(`/reviews/google${qs({ locale: options.locale })}`).then((r) => r.google),
 
     /** Every indexable URL of the site (products, categories, collections, published pages, posts). */
     getSitemap: () => request<SitemapResponse>("/render/sitemap"),
