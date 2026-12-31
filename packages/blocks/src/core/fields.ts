@@ -545,7 +545,7 @@ export const f = {
 
   tune(o: Partial<FieldMeta> = {}): TuneDef {
     const m = meta(o, "Fine-tune");
-    return { kind: "tune", schema: describe(tuneValueSchema.optional(), m), default: undefined, meta: { group: "advanced", audience: "merchant", ...m } };
+    return { kind: "tune", schema: describe(tuneValueSchema.optional(), m), default: undefined, meta: { group: "layout", audience: "merchant", ...m } };
   },
 
   css(o: Partial<FieldMeta> = {}): CssDef {

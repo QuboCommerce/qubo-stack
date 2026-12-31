@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { defineSection, f, imgSource, resolveLink, type BlockContext, type LinkValue, type RenderMetadata } from "../../core";
+import { defineSection, f, imgSource, resolveBodyLinks, type BlockContext, type RenderMetadata } from "../../core";
 import { blogWords } from "../blog-words";
 import { measures } from "../elements";
 import { aspectOptions, gap } from "../shared";
@@ -255,17 +255,6 @@ export const ArticleHeader = defineSection({
     );
   },
 });
-
-const escapeAttribute = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-/** Turns the internal links of a stored post (`page:about`, `product:fridge`) into paths, in the language being rendered. */
-export function resolveBodyLinks(html: string, metadata: RenderMetadata): string {
-  return html.replace(/(<a\b[^>]*?\shref=")(page|product):([^"]*)"/g, (_, start: string, kind: LinkValue["kind"], value: string) => {
-    const [target = "", hash] = value.split("#");
-    const href = resolveLink({ kind, value: target }, metadata) ?? "/";
-    return `${start}${escapeAttribute(hash ? `${href}#${hash}` : href)}"`;
-  });
-}
 
 export const ArticleBody = defineSection({
   name: "ArticleBody",

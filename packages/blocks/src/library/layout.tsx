@@ -57,6 +57,7 @@ export const Grid = defineBlock({
     items: f.slot({ label: "Items" }),
     columns: f.responsive(f.number({ label: "Columns", min: 1, max: 6, default: 1 }), {
       label: "Columns",
+      group: "layout",
       default: { base: 1, md: 2, lg: 3 },
     }),
     gap: f.step("space", { label: "Gap", default: "md" }),

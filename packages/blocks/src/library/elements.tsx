@@ -1,7 +1,7 @@
 import { fontRoles } from "@qubo/stylekit";
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
+import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, withRichtextLinks, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
 import { documentWords } from "./document-words";
 import { entranceFields, entranceStyle } from "./entrance";
 import { IconGlyph, iconNames } from "./icons";
@@ -134,7 +134,7 @@ export const Text = defineBlock({
     return (
       <Richtext
         root={{ ...nodeRoot(ctx), ...own.attributes }}
-        value={body}
+        value={ctx.isEditing ? body : withRichtextLinks(body, ctx.metadata)}
         className={cx(own.className, numbered && "qb-numbered", responsive.className)}
         style={{ ...responsive.style, ...own.style, ...word, maxWidth: measures[measure] }}
       />
