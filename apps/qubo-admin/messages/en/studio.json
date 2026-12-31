@@ -524,6 +524,40 @@
           "display": "Display",
           "mono": "Monospace",
           "handwriting": "Handwriting"
+        },
+        "upload": "Upload fonts",
+        "uploading": "Uploading…",
+        "uploadHint": "Drop the WOFF2, WOFF, TTF or OTF files of a family here. Weight and style are read from each file.",
+        "uploadFailed": "The upload failed. Try again.",
+        "removeFile": "Remove {name} from {family}",
+        "letterStyle": "Letter style",
+        "styleAuto": "Follow the text around it",
+        "upright": "Upright",
+        "italic": "Italic",
+        "scaleMode": "How sizes change with the screen",
+        "scaleModes": {
+          "fluid": "Smooth",
+          "steps": "Exact sizes"
+        },
+        "scaleStepsDescription": "Exact sizes in px from each screen width up. A step without its own size keeps the smooth one.",
+        "stepsBreakpoint": "Screen width to edit",
+        "all": "All",
+        "allWidths": "All widths",
+        "fromWidth": "From {width}px",
+        "stepSize": "Size of step {step}, {width}",
+        "stepInherits": "from smaller",
+        "stepFluid": "smooth",
+        "stepReset": "Remove the size of step {step}",
+        "textShadows": {
+          "title": "Text shadows",
+          "description": "Soft shadows behind letters, for text on photos and surfaces. Pick one on a heading or text.",
+          "sample": "Letters with depth",
+          "x": "Sideways",
+          "y": "Down",
+          "blur": "Blur",
+          "colour": "Colour",
+          "add": "Add a text shadow",
+          "new": "New shadow"
         }
       },
       "roles": {

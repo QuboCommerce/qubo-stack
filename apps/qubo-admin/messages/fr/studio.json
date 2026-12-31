@@ -524,6 +524,40 @@
           "display": "Titrage",
           "mono": "Monospace",
           "handwriting": "Manuscrite"
+        },
+        "upload": "Importer des polices",
+        "uploading": "Import en cours…",
+        "uploadHint": "Déposez ici les fichiers WOFF2, WOFF, TTF ou OTF d'une famille. La graisse et le style sont lus dans chaque fichier.",
+        "uploadFailed": "L'import a échoué. Réessayez.",
+        "removeFile": "Retirer {name} de {family}",
+        "letterStyle": "Style des lettres",
+        "styleAuto": "Suivre le texte autour",
+        "upright": "Droit",
+        "italic": "Italique",
+        "scaleMode": "Évolution des tailles selon l'écran",
+        "scaleModes": {
+          "fluid": "Progressif",
+          "steps": "Tailles exactes"
+        },
+        "scaleStepsDescription": "Tailles exactes en px à partir de chaque largeur d'écran. Un niveau sans taille propre garde la taille progressive.",
+        "stepsBreakpoint": "Largeur d'écran à modifier",
+        "all": "Toutes",
+        "allWidths": "Toutes les largeurs",
+        "fromWidth": "À partir de {width} px",
+        "stepSize": "Taille du niveau {step}, {width}",
+        "stepInherits": "de la largeur inférieure",
+        "stepFluid": "progressif",
+        "stepReset": "Retirer la taille du niveau {step}",
+        "textShadows": {
+          "title": "Ombres de texte",
+          "description": "Des ombres douces derrière les lettres, pour le texte posé sur des photos ou des surfaces. Choisissez-en une sur un titre ou un texte.",
+          "sample": "Des lettres en relief",
+          "x": "Horizontal",
+          "y": "Vertical",
+          "blur": "Flou",
+          "colour": "Couleur",
+          "add": "Ajouter une ombre de texte",
+          "new": "Nouvelle ombre"
         }
       },
       "roles": {

@@ -15,7 +15,9 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | --- | --- | --- | --- |
 | Brand (logos, mark, favicon, OG image) | `theme.brand` | transitions, SEO, header | storefront layout, SiteHeader |
 | Palette, schemes | `theme.palette`, `theme.schemes` | `f.scheme`, `f.token`, RoleRef | `compileTheme` vars |
-| Type (font roles, fluid steps) | `theme.typeset` | `f.fontRole`, `f.step("type")` | `compileTheme` (`--qb-font-<role>*`) |
+| Type (font roles, fluid or fixed steps, uploaded fonts) | `theme.typeset` | `f.fontRole`, `f.step("type")`, `typeFields` in `library/type.tsx` (weight, italic, tone, tracking, leading) | `compileTheme` (`--qb-font-<role>*`, `--qb-step-N`, `@font-face`), `fontPreloads` |
+| Text shadows | `theme.shape.textShadows` | `f.preset("textShadow")` | `[data-text-shadow]` rules in `compileTheme` |
+| Line breaks per breakpoint and locale | on the element | `f.breaks(of)`, plain-text fields only | `Decorated` (`<br class="qb-br" data-bp>`), CSS in `library/styles.ts` |
 | Space, shape, buttons | `theme.space`, `theme.shape`, `theme.buttons` | `f.step("space")` | `compileTheme` |
 | Surfaces (gradients, textures, layered presets: gradient, radial, noise, sparkle, art) | `theme.surfaces` | Chrome `background`, Container `surface`, `theme.frame.canvasSurface` | `SectionChrome`, `SurfaceLayers` (`core/surface.tsx`), one CSS rule per layer from `compileTheme` |
 | Page frame (cards on a canvas, gutters, corners, browser colour, selection, scrollbar) | `theme.frame` | Chrome `shape`, `corners`, `clip` | stylekit `frameRules` + base CSS, `ThemeRoot`, storefront `generateViewport` |

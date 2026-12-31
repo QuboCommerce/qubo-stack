@@ -39,6 +39,10 @@ export const FILE_TYPES: Record<string, TypeRule> = {
   csv: { mime: "text/csv; charset=utf-8", kind: "document", sniff: textLike },
   md: { mime: "text/markdown; charset=utf-8", kind: "document", sniff: textLike },
   json: { mime: "application/json; charset=utf-8", kind: "document", sniff: isJson },
+  ttf: { mime: "font/ttf", kind: "document", sniff: (b) => (b[0] === 0 && b[1] === 1 && b[2] === 0 && b[3] === 0) || ascii(b, 0, "true") },
+  otf: { mime: "font/otf", kind: "document", sniff: (b) => ascii(b, 0, "OTTO") },
+  woff: { mime: "font/woff", kind: "document", sniff: (b) => ascii(b, 0, "wOFF") },
+  woff2: { mime: "font/woff2", kind: "document", sniff: (b) => ascii(b, 0, "wOF2") },
 };
 const ALIASES: Record<string, string> = { jpeg: "jpg", jpe: "jpg" };
 
@@ -53,6 +57,8 @@ const MAX_DOCUMENT_BYTES = 20e6;
 export const UPLOAD_PROFILES = {
   /** Site media library: images, short videos and plain documents, public. Office files stay out until they have a story. */
   media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "mp4", "webm", "mov", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: MAX_IMAGE_BYTES, video: MAX_VIDEO_BYTES, document: MAX_DOCUMENT_BYTES } },
+  /** Font files for the theme, public: a page loads them by URL. */
+  fonts: { types: ["woff2", "woff", "ttf", "otf"], maxBytes: { image: 0, video: 0, document: 5e6 } },
   /** Files a visitor sends in chat: small, private, temporary. */
   chat: { types: ["jpg", "png", "gif", "webp", "pdf"], maxBytes: { image: 10e6, video: 0, document: 10e6 } },
   /** Files that arrive with e-mail or a form: private. */

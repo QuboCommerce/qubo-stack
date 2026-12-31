@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { FileJson, FileSpreadsheet, FileText, Film, ImageOff } from "lucide-react";
+import { FileJson, FileSpreadsheet, FileText, FileType, Film, ImageOff } from "lucide-react";
 import type { MediaItem } from "@qubo/storage/media";
 import { cn } from "@qubo/shared/utils";
 
@@ -9,6 +9,7 @@ export function fileIcon(item: Pick<MediaItem, "kind" | "mimeType">) {
   if (item.kind === "video") return Film;
   if (item.mimeType.startsWith("application/json")) return FileJson;
   if (item.mimeType.startsWith("text/csv")) return FileSpreadsheet;
+  if (item.mimeType.startsWith("font/")) return FileType;
   return FileText;
 }
 

@@ -294,7 +294,7 @@ export function ThemePanel({
           <SchemeDetail key={`${currentScheme.id}-${page.nonce}`} theme={theme} scheme={currentScheme} update={update} report={report} mode={mode} setMode={setMode} focusRole={page.role} nav={nav} />
         )}
         {page.id === "appearance" && <AppearancePage theme={theme} update={update} undo={editor.undo} setMode={setMode} />}
-        {page.id === "typography" && <TypographyPage theme={theme} update={update} mode={mode} />}
+        {page.id === "typography" && <TypographyPage theme={theme} update={update} mode={mode} site={site} />}
         {page.id === "buttons" && <ButtonsPage theme={theme} update={update} mode={mode} />}
         {page.id === "motion" && <MotionPage theme={theme} update={update} />}
         {page.id === "brand" && <BrandPage theme={theme} update={update} site={{ slug: site, id: siteId }} mode={mode} />}
