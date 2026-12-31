@@ -321,6 +321,7 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     rememberMode: true,
     data: blockData,
     ...(sf.assistant ? { assistant: sf.assistant } : {}),
+    ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
   };
   return (
     <>

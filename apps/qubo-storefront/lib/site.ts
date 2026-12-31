@@ -4,6 +4,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { createStorefrontClient, QuboApiError, type LayoutResponse, type StorefrontClient } from "@qubo/storefront";
 import { defineTheme, type Theme } from "@qubo/stylekit";
 import { languageLabel, languageOf, localePrefix, localizePath, splitLocalePath } from "@qubo/shared/locale-url";
+import { ga4Id } from "@qubo/shared/consent";
 import { devSiteHosts, siteTargets } from "./hosts";
 import { GATE_PATH, PREVIEW_HEADER } from "./preview";
 
@@ -34,6 +35,9 @@ export type Storefront = {
   /** Primary first, then published secondary locales. */
   locales: { locale: string; isPrimary: boolean }[];
   assistant?: LayoutResponse["assistant"];
+  consent?: LayoutResponse["consent"];
+  /** Google Analytics id of this host, when the site has a cookie banner to ask with. Never set in site preview. */
+  ga4Id: string | null;
 };
 
 /** Current page's URL in another locale; `paths` overrides per locale (translated page slugs). */
@@ -139,6 +143,9 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         basePath: localePrefix(locale, primaryLocale),
         locales: [...served].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
         assistant: layout.assistant,
+        consent: layout.consent,
+        // Unindexed hosts (dev) only count when they are listed themselves.
+        ga4Id: preview || !layout.consent ? null : ga4Id(layout.analytics?.ga4 ?? [], host, noindex),
       };
     } catch (error) {
       if (error instanceof QuboApiError && error.status === 400) continue; // site_not_resolved
