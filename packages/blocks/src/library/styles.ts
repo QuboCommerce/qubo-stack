@@ -1268,7 +1268,7 @@ ${stepVarRegistrations("cluster-w")}
 /* --qb-cluster-u is one card width: the size asked for, or less when the cluster would not fit. */
 ${stepRules("cluster-w", { base: "300px" }, (w) => `.qb-cluster-stage { --qb-cluster-u: min(${w}, 100cqi / var(--qb-cluster-fit)); }`)}
 .qb-cluster-stage { position: relative; height: calc(var(--qb-cluster-height) * var(--qb-cluster-u)); transform-style: preserve-3d; }
-/* Without a tilt there is no perspective, so front cards keep their size. */
+/* Without a tilt there is no perspective: cards further back are only as much smaller as their place says. */
 .qb-cluster[data-tilt] { perspective: 1000px; }
 .qb-cluster[data-tilt] > .qb-cluster-stage { transform: rotateX(var(--qb-tilt-x, 0deg)) rotateY(var(--qb-tilt-y, 0deg)); transition: transform var(--qb-duration-slow) ease-out; }
 .qb-cluster-card {

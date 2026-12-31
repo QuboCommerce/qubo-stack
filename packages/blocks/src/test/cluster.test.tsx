@@ -26,11 +26,12 @@ describe("cluster layout", () => {
     expect([back[0]!.ry, back[1]!.ry, back[2]!.ry]).toEqual([12, 0, -12]);
   });
 
-  it("never gives two cards the same depth, so overlaps have one order", () => {
+  it("never gives two cards the same depth, nor one in front of the page", () => {
     for (const n of [2, 3, 4]) {
       for (const depth of [true, false]) {
         const z = clusterLayout(Array(n).fill(1), { ...base, depth, spread: 20 }).slots.map((s) => s.z);
         expect(new Set(z).size).toBe(n);
+        expect(Math.max(...z)).toBeLessThanOrEqual(0);
       }
     }
   });

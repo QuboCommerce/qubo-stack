@@ -68,8 +68,9 @@ export function clusterLayout(ratios: number[], { spread, depth, swapDepth, drop
     return {
       x: column * distance,
       y: row + h * (dropped / 100 + staggers[parallax] * stagger[i]!),
+      // Nothing stands before the page, so a tilt's perspective never enlarges a card.
       // The small step per card settles who is on top where two would share a plane.
-      z: (posed ? (near ? 0.12 : -0.12) : 0) + i * 0.002,
+      z: (posed && !near ? -0.24 : 0) - (n - 1 - i) * 0.002,
       s: posed ? (near ? front : back) : 1,
       rx: turned ? side * lean : 0,
       ry: turned ? -side * turn : 0,
