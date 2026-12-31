@@ -164,7 +164,15 @@ Header v2: an overlay header floats over the first section and takes its ink fro
 publish `--qb-header-h`. The underline of the active link slides between links by script and stands
 still without it. The side sheet has its own width, corners, surface and blur, and every menu has a
 footer slot. In the Studio canvas the menu is not a popover (`data-canvas-open`), because the top
-layer would cover the selection frame.
+layer would cover the selection frame. `collapseAt` picks the width from which the full navigation
+shows (`library/header-css.ts`); a bar whose links do not fit still collapses by itself.
+
+### 2.6b Intro (theme.motion.intro)
+Two kinds, chosen by `introStaged`. The plain intro is a cover in CSS that also plays without a script.
+The staged intro has a video or picture, links, an end on scroll, key, tap or video end, a brand exit,
+or a page entrance. It runs in `runtime/intro.ts` through `media`, `cover`, `brand-exit` and
+`reveal`, written to `data-qb-intro-stage` on `<html>`. Without a script or with reduced motion it
+does not show and no video is downloaded. The header stays hidden until it ends.
 
 ### 2.7 Media modifiers (Image/Video)
 `mask: none|circle|blob|arch|rounded|custom-svg`, `aspect`, `hover`, `caption`, `parallax`.
