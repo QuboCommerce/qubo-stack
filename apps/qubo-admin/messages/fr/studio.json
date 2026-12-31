@@ -1002,7 +1002,53 @@
             "visit": "À chaque page",
             "load": "À l'arrivée et au rechargement"
           },
-          "grow": "Agrandir"
+          "grow": "Agrandir",
+          "timer": "Minuteur",
+          "media": "Vidéo ou image d'ouverture",
+          "mediaHint": "Affichée en plein écran avant l'écran de marque. Le second format sert aux navigateurs qui ne lisent pas le premier.",
+          "slots": {
+            "video": "Vidéo",
+            "videoAlt": "Vidéo, second format",
+            "videoMobile": "Vidéo pour téléphone",
+            "videoMobileAlt": "Vidéo pour téléphone, second format",
+            "poster": "Image pendant le chargement"
+          },
+          "links": "Liens rapides",
+          "linksHint": "Affichés sur l'ouverture, en deux rangées.",
+          "linkNumber": "Lien {number}",
+          "linkLabel": "Texte",
+          "linkTarget": "Destination",
+          "linkAdd": "Ajouter un lien",
+          "linkUp": "Monter {name}",
+          "linkRemove": "Supprimer {name}",
+          "endOn": "L'ouverture se termine",
+          "endOnHint": "Au premier de ces événements.",
+          "ends": {
+            "timer": "Minuteur",
+            "interaction": "Défilement, appui",
+            "media-end": "Fin de la vidéo"
+          },
+          "cover": "Écran de marque",
+          "coverHint": "Durée du fondu pendant que la marque grandit.",
+          "brandFrom": "Taille de la marque au début",
+          "brandTo": "Taille de la marque à la fin",
+          "brandExit": "Départ de la marque",
+          "brandExits": {
+            "none": "Avec l'écran",
+            "fly-up": "S'envole",
+            "fade": "Fondu"
+          },
+          "brandExitMs": "Durée du départ",
+          "contentEnter": "Arrivée de la page",
+          "contentEnters": {
+            "none": "Déjà en place",
+            "rise": "Monte"
+          },
+          "pages": "Pages",
+          "pagesOptions": {
+            "home": "Accueil seulement",
+            "all": "Toutes les pages"
+          }
         }
       },
       "schemes": {

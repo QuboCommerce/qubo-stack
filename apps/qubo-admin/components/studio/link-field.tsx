@@ -21,7 +21,7 @@ export const linkFieldAdapter: NonNullable<FieldAdapters["link"]> = (def) =>
     ),
   }) satisfies Field;
 
-function LinkField({ id, label, value, onChange, readOnly }: { id: string; label: string; value: LinkValue; onChange: (v: LinkValue) => void; readOnly?: boolean }) {
+export function LinkField({ id, label, value, onChange, readOnly }: { id: string; label: string; value: LinkValue; onChange: (v: LinkValue) => void; readOnly?: boolean }) {
   const t = useTranslations("studio.link");
   const { kind } = value;
   const action = kind === "action" ? ((value.value || "share") as LinkAction) : null;

@@ -1002,7 +1002,53 @@
             "visit": "Every page load",
             "load": "On arrival and reload"
           },
-          "grow": "Grow"
+          "grow": "Grow",
+          "timer": "Timer",
+          "media": "Opening video or picture",
+          "mediaHint": "Shown full screen before the cover. The second format is used by browsers that cannot play the first.",
+          "slots": {
+            "video": "Video",
+            "videoAlt": "Video, second format",
+            "videoMobile": "Video for phones",
+            "videoMobileAlt": "Video for phones, second format",
+            "poster": "Picture while the video loads"
+          },
+          "links": "Quick links",
+          "linksHint": "Shown over the opening in two rows.",
+          "linkNumber": "Link {number}",
+          "linkLabel": "Text",
+          "linkTarget": "Goes to",
+          "linkAdd": "Add link",
+          "linkUp": "Move {name} up",
+          "linkRemove": "Remove {name}",
+          "endOn": "The opening ends on",
+          "endOnHint": "Whichever comes first.",
+          "ends": {
+            "timer": "Timer",
+            "interaction": "Scroll or tap",
+            "media-end": "End of video"
+          },
+          "cover": "Cover",
+          "coverHint": "How long the cover takes to fade in while the brand grows.",
+          "brandFrom": "Brand size at the start",
+          "brandTo": "Brand size at the end",
+          "brandExit": "Brand leaves",
+          "brandExits": {
+            "none": "With the cover",
+            "fly-up": "Flies up",
+            "fade": "Fades"
+          },
+          "brandExitMs": "Brand exit",
+          "contentEnter": "Page comes in",
+          "contentEnters": {
+            "none": "Already there",
+            "rise": "Rises"
+          },
+          "pages": "Pages",
+          "pagesOptions": {
+            "home": "Home only",
+            "all": "Every page"
+          }
         }
       },
       "schemes": {
