@@ -3,7 +3,7 @@ import { markCanvasActions } from "./actions";
 import { startMedia } from "./media";
 import { startVideos } from "./video";
 import { startNav } from "./nav";
-import { startTabs } from "./tabs";
+import { restoreTabs, startTabs } from "./tabs";
 
 /**
  * The site runtime for the studio canvas. The canvas re-renders on every edit,
@@ -53,6 +53,8 @@ export function startCanvasRuntime(doc: Document): () => void {
   const ours = (n: Node) => (n instanceof win.HTMLElement ? n.closest(".qb-effect") !== null || n.classList.contains("qb-effect-canvas") : false);
   const mo = new win.MutationObserver((records) => {
     if (records.every((r) => ours(r.target) && r.type === "childList")) return;
+    // Before the next paint, so a re-render does not flash the first tab.
+    restoreTabs(doc);
     if (!timer) timer = win.setTimeout(refresh, 120);
   });
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-effect-kind", "data-effect"] });

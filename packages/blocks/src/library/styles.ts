@@ -966,7 +966,7 @@ a[data-qb-action] { cursor: pointer; }
 .qb-tabs-bar [role="tab"]:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: -2px; }
 .qb-tabs[data-style="underline"] > .qb-tabs-bar > [role="tablist"] { gap: var(--qb-gap-md); box-shadow: inset 0 -1px var(--qb-border); }
 .qb-tabs[data-style="underline"] > .qb-tabs-bar [role="tab"] { padding-inline: 0.2em; border-bottom: 2px solid transparent; }
-.qb-tabs[data-style="underline"] > .qb-tabs-bar [role="tab"][aria-selected="true"] { color: var(--qb-heading); border-bottom-color: var(--qb-accent); }
+.qb-tabs[data-style="underline"] > .qb-tabs-bar [role="tab"][aria-selected="true"] { color: var(--qb-heading); border-bottom-color: currentColor; }
 .qb-tabs[data-style="pills"] > .qb-tabs-bar [role="tab"] { border-radius: 999px; box-shadow: inset 0 0 0 1px var(--qb-border); }
 .qb-tabs[data-style="pills"] > .qb-tabs-bar [role="tab"][aria-selected="true"] { background: var(--qb-primary); color: var(--qb-on-primary); box-shadow: none; }
 .qb-tabs[data-style="segmented"] > .qb-tabs-bar > [role="tablist"] { gap: 0.25rem; padding: 0.25rem; width: fit-content; max-width: 100%; border-radius: var(--qb-radius-lg); background: color-mix(in oklab, var(--qb-text) 7%, transparent); }
@@ -975,13 +975,18 @@ a[data-qb-action] { cursor: pointer; }
 .qb-tabs[data-style="segmented"] > .qb-tabs-bar [role="tab"] { border-radius: calc(var(--qb-radius-lg) - 0.25rem); }
 .qb-tabs[data-style="segmented"] > .qb-tabs-bar [role="tab"][aria-selected="true"] { background: var(--qb-background); color: var(--qb-heading); }
 .qb-tabs-bar > select { display: none; width: 100%; }
+/* Puck takes the pointer away from everything inside a block. */
+:root[data-qb-canvas] .qb-tabs-bar :is([role="tab"], select) { pointer-events: auto; }
 @media (max-width: 767px) {
   .qb-tabs[data-mobile="select"] > .qb-tabs-bar > [role="tablist"] { display: none; }
   .qb-tabs-bar > select { display: block; }
 }
+/* The browser defaults, which the canvas would otherwise reset. */
+:where(.qb-prose) h2 { font-size: 1.5em; }
+:where(.qb-prose) h3 { font-size: 1.17em; }
 .qb-prose h4 { font-family: var(--qb-font-heading); color: var(--qb-heading); }
 .qb-numbered { counter-reset: qb-article qb-clause; }
-.qb-numbered h2 { counter-increment: qb-article; counter-reset: qb-clause; }
+.qb-numbered h2 { counter-increment: qb-article; counter-set: qb-clause 0; }
 .qb-numbered h2:not(:first-child) { margin-top: 1.6em; }
 .qb-numbered h3 { counter-increment: qb-clause; }
 .qb-numbered h2::before { content: var(--qb-article) " " counter(qb-article) ". "; }

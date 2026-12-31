@@ -18,7 +18,11 @@ function parts(root: HTMLElement) {
   };
 }
 
+/** Studio only: the open tab per node id. The editor rebuilds slot content on every render, which would close it. */
+const opened = new Map<string, number>();
+
 function show(root: HTMLElement, index: number) {
+  if (root.dataset.qbNode && root.ownerDocument.documentElement.hasAttribute("data-qb-canvas")) opened.set(root.dataset.qbNode, index);
   const { list, tabs, select, panels } = parts(root);
   tabs.forEach((tab, i) => {
     tab.setAttribute("aria-selected", String(i === index));
@@ -47,6 +51,17 @@ export function revealTab(doc: Document, nodeId: string) {
   if (el) reveal(el);
 }
 
+function initial(root: HTMLElement): number {
+  const { tabs } = parts(root);
+  const kept = opened.get(root.dataset.qbNode ?? "");
+  return kept !== undefined && kept < tabs.length ? kept : Math.max(0, tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true"));
+}
+
+/** Studio: puts freshly rendered Tabs back on the tab that was open. */
+export function restoreTabs(doc: Document) {
+  for (const root of doc.querySelectorAll<HTMLElement>(".qb-tabs:not([data-live])")) if (parts(root).list) show(root, initial(root));
+}
+
 /** `canvas`: leave the URL and the panels' tab order alone. */
 export function startTabs(doc: Document, opts: { canvas?: boolean } = {}): () => void {
   const win = doc.defaultView;
@@ -61,8 +76,7 @@ export function startTabs(doc: Document, opts: { canvas?: boolean } = {}): () =>
   for (const root of roots) {
     const { list, tabs, select, panels } = parts(root);
     if (!list) continue;
-    const at = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
-    show(root, Math.max(0, at));
+    show(root, initial(root));
     if (!opts.canvas) panels.forEach((panel) => (panel.tabIndex = 0));
 
     const pick = (index: number) => {
