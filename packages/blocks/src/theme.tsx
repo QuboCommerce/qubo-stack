@@ -1,11 +1,12 @@
 import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, introStaged, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
-import { cameFromSite, SurfaceLayers, type RenderMetadata } from "./core";
+import { cameFromSite, currentLink, linkTarget, localHref, resolveLink, resolveMedia, SurfaceLayers, type RenderMetadata } from "./core";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
 import { ConsentBanner } from "./library/consent";
+import { videoSources } from "./library/video-player";
 import { InstallSheet } from "./library/install";
 
 const cssCache = new WeakMap<Theme, string>();
@@ -99,6 +100,7 @@ const quickLinks = { en: "Quick links", fr: "Liens rapides", nl: "Snelle links" 
 export function Intro({ theme, contained = false, metadata = { theme } }: { theme: Theme; contained?: boolean; metadata?: RenderMetadata }) {
   const i = theme.motion.intro;
   if (!contained && (!i.enabled || theme.motion.profile === "none")) return null;
+  if (!contained && i.pages === "home" && currentLink(localHref("/", metadata), metadata) !== "page") return null;
   const b = theme.brand;
   const src =
     i.icon === "mark" ? b.mark?.url || b.logo?.url : i.icon === "logoInverse" ? b.logoInverse?.url || b.logo?.url : b.logo?.url || b.mark?.url;
@@ -111,8 +113,6 @@ export function Intro({ theme, contained = false, metadata = { theme } }: { them
     "--qb-intro-grow": String(i.grow),
   } as CSSProperties;
   const paint = <div className="qb-intro-paint" data-gradient={i.gradient || undefined} />;
-  return (
-    <>
   const doors = (
     <>
       <div className="qb-intro-door" data-side="start">{paint}</div>
@@ -187,6 +187,8 @@ export function Intro({ theme, contained = false, metadata = { theme } }: { them
       </>
     );
   }
+  return (
+    <>
       {contained ? null : <script dangerouslySetInnerHTML={{ __html: introScript(i.frequency, i.hold + i.duration) }} />}
       <div className="qb-intro-screen" data-contained={contained || undefined} data-scheme={i.scheme || theme.defaultScheme} data-exit={i.exit} style={style} aria-hidden="true">
         {doors}
