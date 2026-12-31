@@ -1,5 +1,6 @@
 import { createRegistry } from "../core";
 import { actionBlocks } from "./actions";
+import { clusterBlocks } from "./cluster";
 import { elementBlocks } from "./elements";
 import { layoutBlocks } from "./layout";
 import { nudgeBlocks } from "./nudge";
@@ -16,6 +17,7 @@ import { ChapterMasthead, chapterSections } from "./kits/chapters";
 
 export * from "./elements";
 export * from "./actions";
+export * from "./cluster";
 export * from "./consent";
 export * from "./layout";
 export * from "./nudge";
@@ -52,6 +54,7 @@ export const library = [
   ...layoutBlocks,
   ...tabsBlocks,
   ...elementBlocks,
+  ...clusterBlocks,
   ...actionBlocks,
   ...nudgeBlocks,
 ];

@@ -1248,6 +1248,32 @@ a[data-qb-action] { cursor: pointer; }
 /* A section that only holds nudges takes no room in the page. */
 :root:not([data-qb-canvas]) .qb-section:has(> .qb-container > * > .qb-nudge):not(:has(> .qb-container > * > :not(.qb-nudge, .qb-scroll-top))) { display: contents; }
 
+/* ---- image cluster ------------------------------------------------------ */
+${stepVarRegistrations("cluster-w")}
+.qb-cluster { width: 100%; container-type: inline-size; }
+/* --qb-cluster-u is one card width: the size asked for, or less when the cluster would not fit. */
+${stepRules("cluster-w", { base: "300px" }, (w) => `.qb-cluster-stage { --qb-cluster-u: min(${w}, 100cqi / var(--qb-cluster-fit)); }`)}
+.qb-cluster-stage { position: relative; height: calc(var(--qb-cluster-height) * var(--qb-cluster-u)); transform-style: preserve-3d; }
+/* Without a tilt there is no perspective, so front cards keep their size. */
+.qb-cluster[data-tilt] { perspective: 1000px; }
+.qb-cluster[data-tilt] > .qb-cluster-stage { transform: rotateX(var(--qb-tilt-x, 0deg)) rotateY(var(--qb-tilt-y, 0deg)); transition: transform var(--qb-duration-slow) ease-out; }
+.qb-cluster-card {
+  position: absolute; top: 0; left: 50%; width: calc(var(--qb-card-width) * var(--qb-cluster-u)); height: calc(var(--qb-card-height) * var(--qb-cluster-u));
+  transform: translate3d(calc(-50% + (var(--qb-slot-x) + var(--qb-slot-side) * var(--qb-cluster-push, 0)) * var(--qb-cluster-u)), calc(var(--qb-slot-y) * var(--qb-cluster-u)), calc(var(--qb-slot-z) * var(--qb-cluster-u))) scale(var(--qb-slot-scale));
+  transition: transform var(--qb-duration-slow) var(--qb-ease);
+}
+/* The turn is on the face and the card itself stays flat, so two turned cards never cut through each other. */
+.qb-cluster-face { width: 100%; height: 100%; overflow: hidden; transform: rotateX(var(--qb-slot-rx)) rotateY(var(--qb-slot-ry)); transition: transform var(--qb-duration-slow) var(--qb-ease), translate var(--qb-duration-base) var(--qb-ease); }
+.qb-cluster-face[data-border] { border: 1px solid color-mix(in oklab, currentColor 20%, transparent); }
+.qb-cluster-face > img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.qb-cluster[data-live] { cursor: pointer; }
+.qb-cluster[data-live] :is(.qb-cluster-card, .qb-cluster-face) { transition-duration: 1s; transition-timing-function: cubic-bezier(0.35, 1, 0.5, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .qb-cluster[data-hover="spread"]:hover { --qb-cluster-push: 0.08; }
+  .qb-cluster[data-hover="lift"] .qb-cluster-card:hover > .qb-cluster-face { translate: 0 -4%; }
+}
+@media (prefers-reduced-motion: reduce) { .qb-cluster :is(.qb-cluster-stage, .qb-cluster-card, .qb-cluster-face) { transition: none; } }
+
 /* ---- per-breakpoint values ---------------------------------------------- */
 ${responsivePropertyCss}
 .qb-r-gutter.qb-r-gutter > .qb-container { padding-inline: var(--qb-gutter); }

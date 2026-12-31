@@ -7,6 +7,7 @@ export * from "./video";
 export * from "./canvas";
 export * from "./chapters";
 export * from "./tabs";
+export * from "./cluster";
 export * from "./actions";
 export * from "./toast";
 export * from "./consent";
