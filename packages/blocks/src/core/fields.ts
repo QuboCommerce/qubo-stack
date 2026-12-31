@@ -1,6 +1,7 @@
-import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps } from "@qubo/stylekit";
+import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, spaceSteps, typeSteps, type Breakpoint } from "@qubo/stylekit";
 import { z } from "zod";
 import type { Responsive } from "./responsive";
+import { CUSTOM_CSS_MAX, sanitizeCss, tuneValueSchema, type TuneValue } from "./tune";
 
 /**
  * Field DSL.
@@ -85,9 +86,13 @@ export type MediaValue = {
 export type MediaAccept = "image" | "video" | "any";
 export type MediaDef = Def<"media", MediaValue | null, { accept: MediaAccept; translatableAlt: boolean }>;
 
-export const linkKinds = ["url", "page", "product", "collection", "anchor", "email", "phone"] as const;
+export const linkKinds = ["url", "page", "product", "collection", "anchor", "email", "phone", "whatsapp", "maps", "action"] as const;
 export type LinkKind = (typeof linkKinds)[number];
-export type LinkValue = { kind: LinkKind; value: string; newTab?: boolean };
+/** What an `action` link does on the page. Handlers live in `runtime/actions.ts`; a trigger nobody handles hides itself. */
+export const linkActions = ["share", "copy", "scroll-top", "back", "open-chat", "install-app", "open-consent"] as const;
+export type LinkAction = (typeof linkActions)[number];
+/** `arg` is the prefilled message of a `whatsapp` link, the text to `copy` or the address to `share`. */
+export type LinkValue = { kind: LinkKind; value: string; arg?: string; newTab?: boolean };
 export type LinkDef = Def<"link", LinkValue>;
 
 export type SlotNode = { type: string; props: Record<string, unknown> & { id?: string } };
@@ -122,6 +127,15 @@ export type DecorRange = { hash: string; at: [number, number][] };
 export type DecorValue = { preset: string; match: string; ranges: DecorRange[] };
 export type DecorDef = Def<"decor", DecorValue, { of: string }>;
 
+/**
+ * Forced line breaks of a sibling text field (`of`), per breakpoint. Offsets
+ * are the ends of words, keyed like `DecorRange` by the hash of the exact text.
+ * A breakpoint without its own list follows the smaller one; `[]` means none from there up.
+ */
+export type LineBreaks = Partial<Record<Breakpoint, number[]>>;
+export type BreaksValue = { ranges: { hash: string; at: LineBreaks }[] };
+export type BreaksDef = Def<"breaks", BreaksValue, { of: string }>;
+
 /** Milliseconds. Edited with a 100ms-step slider plus an exact input. */
 export type DurationDef = Def<"duration", number, { min: number; max: number }>;
 
@@ -129,13 +143,15 @@ export type DurationDef = Def<"duration", number, { min: number; max: number }>;
 export type EasingDef = Def<"easing", string>;
 
 /** Theme preset lists a field can point at. */
-export const presetKinds = ["gradient", "decor", "effect", "transition"] as const;
+export const presetKinds = ["gradient", "surface", "decor", "effect", "transition", "textShadow"] as const;
 export type PresetKind = (typeof presetKinds)[number];
 const presetSources: Record<PresetKind, string> = {
   gradient: "surfaces.gradients",
+  surface: "surfaces.presets",
   decor: "decor",
   effect: "effects.presets",
   transition: "motion.transitions",
+  textShadow: "shape.textShadows",
 };
 /**
  * A preset id from the theme. "" = none or inherit, per `empty`; with
@@ -143,9 +159,16 @@ const presetSources: Record<PresetKind, string> = {
  */
 export type PresetDef = Def<"preset", string, { preset: PresetKind; empty: "none" | "inherit" | "theme" }>;
 
+/** Fine-tune of the node itself: bounded offsets, sizes, margins, order and hiding, per breakpoint. Unset when empty. */
+export type TuneDef = Def<"tune", TuneValue | undefined>;
+
+/** Raw CSS scoped to the node. Builder only; never offered to merchants or to the AI. */
+export type CssDef = Def<"css", string | undefined>;
+
 export type AnyFieldDef =
   | TextDef
   | DecorDef
+  | BreaksDef
   | DurationDef
   | EasingDef
   | PresetDef
@@ -167,7 +190,9 @@ export type AnyFieldDef =
   | SlotDef
   | ListDef<any>
   | GroupDef<any>
-  | ResponsiveDef<any>;
+  | ResponsiveDef<any>
+  | TuneDef
+  | CssDef;
 
 export type FieldKind = AnyFieldDef["kind"];
 // An interface (not a type alias) breaks the AnyFieldDef ↔ FieldMap cycle.
@@ -217,11 +242,20 @@ const decorSchema = z.object({
     .default([]),
 });
 
-const linkSchema = z.object({
-  kind: z.enum(linkKinds),
-  value: z.string(),
-  newTab: z.boolean().optional(),
+const breaksSchema = z.object({
+  ranges: z
+    .array(z.object({ hash: z.string(), at: z.object(Object.fromEntries(breakpointNames.map((bp) => [bp, z.array(z.number().int().min(0)).optional()]))) }))
+    .default([]),
 });
+
+const linkSchema = z
+  .object({
+    kind: z.enum(linkKinds),
+    value: z.string().describe(`Path or URL, slug, anchor, e-mail, phone number (whatsapp: with country code), address for maps, or one of these for action: ${linkActions.join(", ")}`),
+    arg: z.string().optional().describe("whatsapp: message to prefill. copy: text to copy. share: address to share, the page itself when empty."),
+    newTab: z.boolean().optional(),
+  })
+  .refine((l) => l.kind !== "action" || !l.value || (linkActions as readonly string[]).includes(l.value), { path: ["value"], message: "Unknown action" });
 
 export const f = {
   text(o: Opts<string, { multiline?: boolean; translatable?: boolean; inline?: boolean; maxLength?: number }> = {}): TextDef {
@@ -404,6 +438,18 @@ export const f = {
     };
   },
 
+  /** Forced line breaks for the text field `of` (a sibling key). */
+  breaks(of: string, o: Opts<BreaksValue> = {}): BreaksDef {
+    const m = meta(o, "Line breaks");
+    return {
+      kind: "breaks",
+      schema: describe(breaksSchema, { ...m, description: `${m.description ? `${m.description} ` : ""}Composed in the editor; leave ranges empty.` }) as unknown as z.ZodType<BreaksValue>,
+      default: o.default ?? { ranges: [] },
+      meta: { group: "style", ...m },
+      of,
+    };
+  },
+
   duration(o: Opts<number, { min?: number; max?: number }> = {}): DurationDef {
     const m = meta(o, "Duration");
     const min = o.min ?? 0;
@@ -509,6 +555,24 @@ export const f = {
       inner,
     };
   },
+
+  tune(o: Partial<FieldMeta> = {}): TuneDef {
+    const m = meta(o, "Fine-tune");
+    return { kind: "tune", schema: describe(tuneValueSchema.optional(), m), default: undefined, meta: { group: "advanced", audience: "merchant", ...m } };
+  },
+
+  css(o: Partial<FieldMeta> = {}): CssDef {
+    const m = meta(o, "Custom CSS");
+    const s = z
+      .string()
+      .max(CUSTOM_CSS_MAX)
+      .superRefine((text, ctx) => {
+        const check = sanitizeCss(text);
+        if (!check.ok) ctx.addIssue({ code: "custom", message: check.message });
+      })
+      .optional();
+    return { kind: "css", schema: describe(s, m), default: undefined, meta: { group: "advanced", audience: "builder", ...m } };
+  },
 };
 
 // ---------------------------------------------------------------- utils ---
@@ -517,7 +581,8 @@ export const f = {
 export function objectSchema(fields: FieldMap) {
   const shape: Record<string, z.ZodType> = {};
   for (const [key, def] of Object.entries(fields)) {
-    shape[key] = (def.schema as z.ZodType).default(() => structuredClone(def.default) as never);
+    // A field with no default (the node fields) stays out of the document until it is set.
+    shape[key] = def.default === undefined ? (def.schema as z.ZodType) : (def.schema as z.ZodType).default(() => structuredClone(def.default) as never);
   }
   return z.looseObject(shape);
 }

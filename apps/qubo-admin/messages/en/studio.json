@@ -82,6 +82,27 @@
       "matchedByPhrase": "Matched by phrase",
       "notTranslated": "Not translated yet. Pick words once the translation exists."
     },
+    "lineComposer": {
+      "title": "Line breaks",
+      "description": "Click a gap between two words to break the line there. Each width follows the smaller one until it has breaks of its own.",
+      "compose": "Choose where lines break",
+      "composedAt": "Set at: {list}",
+      "all": "All",
+      "reset": "Line breaks were reset because the text changed.",
+      "reopen": "Set them again",
+      "loading": "Loading languages…",
+      "shownAt": "{name}: {width} px wide on the page",
+      "cancel": "Cancel",
+      "save": "Save",
+      "notTranslated": "Not translated yet. Set line breaks once the translation exists.",
+      "ownBreaks": "{count, plural, one {# break of its own} other {# breaks of its own}}",
+      "noBreaks": "No breaks from this width up",
+      "follows": "Same as {name}",
+      "natural": "Wraps by itself",
+      "copySmaller": "Copy from smaller",
+      "clear": "Clear",
+      "breakAfter": "Break after “{word}”"
+    },
     "publishErrors": {
       "forbidden": "Only owners and admins can publish.",
       "generic": "Something went wrong. Your changes are still in the editor.",
@@ -503,6 +524,40 @@
           "display": "Display",
           "mono": "Monospace",
           "handwriting": "Handwriting"
+        },
+        "upload": "Upload fonts",
+        "uploading": "Uploading…",
+        "uploadHint": "Drop the WOFF2, WOFF, TTF or OTF files of a family here. Weight and style are read from each file.",
+        "uploadFailed": "The upload failed. Try again.",
+        "removeFile": "Remove {name} from {family}",
+        "letterStyle": "Letter style",
+        "styleAuto": "Follow the text around it",
+        "upright": "Upright",
+        "italic": "Italic",
+        "scaleMode": "How sizes change with the screen",
+        "scaleModes": {
+          "fluid": "Smooth",
+          "steps": "Exact sizes"
+        },
+        "scaleStepsDescription": "Exact sizes in px from each screen width up. A step without its own size keeps the smooth one.",
+        "stepsBreakpoint": "Screen width to edit",
+        "all": "All",
+        "allWidths": "All widths",
+        "fromWidth": "From {width}px",
+        "stepSize": "Size of step {step}, {width}",
+        "stepInherits": "from smaller",
+        "stepFluid": "smooth",
+        "stepReset": "Remove the size of step {step}",
+        "textShadows": {
+          "title": "Text shadows",
+          "description": "Soft shadows behind letters, for text on photos and surfaces. Pick one on a heading or text.",
+          "sample": "Letters with depth",
+          "x": "Sideways",
+          "y": "Down",
+          "blur": "Blur",
+          "colour": "Colour",
+          "add": "Add a text shadow",
+          "new": "New shadow"
         }
       },
       "roles": {
@@ -610,7 +665,13 @@
         "gridDescription": "Every text and background pair in every scheme. Click a cell to fix it.",
         "light": "Light",
         "dark": "Dark",
-        "contrastTitle": "{label}: {ratio}:1 (needs {min}:1)"
+        "contrastTitle": "{label}: {ratio}:1 (needs {min}:1)",
+        "customCss": {
+          "title": "Custom CSS",
+          "summary": "{count, plural, one {# block} other {# blocks}} on this page, {bytes, plural, one {# byte} other {# bytes}} in total.",
+          "warning": "Not covered by theme changes or by the assistant.",
+          "bytes": "{bytes, plural, one {# byte} other {# bytes}}"
+        }
       },
       "palette": {
         "groups": {
@@ -656,7 +717,8 @@
         "idInvalid": "Ids use lowercase letters, digits and dashes.",
         "removeFirst": "Remove it from every scheme first",
         "inUse": "{count, plural, one {In use in # place} other {In use in # places}}",
-        "delete": "Delete colour"
+        "delete": "Delete colour",
+        "frame": "Page frame"
       },
       "effects": {
         "siteWide": "Site-wide",
@@ -709,7 +771,95 @@
         "removeStop": "Remove stop {n}",
         "stop": "Stop {n}",
         "position": "Position",
-        "addStop": "Add stop"
+        "addStop": "Add stop",
+        "presets": {
+          "title": "Surfaces",
+          "description": "Layers of grain, light and artwork painted over a background. Pick one in a section's background, on a container or for the page canvas.",
+          "layers": "{count, plural, =0 {No layers} one {# layer} other {# layers}}",
+          "new": "New surface",
+          "all": "All surfaces",
+          "sampleBody": "Text stays on top of every layer.",
+          "schemes": "Preview in a colour scheme",
+          "layersTitle": "Layers",
+          "layersDescription": "The first layer in the list is on top.",
+          "addLayer": "Add a layer",
+          "full": "A surface can have up to {count} layers.",
+          "moveUp": "Move {name} up (layer {n})",
+          "moveDown": "Move {name} down (layer {n})",
+          "remove": "Remove {name} (layer {n})",
+          "kinds": {
+            "gradient": "Theme gradient",
+            "radial": "Pool of light",
+            "noise": "Grain",
+            "sparkle": "Specks",
+            "art": "Artwork"
+          },
+          "opacity": "Layer opacity",
+          "blend": "Blending",
+          "blends": {
+            "normal": "Normal",
+            "overlay": "Overlay",
+            "soft-light": "Soft light",
+            "multiply": "Multiply",
+            "screen": "Screen"
+          },
+          "frequency": "Fineness",
+          "frequencyHint": "Higher is finer.",
+          "octaves": "Detail",
+          "tile": "Tile size",
+          "density": "Specks per tile",
+          "dotSize": "Largest speck",
+          "shape": "Shape",
+          "shapes": {
+            "circle": "Circle",
+            "ellipse": "Ellipse"
+          },
+          "width": "Width",
+          "height": "Height",
+          "attach": "Positioned on",
+          "attachHint": "Page and screen apply to the page canvas. In a section, page means the section.",
+          "attaches": {
+            "section": "The section",
+            "page": "The whole page",
+            "viewport": "The screen, stays put while scrolling"
+          },
+          "media": "Artwork",
+          "mediaWide": "On wide screens",
+          "mediaHint": "Leave the second one empty to use the same artwork everywhere.",
+          "choose": "Choose: {slot}",
+          "clear": "Remove: {slot}",
+          "fit": "Fit",
+          "fits": {
+            "cover": "Fill and crop",
+            "contain": "Show it all",
+            "stretch": "Stretch to the edges"
+          },
+          "position": "Position",
+          "flip": "Mirror",
+          "flips": {
+            "none": "No",
+            "x": "Left to right",
+            "y": "Top to bottom",
+            "both": "Both ways"
+          },
+          "clip": "Show",
+          "clips": {
+            "full": "Everywhere",
+            "top": "Top half only",
+            "bottom": "Bottom half only"
+          },
+          "anchors": {
+            "top-left": "Top left",
+            "top": "Top",
+            "top-right": "Top right",
+            "left": "Left",
+            "center": "Center",
+            "right": "Right",
+            "bottom-left": "Bottom left",
+            "bottom": "Bottom",
+            "bottom-right": "Bottom right"
+          }
+        }
       },
       "transitions": {
         "stage": {
@@ -901,10 +1051,11 @@
           "motion": "Motion and layout",
           "doctor": "Palette Doctor",
           "brand": "Brand",
-          "gradients": "Gradients",
+          "gradients": "Surfaces and gradients",
           "decor": "Word highlights",
           "effects": "Effects",
-          "transitions": "Transitions"
+          "transitions": "Transitions",
+          "frame": "Page frame"
         },
         "groups": {
           "colours": "Colours",
@@ -927,7 +1078,7 @@
           "voice": "Voice",
           "empty": "Logo, favicon, sharing image, voice"
         },
-        "gradientsMeta": "{count, plural, one {# section background} other {# section backgrounds}}",
+        "gradientsMeta": "{surfaces, plural, one {# surface} other {# surfaces}} · {gradients, plural, one {# gradient} other {# gradients}}",
         "none": "None",
         "effectsActive": "Site-wide: {name}",
         "effectsCount": "{count, plural, one {# preset} other {# presets}}",
@@ -935,7 +1086,11 @@
         "instantTransition": "Pages swap instantly",
         "doctorErrors": "{errors} to fix · {warnings, plural, one {# warning} other {# warnings}}",
         "doctorWarnings": "{count, plural, one {# warning} other {# warnings}}",
-        "doctorOk": "All checks pass"
+        "doctorOk": "All checks pass",
+        "frame": {
+          "bands": "Bands, edge to edge",
+          "cards": "Cards on a canvas"
+        }
       },
       "panel": {
         "noTheme": "This site has no theme yet.",
@@ -972,6 +1127,175 @@
           "restored": "Version {version} restored to your draft",
           "restore": "Restore"
         }
+      },
+      "frame": {
+        "preview": "Preview of the page frame",
+        "previewWidth": "At {width} px wide",
+        "layoutTitle": "Page layout",
+        "layoutDescription": "Bands run edge to edge. Cards sit on a canvas with space around them. A section can still pick its own shape.",
+        "modes": {
+          "bands": "Bands",
+          "cards": "Cards"
+        },
+        "canvasScheme": "Canvas colours",
+        "canvasSchemeHint": "The scheme behind every section.",
+        "canvasSurface": "Surface on the canvas",
+        "canvasSurfaceHint": "Grain, a spotlight or artwork behind the whole page.",
+        "noSurface": "No surface",
+        "defaultScheme": "Default scheme",
+        "cardsTitle": "Cards",
+        "cardsDescription": "Applies to every section shown as a card.",
+        "cardsInBands": "Applies only to sections set to Card.",
+        "gutter": "Side space",
+        "gutterHint": "Between the edge of the screen and the cards.",
+        "gap": "Space between cards",
+        "radius": "Card corners",
+        "shadow": "Card shadow",
+        "none": "None",
+        "full": "Fully round",
+        "step": "{step} · {px} px",
+        "exact": "Exact px",
+        "exactOf": "{field}, exact px",
+        "browserTitle": "Around the page",
+        "browserDescription": "What the browser draws next to your page.",
+        "viewportColor": "Browser colour",
+        "viewportColorHint": "The phone's address bar, the area behind the notch and what shows when scrolling past the end.",
+        "browserDefault": "Browser default",
+        "viewportRadius": "Page corners",
+        "viewportRadiusHint": "Rounds the whole page. The browser colour shows in the corners.",
+        "selection": "Selected text",
+        "selectionHint": "Own colours when a visitor selects text.",
+        "background": "Background",
+        "text": "Text",
+        "scrollbar": "Scrollbar",
+        "scrollbarHint": "Own colours for the page scrollbar.",
+        "thumb": "Handle",
+        "track": "Track",
+        "toast": "Short messages",
+        "toastHint": "Where \"Copied\" and similar messages appear.",
+        "toasts": {
+          "bottom-center": "Bottom, centred",
+          "bottom-start": "Bottom left",
+          "top-center": "Top, centred"
+        }
+      }
+    },
+    "link": {
+      "kindOf": "{field}: type",
+      "action": "What it does",
+      "newTab": "Open in a new tab",
+      "kinds": {
+        "url": "Web address",
+        "page": "Page",
+        "product": "Product",
+        "collection": "Collection",
+        "anchor": "Section on this page",
+        "email": "E-mail",
+        "phone": "Phone call",
+        "whatsapp": "WhatsApp chat",
+        "maps": "Directions",
+        "action": "Action on the page"
+      },
+      "targets": {
+        "url": "Address",
+        "page": "Page slug",
+        "product": "Product slug",
+        "collection": "Collection slug",
+        "anchor": "Section anchor",
+        "email": "E-mail address",
+        "phone": "Phone number",
+        "whatsapp": "WhatsApp number",
+        "maps": "Street address"
+      },
+      "placeholders": {
+        "url": "https://example.com or /contact",
+        "page": "contact",
+        "product": "product-name",
+        "collection": "all",
+        "anchor": "opening-hours",
+        "email": "info@example.com",
+        "phone": "+32 470 12 34 56",
+        "whatsapp": "+32 470 12 34 56",
+        "maps": "Street 1, 1000 Brussels"
+      },
+      "hints": {
+        "whatsapp": "Write the number with its country code.",
+        "maps": "Phones open their maps app, computers open Google Maps.",
+        "anchor": "The anchor set on the section, without #."
+      },
+      "args": {
+        "message": "Message ready to send",
+        "copy": "Text to copy (this page's address when empty)",
+        "share": "Address to share (this page when empty)"
+      },
+      "actions": {
+        "share": "Share",
+        "copy": "Copy to clipboard",
+        "scroll-top": "Back to top",
+        "back": "Previous page",
+        "open-chat": "Open the chat",
+        "install-app": "Install as an app",
+        "open-consent": "Cookie choices"
+      },
+      "actionHints": {
+        "share": "Opens the share menu of the device, or copies the address where there is none.",
+        "copy": "Confirms with a short message.",
+        "scroll-top": "Scrolls back to the start of the page.",
+        "back": "Leads home when the visitor came from another site.",
+        "open-chat": "Hidden on pages without the chat. Shown as inactive here when the chat sits in another section group.",
+        "install-app": "Hidden until the site can be installed as an app.",
+        "open-consent": "Hidden until the site asks for cookie consent."
+      }
+    },
+    "tune": {
+      "title": "Fine-tune",
+      "tuned": "Tuned",
+      "tunedLabel": "{label} · tuned",
+      "hint": "Small corrections to this block at the selected screen width. With this group focused, the arrow keys move the block by 1 px, or 10 with Shift.",
+      "auto": "Auto",
+      "unitOf": "{field}: unit",
+      "resetBreakpoint": "Reset this width",
+      "resetAll": "Reset all",
+      "keys": {
+        "x": "Offset X",
+        "y": "Offset Y",
+        "scale": "Scale",
+        "rotate": "Rotate",
+        "origin": "Pivot",
+        "width": "Width",
+        "maxWidth": "Max width",
+        "minWidth": "Min width",
+        "minHeight": "Min height",
+        "mt": "Margin top",
+        "mb": "Margin bottom",
+        "ml": "Margin start",
+        "mr": "Margin end",
+        "order": "Order",
+        "z": "Layer",
+        "opacity": "Opacity",
+        "hide": "Visibility"
+      },
+      "hide": {
+        "followShown": "Shown (as on smaller widths)",
+        "followHidden": "Hidden (as on smaller widths)",
+        "hidden": "Hidden",
+        "shown": "Shown"
+      },
+      "origins": {
+        "top-left": "Top left",
+        "top": "Top",
+        "top-right": "Top right",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right",
+        "bottom-left": "Bottom left",
+        "bottom": "Bottom",
+        "bottom-right": "Bottom right"
+      },
+      "css": {
+        "label": "Custom CSS",
+        "hint": "Applies to this block only. Write declarations and nested rules; & is the block itself.",
+        "rejected": "Not applied: {reason}"
       }
     }
   }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
+import { DocumentFonts, NodeStyles, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
 import type { CollectionHeaderData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
 import { QuboRender } from "@qubo/blocks/render";
 import { runtimeTheme } from "@qubo/blocks/runtime";
@@ -48,9 +48,9 @@ function toDetail(p: ProductDetail): ProductDetailData {
 
 const empty: RenderDocument = { root: { props: {} }, content: [] };
 
-/** Header + body + footer as one document, so the theme root and styles are emitted once. */
+/** Header + body + footer + overlay as one document, so the theme root and styles are emitted once. */
 function compose(sf: Storefront, body: RenderDocument): DocumentData {
-  const parts = [sf.header ?? empty, body, sf.footer ?? empty];
+  const parts = [sf.header ?? empty, body, sf.footer ?? empty, sf.overlay ?? empty];
   return {
     root: body.root ?? { props: {} },
     content: parts.flatMap((p) => p.content ?? []),
@@ -321,10 +321,16 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     rememberMode: true,
     data: blockData,
     ...(sf.assistant ? { assistant: sf.assistant } : {}),
+    ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
   };
   return (
     <>
       <QuboRender registry={registry} data={data} metadata={metadata} />
+      {sf.theme ? <DocumentFonts theme={sf.theme} data={[sf.header as DocumentData | null, body as DocumentData, sf.footer as DocumentData | null, sf.overlay as DocumentData | null]} registry={registry} /> : null}
+      <NodeStyles name="header" data={sf.header as DocumentData | null} registry={registry} />
+      <NodeStyles name="page" data={body as DocumentData} registry={registry} />
+      <NodeStyles name="footer" data={sf.footer as DocumentData | null} registry={registry} />
+      <NodeStyles name="overlay" data={sf.overlay as DocumentData | null} registry={registry} />
       <FormEnhancer />
       <SiteRuntime theme={runtimeTheme(sf.theme, pageSettings(body.root?.props))} />
       <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />

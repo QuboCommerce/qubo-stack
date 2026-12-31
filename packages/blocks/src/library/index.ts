@@ -1,6 +1,8 @@
 import { createRegistry } from "../core";
+import { actionBlocks } from "./actions";
 import { elementBlocks } from "./elements";
 import { layoutBlocks } from "./layout";
+import { tabsBlocks } from "./tabs";
 import { composableSections } from "./sections/composable";
 import { listSections } from "./sections/lists";
 import { dataSections, formSections, siteSections } from "./sections/more";
@@ -11,7 +13,10 @@ import { chatBlocks } from "./sections/chat";
 import { ChapterMasthead, chapterSections } from "./kits/chapters";
 
 export * from "./elements";
+export * from "./actions";
+export * from "./consent";
 export * from "./layout";
+export * from "./tabs";
 export * from "./sections/composable";
 export * from "./sections/lists";
 export * from "./sections/more";
@@ -40,7 +45,10 @@ export const library = [
   ChapterMasthead,
   ...chapterSections,
   ...layoutBlocks,
+  ...tabsBlocks,
   ...elementBlocks,
+  ...actionBlocks,
 ];
 
 export const registry = createRegistry(library);
+export { documentFontUses, DocumentFonts } from "./type";

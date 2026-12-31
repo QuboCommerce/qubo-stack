@@ -1,8 +1,13 @@
+import { fontRoles } from "@qubo/stylekit";
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linkTarget, mapResponsive, resolveLink, resolveMedia, responsiveStyle, toResponsive, type Responsive } from "../core";
+import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
+import { documentWords } from "./document-words";
 import { IconGlyph, iconNames } from "./icons";
-import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize } from "./shared";
+import { breaksHelp, typeFields, typeStyle } from "./type";
+import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
+import { VideoControls, VideoLoader, videoSources } from "./video-player";
+import { consentGate } from "./consent";
 
 const align = () => f.select(alignOptions, { label: "Alignment", default: "inherit", group: "layout" });
 
@@ -14,18 +19,25 @@ export const Eyebrow = defineBlock({
   icon: "tag",
   fields: {
     text: f.text({ label: "Text", default: "New season", maxLength: 80 }),
+    breaks: f.breaks("text", { description: breaksHelp }),
     icon: f.icon({ label: "Icon" }),
     look: f.select(["text", "pill"], { label: "Look", default: "text", group: "style" }),
+    ...typeFields,
     align: align(),
   },
-  render: ({ text, icon, look, align: a }) => (
-    <p className="qb-eyebrow qb-font-accent" data-look={look} style={{ textAlign: textAlign(a) }}>
-      <span>
-        {icon ? <IconGlyph name={icon} size="1em" /> : null}
-        {text}
-      </span>
-    </p>
-  ),
+  render: ({ text, breaks, icon, look, align: a, ...type }, ctx) => {
+    const { className, style, attributes } = typeStyle(type);
+    const lines = linesAttribute(textOf(text), breaks);
+    const content = <Decorated text={text} breaks={breaks} metadata={ctx.metadata} />;
+    return (
+      <p {...nodeRoot(ctx)} className={cx("qb-eyebrow qb-font-accent", className)} data-look={look} {...attributes} {...lines} style={{ textAlign: textAlign(a), ...style }}>
+        <span>
+          {icon ? <IconGlyph name={icon} size="1em" /> : null}
+          {lines["data-lines"] ? <span>{content}</span> : content}
+        </span>
+      </p>
+    );
+  },
 });
 
 const levelDefaults: Record<string, number> = { h1: 5, h2: 4, h3: 3, h4: 2, p: 1 };
@@ -42,9 +54,11 @@ export const Heading = defineBlock({
       label: "Highlight",
       description: "Marks words of the heading with a theme highlight (colour, squiggle, brush, circle...). Pick the words per language.",
     }),
+    breaks: f.breaks("text", { description: breaksHelp }),
     level: f.select(["h1", "h2", "h3", "h4", "p"], { label: "Level", default: "h2", group: "style" }),
     size: f.responsive(f.select(["auto", "1", "2", "3", "4", "5", "6"], { label: "Size", default: "auto", group: "style" })),
     font: f.select(["heading", "display", "accent", "body"], { label: "Font", default: "heading", group: "style" }),
+    ...typeFields,
     align: f.responsive(align()),
     balance: f.toggle({ label: "Balance lines", default: true, group: "advanced" }),
   },
@@ -57,7 +71,9 @@ export const Heading = defineBlock({
     }),
     3: toResponsive("size", "align"),
   },
-  render: ({ text, decor, level, size, font, align: a, balance }, ctx) => {
+  render: ({ text, decor, breaks, level, size, font, align: a, balance, ...type }, ctx) => {
+    const own = typeStyle(type);
+    const lines = linesAttribute(textOf(text), breaks);
     const Tag = level as "h1";
     const responsive = responsiveStyle({
       size: mapResponsive(size, (s) => typeSize(s === "auto" ? levelDefaults[level]! : s)),
@@ -65,14 +81,20 @@ export const Heading = defineBlock({
     });
     return (
       <Tag
-        className={cx("qb-heading", `qb-font-${font}`, responsive.className)}
-        style={{ ...responsive.style, textWrap: balance ? "balance" : "wrap" }}
+        {...nodeRoot(ctx)}
+        className={cx("qb-heading", `qb-font-${font}`, responsive.className, own.className)}
+        {...own.attributes}
+        {...lines}
+        // Composed lines switch the class's balancing off per breakpoint, which an inline value would block.
+        style={{ ...responsive.style, ...own.style, textWrap: !balance ? "wrap" : lines["data-lines"] ? undefined : "balance" }}
       >
-        <Decorated text={text} decor={decor} metadata={ctx.metadata} />
+        <Decorated text={text} decor={decor} breaks={breaks} metadata={ctx.metadata} />
       </Tag>
     );
   },
 });
+
+const measures = { prose: undefined, wide: "90ch", full: "none" };
 
 export const Text = defineBlock({
   name: "Text",
@@ -93,23 +115,27 @@ export const Text = defineBlock({
         { label: "Size", default: "0", group: "style" },
       ),
     ),
-    tone: f.select(["default", "muted"], { label: "Tone", default: "default", group: "style" }),
+    ...typeFields,
     align: f.responsive(align()),
-    measure: f.select(["prose", "full"], { label: "Line length", default: "prose", group: "layout" }),
+    measure: f.select(["prose", "wide", "full"], { label: "Line length", default: "prose", group: "layout" }),
+    numbered: f.toggle({ label: "Number the headings", description: "For legal documents: heading 2 becomes \"Article 1\", heading 3 \"1.1\".", group: "style" }),
   },
   version: 2,
   migrate: { 2: toResponsive("size", "align") },
-  render: ({ body, size, tone, align: a, measure }) => {
+  render: ({ body, size, align: a, measure, numbered, ...type }, ctx) => {
+    const own = typeStyle(type);
     const responsive = responsiveStyle({
       size: mapResponsive(size, typeSize),
       text: mapResponsive(a, textAlign),
-      ...(measure === "prose" ? { mx: mapResponsive(a, (v) => (v === "center" ? "auto" : undefined)) } : {}),
+      ...(measure !== "full" ? { mx: mapResponsive(a, (v) => (v === "center" ? "auto" : undefined)) } : {}),
     });
+    const word = numbered ? ({ "--qb-article": JSON.stringify(documentWords(ctx.metadata).article) } as CSSProperties) : undefined;
     return (
       <Richtext
+        root={{ ...nodeRoot(ctx), ...own.attributes }}
         value={body}
-        className={cx(tone === "muted" && "qb-muted", responsive.className)}
-        style={{ ...responsive.style, maxWidth: measure === "full" ? "none" : undefined }}
+        className={cx(own.className, numbered && "qb-numbered", responsive.className)}
+        style={{ ...responsive.style, ...own.style, ...word, maxWidth: measures[measure] }}
       />
     );
   },
@@ -129,19 +155,25 @@ export const Button = defineBlock({
     icon: f.icon({ label: "Icon" }),
     iconPosition: f.select(["end", "start"], { label: "Icon position", default: "end", group: "style" }),
     size: f.select(["sm", "md", "lg"], { label: "Size", default: "md", group: "style" }),
+    font: f.select([{ value: "inherit", label: "Button style" }, ...fontRoles], { label: "Label font", default: "inherit", group: "style" }),
     fullWidth: f.toggle({ label: "Full width", group: "layout" }),
   },
-  render: ({ label, link, emphasis, buttonStyle, icon, iconPosition, size, fullWidth }, ctx) => {
+  render: ({ label, link, emphasis, buttonStyle, icon, iconPosition, size, font, fullWidth }, ctx) => {
     const href = resolveLink(link, ctx.metadata);
     const glyph = icon ? <IconGlyph name={icon} size="1.1em" /> : null;
+    const style = {
+      ...(font === "inherit" ? {} : { "--qb-btn-font": `var(--qb-font-${font})`, fontStyle: `var(--qb-font-${font}-style, normal)` }),
+      ...(fullWidth ? { width: "100%" } : {}),
+    } as CSSProperties;
     return (
       <a
+        {...nodeRoot(ctx)}
         className="qb-button"
         href={ctx.isEditing ? undefined : href}
         data-emphasis={emphasis}
         data-button-style={buttonStyle || undefined}
         data-size={size}
-        style={fullWidth ? { width: "100%" } : undefined}
+        style={Object.keys(style).length ? style : undefined}
         {...linkTarget(link)}
       >
         {iconPosition === "start" ? glyph : null}
@@ -173,9 +205,9 @@ export const ButtonGroup = defineBlock({
   },
   version: 2,
   migrate: { 2: toResponsive("align") },
-  render: ({ buttons: Buttons, align: a, gap: g, stackOnMobile }) => {
+  render: ({ buttons: Buttons, align: a, gap: g, stackOnMobile }, ctx) => {
     const { className, style } = responsiveStyle({ justify: mapResponsive(a, (v) => (v === "start" ? "flex-start" : v === "end" ? "flex-end" : "center")) });
-    return <Buttons className={cx("qb-button-group", stackOnMobile && "qb-stack-mobile", className)} style={{ ...style, gap: gap(g) }} />;
+    return <Buttons {...slotRoot(ctx)} className={cx("qb-button-group", stackOnMobile && "qb-stack-mobile", className)} style={{ ...style, gap: gap(g) }} />;
   },
 });
 
@@ -226,6 +258,7 @@ function MediaFigure({
   captionStyle,
   annotations,
   ctx,
+  root,
   children,
 }: {
   fx: MediaFxValues;
@@ -237,6 +270,7 @@ function MediaFigure({
   captionStyle?: string;
   annotations?: Annotation[];
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
+  root?: NodeRoot;
   children: ReactNode;
 }) {
   const pins = (annotations ?? []).filter((a) => a.label);
@@ -277,6 +311,7 @@ function MediaFigure({
       onFrame={onFrame}
       after={legend}
       ctx={ctx}
+      root={root}
     >
       {children}
     </MediaFigureBase>
@@ -315,6 +350,7 @@ function MediaFigureBase({
   onFrame,
   after,
   ctx,
+  root,
   children,
 }: {
   fx: MediaFxValues;
@@ -330,6 +366,7 @@ function MediaFigureBase({
   /** Below the frame, before a caption (annotation legend). */
   after?: ReactNode;
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
+  root?: NodeRoot;
   children: ReactNode;
 }) {
   const maskSrc = fx.mask === "custom" ? resolveMedia(fx.maskImage, ctx.metadata)?.src : undefined;
@@ -338,6 +375,7 @@ function MediaFigureBase({
   const overlay = caption && captionPosition === "overlay";
   return (
     <figure
+      {...root}
       className="qb-figure"
       data-annotated={annotated || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
@@ -418,7 +456,7 @@ export const Image = defineBlock({
   render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority }, ctx) => {
     const media = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
-    if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} />;
+    if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const img = (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -445,6 +483,7 @@ export const Image = defineBlock({
         captionStyle={captionStyle}
         annotations={annotations}
         ctx={ctx}
+        root={nodeRoot(ctx)}
       >
         {href && !ctx.isEditing ? (
           <a className="qb-media-link" href={href} {...linkTarget(link)}>
@@ -461,51 +500,96 @@ export const Image = defineBlock({
 export const Video = defineBlock({
   name: "Video",
   label: "Video",
-  description: "Self-hosted video file with poster; plays muted on a loop like a GIF or shows controls. Same shapes, reveal and parallax as images.",
+  description:
+    "Self-hosted video file with poster: a muted loop like a GIF, or a player with browser, minimal or no controls. Free content can sit on top. Same shapes, reveal and parallax as images.",
   category: "elements",
   icon: "video",
   fields: {
     video: f.media({ label: "Video", accept: "video", translatableAlt: false }),
+    videoAlt: f.media({
+      label: "Second format (optional)",
+      accept: "video",
+      translatableAlt: false,
+      description: "The same video as WebM next to MP4, or the other way round. Each browser loads only one: WebM when it can.",
+    }),
     mobileVideo: f.media({ label: "Mobile video (optional)", accept: "video", translatableAlt: false }),
+    mobileVideoAlt: f.media({ label: "Mobile video, second format (optional)", accept: "video", translatableAlt: false }),
     poster: f.media({ label: "Poster image", translatableAlt: false }),
     mode: f.select(
       [
         { value: "ambient", label: "Loop like a GIF" },
         { value: "player", label: "Player with controls" },
       ],
-      { label: "Mode", default: "ambient", description: "Loops play muted, pause off-screen and show the poster when reduced motion is on." },
+      { label: "Mode", default: "ambient", description: "Both pause off-screen. Loops play muted and show the poster when reduced motion is on." },
     ),
+    controls: f.select(
+      [
+        { value: "native", label: "Browser" },
+        { value: "minimal", label: "Minimal" },
+        { value: "none", label: "None" },
+      ],
+      { label: "Controls (player)", default: "native", description: "Minimal: a play button on the picture, mute and a progress line. None: starts on its own, muted." },
+    ),
+    autoplay: f.toggle({ label: "Start on its own (player)", description: "Starts muted, because browsers block sound until the visitor taps." }),
+    loop: f.toggle({ label: "Repeat (player)", description: "Off: the video stops at the end." }),
+    overlay: f.slot({ label: "On top of the video" }),
+    overlayAnchor: f.anchor({ label: "Position on the video", default: "bottom-left" }),
     aspect: f.responsive(f.select(aspectOptions, { label: "Aspect ratio", default: "16/9", group: "style" })),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
+    shadow: f.select(["none", "sm", "md", "lg"], { label: "Shadow", default: "none", group: "style" }),
+    loading: f.select(
+      [
+        { value: "none", label: "None" },
+        { value: "pulse", label: "Pulse" },
+        { value: "icon", label: "Brand mark" },
+      ],
+      { label: "While loading", default: "none", group: "style", description: "Shown on the frame until the video can play." },
+    ),
     ...mediaFx,
     caption: f.text({ label: "Caption" }),
   },
   version: 2,
   migrate: { 2: toResponsive("aspect") },
-  render: ({ video, mobileVideo, poster, mode, aspect, radius, mask, maskImage, reveal, parallax, caption }, ctx) => {
-    const src = resolveMedia(video, ctx.metadata);
-    if (!src) return <Empty label="Choose a video" ctx={ctx} minHeight={180} />;
-    const mobile = resolveMedia(mobileVideo, ctx.metadata);
+  render: (
+    { video, videoAlt, mobileVideo, mobileVideoAlt, poster, mode, controls, autoplay, loop, overlay: Overlay, overlayAnchor, aspect, radius, shadow, loading, mask, maskImage, reveal, parallax, caption },
+    ctx,
+  ) => {
+    const sources = videoSources({ wide: [video, videoAlt], phone: [mobileVideo, mobileVideoAlt] }, ctx.metadata);
+    const main = sources.filter((s) => !s.media).at(-1);
+    if (!main) return <Empty label="Choose a video" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const posterMedia = resolveMedia(poster, ctx.metadata);
     const ambient = mode === "ambient";
+    // Without controls nobody could start it. Autoplay is always muted.
+    const auto = ambient || autoplay || controls === "none";
     return (
-      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} caption={caption} ctx={ctx}>
+      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} caption={caption} ctx={ctx} root={nodeRoot(ctx)}>
         <video
+          // A playing element ignores new sources, so the editor needs a fresh one.
+          key={sources.map((s) => s.src).join()}
           className="qb-video"
           poster={posterMedia?.src}
-          autoPlay={ambient}
-          muted={ambient}
-          loop={ambient}
+          autoPlay={auto}
+          muted={auto}
+          loop={ambient || loop}
           playsInline
-          controls={!ambient}
+          controls={!ambient && controls === "native"}
           disablePictureInPicture={ambient || undefined}
           data-ambient={ambient || undefined}
-          preload={ambient ? "auto" : "metadata"}
+          data-player={ambient ? undefined : controls}
+          data-loading={loading !== "none" ? loading : undefined}
+          data-shadow={shadow !== "none" ? shadow : undefined}
+          preload={auto || loading !== "none" ? "auto" : "metadata"}
           style={{ objectPosition: posterMedia?.objectPosition }}
         >
-          {mobile ? <source src={mobile.src} media="(max-width: 767px)" /> : null}
-          <source src={src.src} />
+          {sources.map((s, i) => (
+            <source key={i} src={s.src} type={s.type} media={s.media} />
+          ))}
         </video>
+        {loading !== "none" ? <VideoLoader look={loading} meta={ctx.metadata} /> : null}
+        {!ambient && controls === "minimal" ? (
+          <VideoControls autoplay={auto} src={main.src} muteSide={overlayAnchor === "bottom-right" ? "start" : "end"} meta={ctx.metadata} />
+        ) : null}
+        <Overlay className="qb-video-overlay" minEmptyHeight={48} style={{ ...anchorFlex(overlayAnchor, "column"), textAlign: textAlignOf(overlayAnchor) }} />
       </MediaFigure>
     );
   },
@@ -523,8 +607,8 @@ export const Icon = defineBlock({
     tone: f.select(["text", "primary", "accent", "muted"], { label: "Color", default: "primary", group: "style" }),
     framed: f.toggle({ label: "Framed", default: true, group: "style" }),
   },
-  render: ({ icon, size, tone, framed }) => (
-    <span className="qb-icon" data-size={size} data-tone={tone} data-framed={framed || undefined}>
+  render: ({ icon, size, tone, framed }, ctx) => (
+    <span {...nodeRoot(ctx)} className="qb-icon" data-size={size} data-tone={tone} data-framed={framed || undefined}>
       <IconGlyph name={icon} size="1em" />
     </span>
   ),
@@ -540,8 +624,8 @@ export const Badge = defineBlock({
     text: f.text({ label: "Text", default: "New", maxLength: 40 }),
     tone: f.select(["primary", "accent", "neutral", "outline"], { label: "Tone", default: "accent", group: "style" }),
   },
-  render: ({ text, tone }) => (
-    <span className="qb-badge qb-font-accent" data-tone={tone}>
+  render: ({ text, tone }, ctx) => (
+    <span {...nodeRoot(ctx)} className="qb-badge qb-font-accent" data-tone={tone}>
       {text}
     </span>
   ),
@@ -558,8 +642,8 @@ export const Stat = defineBlock({
     label: f.text({ label: "Label", default: "Years of experience" }),
     align: align(),
   },
-  render: ({ value, label, align: a }) => (
-    <div className="qb-stat" style={{ textAlign: textAlign(a) }}>
+  render: ({ value, label, align: a }, ctx) => (
+    <div {...nodeRoot(ctx)} className="qb-stat" style={{ textAlign: textAlign(a) }}>
       <div className="qb-stat-value qb-font-display">{value}</div>
       <div className="qb-muted">{label}</div>
     </div>
@@ -588,10 +672,10 @@ export const List = defineBlock({
     marker: f.select(["check", "bullet", "number", "icon"], { label: "Marker", default: "check", group: "style" }),
     gap: f.step("space", { label: "Gap", default: "2xs", max: "md" }),
   },
-  render: ({ items, marker, gap: g }) => {
+  render: ({ items, marker, gap: g }, ctx) => {
     const Tag = marker === "number" ? "ol" : "ul";
     return (
-      <Tag className="qb-list" data-marker={marker} style={{ gap: gap(g) }}>
+      <Tag {...nodeRoot(ctx)} className="qb-list" data-marker={marker} style={{ gap: gap(g) }}>
         {items.map((item, i) => (
           <li key={i}>
             {marker === "check" || (marker === "icon" && item.icon) ? (
@@ -622,7 +706,7 @@ export const QuoteBlock = defineBlock({
   render: ({ quote, author, role, avatar, rating, size }, ctx) => {
     const img = resolveMedia(avatar, ctx.metadata);
     return (
-      <figure className="qb-quote" data-size={size}>
+      <figure {...nodeRoot(ctx)} className="qb-quote" data-size={size}>
         {rating > 0 ? (
           <div className="qb-rating" aria-label={`${rating} out of 5`}>
             {Array.from({ length: 5 }, (_, i) => (
@@ -647,33 +731,38 @@ export const QuoteBlock = defineBlock({
 });
 
 /** Only these hosts may be embedded; anything else renders nothing. */
-export const embedProviders: { name: string; match: RegExp; toSrc: (url: URL) => string | null }[] = [
+export const embedProviders: { name: string; match: RegExp; consent: ConsentChoice; toSrc: (url: URL) => string | null }[] = [
   {
     name: "YouTube",
     match: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/,
+    consent: "marketing",
     toSrc: (u) => {
       const id = u.hostname.includes("youtu.be") ? u.pathname.slice(1) : u.searchParams.get("v") ?? u.pathname.split("/").pop();
       return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
     },
   },
-  { name: "Vimeo", match: /(^|\.)vimeo\.com$/, toSrc: (u) => `https://player.vimeo.com/video/${u.pathname.split("/").filter(Boolean).pop()}` },
-  { name: "Google Maps", match: /(^|\.)google\.[a-z.]+$/, toSrc: (u) => (u.pathname.startsWith("/maps") ? u.toString() : null) },
-  { name: "Spotify", match: /(^|\.)spotify\.com$/, toSrc: (u) => `https://open.spotify.com/embed${u.pathname.replace(/^\/embed/, "")}` },
-  { name: "Calendly", match: /(^|\.)calendly\.com$/, toSrc: (u) => u.toString() },
-  { name: "Typeform", match: /(^|\.)typeform\.com$/, toSrc: (u) => u.toString() },
-  { name: "Salonized", match: /(^|\.)salonized\.com$/, toSrc: (u) => u.toString() },
+  { name: "Vimeo", match: /(^|\.)vimeo\.com$/, consent: "marketing", toSrc: (u) => `https://player.vimeo.com/video/${u.pathname.split("/").filter(Boolean).pop()}` },
+  { name: "Google Maps", match: /(^|\.)google\.[a-z.]+$/, consent: "functional", toSrc: (u) => (u.pathname.startsWith("/maps") ? u.toString() : null) },
+  { name: "Spotify", match: /(^|\.)spotify\.com$/, consent: "marketing", toSrc: (u) => `https://open.spotify.com/embed${u.pathname.replace(/^\/embed/, "")}` },
+  { name: "Calendly", match: /(^|\.)calendly\.com$/, consent: "functional", toSrc: (u) => u.toString() },
+  { name: "Typeform", match: /(^|\.)typeform\.com$/, consent: "functional", toSrc: (u) => u.toString() },
+  { name: "Salonized", match: /(^|\.)salonized\.com$/, consent: "functional", toSrc: (u) => u.toString() },
 ];
 
-export function embedSrc(raw: string): string | null {
+/** The frame of an allowed address, who serves it and what a visitor agrees to by loading it. */
+export function embedOf(raw: string): { src: string; provider: string; consent: ConsentChoice } | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:") return null;
     const provider = embedProviders.find((p) => p.match.test(url.hostname));
-    return provider ? provider.toSrc(url) : null;
+    const src = provider?.toSrc(url);
+    return provider && src ? { src, provider: provider.name, consent: provider.consent } : null;
   } catch {
     return null;
   }
 }
+
+export const embedSrc = (raw: string): string | null => embedOf(raw)?.src ?? null;
 
 export const Embed = defineBlock({
   name: "Embed",
@@ -688,17 +777,23 @@ export const Embed = defineBlock({
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
   },
   render: ({ url, title, aspect, radius }, ctx) => {
-    const src = embedSrc(url);
-    if (!src) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} />;
-    return (
-      <iframe
-        className="qb-embed"
-        src={src}
-        title={title}
-        loading="lazy"
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-        style={{ aspectRatio: aspect, borderRadius: `var(--qb-radius-${radius})` }}
-      />
+    const embed = embedOf(url);
+    if (!embed) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
+    const style = { aspectRatio: aspect, borderRadius: `var(--qb-radius-${radius})` };
+    return consentGate(
+      ctx,
+      { category: embed.consent, root: nodeRoot(ctx), link: { href: url, label: embed.provider }, style },
+      ({ root, load }) => (
+        <iframe
+          {...root}
+          className="qb-embed"
+          {...load(embed.src)}
+          title={title}
+          loading="lazy"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          style={style}
+        />
+      ),
     );
   },
 });
@@ -744,7 +839,7 @@ export const Card = defineBlock({
     const img = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
     return (
-      <article className="qb-card" data-look={look} data-linked={href ? true : undefined} data-hover={hover !== "none" ? hover : undefined}>
+      <article {...nodeRoot(ctx)} className="qb-card" data-look={look} data-linked={href ? true : undefined} data-hover={hover !== "none" ? hover : undefined}>
         {img ? (
           <div className="qb-card-figure">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -785,7 +880,7 @@ export const Price = defineBlock({
       minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     });
     return (
-      <p className="qb-price" data-size={size}>
+      <p {...nodeRoot(ctx)} className="qb-price" data-size={size}>
         {prefix ? <span className="qb-muted">{prefix} </span> : null}
         <strong className="qb-font-display">{fmt.format(amount)}</strong>
         {compareAt > amount ? <s className="qb-muted">{fmt.format(compareAt)}</s> : null}
@@ -818,7 +913,7 @@ export const Logo = defineBlock({
     );
     const href = resolveLink(link, ctx.metadata);
     return (
-      <a className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href}>
+      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
         {inner}
       </a>
     );
@@ -846,7 +941,7 @@ export const Avatar = defineBlock({
       .slice(0, 2)
       .toUpperCase();
     return (
-      <div className="qb-avatar-block" data-size={size}>
+      <div {...nodeRoot(ctx)} className="qb-avatar-block" data-size={size}>
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="qb-avatar" {...imgSource(img.src, "96px", img.width)} alt={img.alt || name} />
@@ -889,8 +984,8 @@ export const Specs = defineBlock({
     ),
     columns: f.select(["1", "2"], { label: "Columns on wide screens", default: "1", group: "style" }),
   },
-  render: ({ title, rows, note, values, columns }) => (
-    <div className="qb-specs" data-values={values} data-columns={columns}>
+  render: ({ title, rows, note, values, columns }, ctx) => (
+    <div {...nodeRoot(ctx)} className="qb-specs" data-values={values} data-columns={columns}>
       {title ? <p className="qb-specs-title qb-font-accent">{title}</p> : null}
       <dl>
         {rows

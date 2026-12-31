@@ -13,14 +13,14 @@ host (see `qubo-hosts-and-urls`).
 - `document` holds Puck JSON (`draft_data`, `published_data`), kinds: template, page,
   section group. `template` maps a kind (`home`, `product`, `collection`, `collection_list`,
   `search`, `cart`, `account`, `not_found`, ...) to a document per site. `section_group`
-  holds header and footer.
-- Public read API: `GET /v1/render/layout` (site, header, footer, theme) and
+  holds header, footer and overlay (floats over every page).
+- Public read API: `GET /v1/render/layout` (site, header, footer, overlay, theme) and
   `GET /v1/render/pages/*` in `packages/api/src/routes/studio.ts`. Client methods
   `getLayout`, `getTemplate`, `getPage` in `@qubo/storefront`.
 
 ## Render path
 
-`lib/render.tsx` composes header + body + footer into one Puck document and injects the
+`lib/render.tsx` composes header + body + footer + overlay into one Puck document and injects the
 theme once (`themedRoot`). `loadBlockData` fills data-driven blocks before render
 (ProductGrid: `collection` / `manual` / newest; prices via `Intl.NumberFormat` with the
 site locale and currency; SiteTree: home + published pages from `getSitemap()` and the

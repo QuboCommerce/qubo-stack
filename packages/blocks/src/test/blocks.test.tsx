@@ -150,6 +150,79 @@ describe("rendering", () => {
     expect(html).toContain(".qb-grid"); // block CSS inlined
   });
 
+  describe("section shape", () => {
+    const cards = { ...hmFroidTheme, frame: { ...hmFroidTheme.frame, mode: "cards" as const } };
+    const tag = (theme: typeof hmFroidTheme, type: string, section: Record<string, unknown> = {}) => {
+      const html = renderToString(<QuboRender registry={registry} data={doc({ type, props: { id: "x", section } })} metadata={{ theme }} />);
+      return html.match(new RegExp(`<section[^>]*data-block="${type}"[^>]*>`))![0];
+    };
+
+    it("follows the frame unless the section picks its own", () => {
+      expect(tag(hmFroidTheme, "Hero")).not.toMatch(/data-shape|data-corners|data-clip/);
+      expect(tag(cards, "Hero")).toContain('data-shape="card"');
+      expect(tag(cards, "Hero", { shape: "band" })).not.toContain("data-shape");
+      expect(tag(hmFroidTheme, "Hero", { shape: "card" })).toContain('data-shape="card"');
+    });
+
+    it("keeps the site header a band unless it is told otherwise", () => {
+      expect(tag(cards, "SiteHeader")).not.toContain("data-shape");
+      expect(tag(cards, "SiteHeader", { shape: "bare" })).toContain('data-shape="bare"');
+    });
+
+    it("gives a card the default scheme so the canvas never shows through it", () => {
+      expect(tag(cards, "Hero")).toContain(`data-scheme="${cards.defaultScheme}"`);
+      expect(tag(cards, "Hero", { shape: "bare" })).not.toContain("data-scheme");
+      expect(tag(cards, "Hero", { shape: "bare", scheme: "graphite" })).toContain('data-scheme="graphite"');
+    });
+
+    it("rounds the chosen sides and clips unless art may overflow", () => {
+      expect(tag(cards, "Hero")).toMatch(/data-clip="true"/);
+      expect(tag(cards, "Hero")).not.toContain("data-corners");
+      expect(tag(cards, "Hero", { corners: { top: true, bottom: false } })).toContain('data-corners="top"');
+      expect(tag(cards, "Hero", { corners: { top: false, bottom: false } })).toContain('data-corners="none"');
+      expect(tag(cards, "Hero", { clip: false })).not.toContain("data-clip");
+    });
+  });
+
+  it("paints the page with the canvas scheme of the frame", () => {
+    const theme = { ...hmFroidTheme, frame: { ...hmFroidTheme.frame, mode: "cards" as const, canvasScheme: "graphite" } };
+    expect(renderToString(<ThemeRoot theme={theme}>x</ThemeRoot>)).toMatch(/^<div data-theme="hm-froid" data-scheme="graphite" data-frame="cards"/);
+    expect(renderToString(<ThemeRoot theme={hmFroidTheme}>x</ThemeRoot>)).toContain(`data-scheme="${hmFroidTheme.defaultScheme}" data-frame="bands"`);
+  });
+
+  describe("surfaces", () => {
+    const layers = (html: string) => [...html.matchAll(/class="qb-surface-layer" data-surface="([^"]+)" data-layer="(\d)"/g)].map((m) => `${m[1]}/${m[2]}`);
+    const render = (node: SlotNode) => renderToString(<QuboRender registry={registry} data={doc(node)} metadata={{ theme: hmFroidTheme }} />);
+
+    it("paints a section between its texture and its effect", () => {
+      const html = render({ type: "Hero", props: { id: "x", section: { background: { gradient: "glow", texture: "brushed-lines", surface: "grain-sand" }, effect: "first-snow" } } });
+      expect(layers(html)).toEqual(["grain-sand/0", "grain-sand/1", "grain-sand/2", "grain-sand/3"]);
+      const order = ['data-gradient="brushed-lines"', 'data-surface="grain-sand" data-layer="0"', 'data-layer="3"', 'data-effect="first-snow"'].map((s) => html.lastIndexOf(s));
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(order[0]).toBeGreaterThan(0);
+    });
+
+    it("paints a container, which then hosts the layers", () => {
+      const html = render({ type: "Container", props: { id: "x", surface: "grain-card" } });
+      expect(html).toMatch(/class="qb-box"[^>]*data-surface-host=""[^>]*><div class="qb-surface-layer" data-surface="grain-card"/);
+      expect(render({ type: "Container", props: { id: "x" } })).not.toMatch(/class="qb-box"[^>]*data-surface-host/);
+    });
+
+    it("paints the canvas of the page and pins viewport layers", () => {
+      const pinned = { ...hmFroidTheme.surfaces.presets.find((s) => s.id === "spotlight")!, id: "pinned" };
+      pinned.layers = pinned.layers.map((l) => ({ ...l, attach: "viewport" as const }));
+      const theme = { ...hmFroidTheme, surfaces: { ...hmFroidTheme.surfaces, presets: [pinned] }, frame: { ...hmFroidTheme.frame, canvasSurface: "pinned" } };
+      const html = renderToString(<ThemeRoot theme={theme}>x</ThemeRoot>);
+      expect(html).toMatch(/^<div[^>]*data-surface-host=""/);
+      expect(html).toContain('data-surface="pinned" data-layer="0" data-attach="viewport"');
+      expect(renderToString(<ThemeRoot theme={hmFroidTheme}>x</ThemeRoot>)).not.toMatch(/data-surface-host=""|class="qb-surface-layer"/);
+    });
+
+    it("renders nothing for a preset the theme no longer has", () => {
+      expect(layers(render({ type: "Hero", props: { id: "x", section: { background: { surface: "gone" } } } }))).toEqual([]);
+    });
+  });
+
   it("renders sparse props from Puck without crashing", () => {
     const sparse = doc({ type: "Heading", props: { id: "h", text: "Hi" } }, { type: "Section", props: { id: "s" } });
     expect(() => renderToString(<QuboRender registry={registry} data={sparse} metadata={{ theme: hmFroidTheme }} />)).not.toThrow();
@@ -343,9 +416,10 @@ describe("SiteHeader navigation patterns", () => {
 });
 
 describe("media modifiers", () => {
-  const render = (name: string, props: Record<string, unknown>) => {
+  const render = (name: string, props: Record<string, unknown>, metadata: Record<string, unknown> = {}) => {
     const def = registry.get(name)!;
-    return renderToString(def.component({ ...def.defaults, id: `${name}-t`, ...props, puck: { metadata: { theme: hmFroidTheme } } }) as never);
+    const slots = Object.fromEntries(Object.entries(def.fields).flatMap(([k, d]) => (d.kind === "slot" ? [[k, () => null]] : [])));
+    return renderToString(def.component({ ...def.defaults, ...slots, id: `${name}-t`, ...props, puck: { metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
   };
   const image = { url: "https://example.com/a.jpg", alt: "Oven" };
 
@@ -423,6 +497,38 @@ describe("media modifiers", () => {
     expect(out).toContain("data-ambient");
     expect(out).toMatch(/data-reveal="fade"[^]*data-mask="squircle"/);
     expect(render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mode: "player" })).not.toContain("data-ambient");
+  });
+
+  it("offers WebM before MP4 and the phone files before both", () => {
+    const file = (name: string) => ({ url: `https://example.com/${name}`, alt: "" });
+    const sources = (out: string) => [...out.matchAll(/<source src="[^"]*\/([^"/]+)"([^>]*)>/g)].map((m) => [m[1], /type="([^"]+)"/.exec(m[2]!)?.[1], m[2]!.includes("media=")]);
+    const all = { video: file("wide.mp4"), videoAlt: file("wide.webm"), mobileVideo: file("tall.mp4"), mobileVideoAlt: file("tall.webm") };
+    expect(sources(render("Video", all))).toEqual([
+      ["tall.webm", "video/webm", true],
+      ["tall.mp4", "video/mp4", true],
+      ["wide.webm", "video/webm", false],
+      ["wide.mp4", "video/mp4", false],
+    ]);
+    // Chrome refuses the QuickTime type but plays most MOV files, so those carry no type.
+    expect(sources(render("Video", { video: file("wide.mov") }))).toEqual([["wide.mov", undefined, false]]);
+    expect(sources(render("Video", { videoAlt: file("only.webm") }))).toEqual([["only.webm", "video/webm", false]]);
+  });
+
+  it("starts a player on its own only when it is muted", () => {
+    const player = (props: Record<string, unknown>) => /<video[^>]*>/.exec(render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mode: "player", ...props }))![0];
+    expect(player({})).toMatch(/controls=""/);
+    expect(player({})).not.toMatch(/autoplay|muted|loop/i);
+    expect(player({ autoplay: true, loop: true })).toMatch(/(?=.*autoplay)(?=.*muted)(?=.*loop)/i);
+    expect(player({ controls: "none" })).toMatch(/(?=.*autoplay)(?=.*muted)/i);
+    expect(player({ controls: "none" })).not.toContain("controls=");
+    expect(player({ controls: "minimal" })).not.toMatch(/controls=|autoplay|muted/i);
+  });
+
+  it("labels the minimal controls in the language of the page", () => {
+    const out = render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, mode: "player", controls: "minimal" }, { locale: "nl-BE" });
+    expect(out).toMatch(/aria-label="Afspelen"[^>]*data-play="Afspelen" data-pause="Pauzeren"/);
+    expect(out).toContain('aria-label="Geluid uit"');
+    expect(render("Video", { video: { url: "https://example.com/v.mp4", alt: "" }, controls: "minimal" })).not.toContain("qb-video-ui");
   });
 
   it("keeps the linked card lift by default and offers other hovers", () => {
@@ -527,5 +633,35 @@ describe("chat assistant", () => {
 
   it("leaves plain live chat alone without an assistant", () => {
     expect(html()).not.toMatch(/qb-chat-(assistant|ai|person)|AI assistant/);
+  });
+});
+
+describe("tabs", () => {
+  const tab = (label: string, anchor: string, body: string) => ({ label, anchor, content: [{ type: "Text", props: { id: `t-${body}`, body: `<p>${body}</p>` } }] });
+  const render = (...tabs: ReturnType<typeof tab>[]) =>
+    renderToString(<QuboRender data={doc({ type: "Tabs", props: { ...instantiate(registry, "Tabs").props, id: "legal", tabs } } as SlotNode)} registry={registry} metadata={{ locale: "nl-BE" }} />);
+
+  it("sends every panel readable in order, each under its own heading", () => {
+    const html = render(tab("Terms", "terms", "one"), tab("Privacy", "", "two"));
+    expect(html).not.toContain("hidden");
+    const order = ["<h2", "Terms", "<p>one", "<h2", "Privacy", "<p>two"];
+    let at = html.indexOf('role="tabpanel"');
+    for (const part of order) expect((at = html.indexOf(part, at + 1))).toBeGreaterThan(-1);
+    expect(html).toContain('aria-label="Tabbladen"');
+  });
+
+  it("names panels by their anchor, and never twice", () => {
+    const html = render(tab("Terms", "terms", "one"), tab("Copy", "terms", "two"));
+    const ids = [...html.matchAll(/role="tabpanel" id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(["terms", "legal-2"]);
+    expect([...html.matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1])).toEqual(ids);
+  });
+});
+
+describe("numbered text", () => {
+  it("names the articles in the language of the page, and leaves other text alone", () => {
+    const html = (numbered: boolean) => renderToString(<QuboRender data={doc({ type: "Text", props: { id: "t", body: "<h2>Scope</h2>", numbered } } as SlotNode)} registry={registry} metadata={{ locale: "nl-BE" }} />);
+    expect(html(true)).toMatch(/class="qb-prose[^"]*qb-numbered[^"]*"[^>]*--qb-article:&quot;Artikel&quot;/);
+    expect(html(false)).not.toMatch(/numbered|article/);
   });
 });

@@ -15,9 +15,12 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | --- | --- | --- | --- |
 | Brand (logos, mark, favicon, OG image) | `theme.brand` | transitions, SEO, header | storefront layout, SiteHeader |
 | Palette, schemes | `theme.palette`, `theme.schemes` | `f.scheme`, `f.token`, RoleRef | `compileTheme` vars |
-| Type (font roles, fluid steps) | `theme.typeset` | `f.fontRole`, `f.step("type")` | `compileTheme` (`--qb-font-<role>*`) |
+| Type (font roles, fluid or fixed steps, uploaded fonts) | `theme.typeset` | `f.fontRole`, `f.step("type")`, `typeFields` in `library/type.tsx` (weight, italic, tone, tracking, leading) | `compileTheme` (`--qb-font-<role>*`, `--qb-step-N`, `@font-face`), `fontPreloads` |
+| Text shadows | `theme.shape.textShadows` | `f.preset("textShadow")` | `[data-text-shadow]` rules in `compileTheme` |
+| Line breaks per breakpoint and locale | on the element | `f.breaks(of)`, plain-text fields only | `Decorated` (`<br class="qb-br" data-bp>`), CSS in `library/styles.ts` |
 | Space, shape, buttons | `theme.space`, `theme.shape`, `theme.buttons` | `f.step("space")` | `compileTheme` |
-| Surfaces (gradients, patterns, grain) | `theme.surfaces` | Chrome `background` | `SectionChrome` |
+| Surfaces (gradients, textures, layered presets: gradient, radial, noise, sparkle, art) | `theme.surfaces` | Chrome `background`, Container `surface`, `theme.frame.canvasSurface` | `SectionChrome`, `SurfaceLayers` (`core/surface.tsx`), one CSS rule per layer from `compileTheme` |
+| Page frame (cards on a canvas, gutters, corners, browser colour, selection, scrollbar) | `theme.frame` | Chrome `shape`, `corners`, `clip` | stylekit `frameRules` + base CSS, `ThemeRoot`, storefront `generateViewport` |
 | Edges, art, entrance | Section Chrome fields | every section | `core/chrome.tsx`, stylekit base CSS |
 | Decor (word highlights per locale) | `theme.decor` | `f.decor` on text fields | `Decorated` / `DecorMark` (`core/decor.tsx`) |
 | Motion tokens, nav enter/exit | `theme.motion` | Chrome `entrance`, SiteHeader | stylekit CSS vars, `data-enter`/`data-exit` |
@@ -25,9 +28,14 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Effects (snow, particles...), schedule | `theme.effects` | Chrome `effect`, theme page effect | `runtime/effects.ts`, `PageEffect` |
 | Nav patterns | SiteHeader `pattern`, `menu`, `side` | `theme.motion.nav` | native `popover` + `runtime/nav.ts` |
 | Media modifiers | Image/Video `mask`, `hover`, `reveal`, `parallax`; Card `hover` | | `.qb-media-frame` CSS + `runtime/media.ts` |
+| Actions (share, copy, back to top, back, open chat...), toasts | link value `{ kind: "action", value, arg }`; `theme.frame.toast` | any `f.link` | `linkTarget` writes `data-qb-action`, `registerAction` in `runtime/actions.ts` answers, `showToast` in `runtime/toast.ts` |
+| Tabs, numbered documents | `Tabs` block (`tabs[]` with a slot each); `Text` `numbered`, `measure` | `#anchor` in any link | stacked panels in HTML, `runtime/tabs.ts`, CSS counters |
+| Overlay (what floats over every page) | section group `overlay` | Studio view "Overlay" | storefront `lib/render.tsx`, after the footer |
+| Consent (cookie banner, gated third-party content) | `site_settings.consent` (Settings > Privacy) | link action `open-consent` | `ConsentBanner`, `consentGate` (`library/consent.tsx`), `runtime/consent.ts`. Any block that loads something from another provider goes through `consentGate` |
+| Fine-tune and node CSS (per node, per breakpoint: offset, scale, rotate, size, margins, order, layer, hide; builder-only CSS box) | node props `tune`, `css` (added to every block in `core/define.tsx`) | `nodeRoot(ctx)` / `slotRoot(ctx)` on each block root, the Doctor ("Custom CSS") | `nodeCss` in `core/node-styles.ts`, one `<style data-qb-nodes>` per document, selector `[data-qb-node="<id>"]` |
 
 Editor surfaces: theme panel tabs in `apps/qubo-admin/components/studio/theme/` (brand,
-palette, schemes, typography, buttons, surfaces, decor, transitions, effects, doctor) and
+palette, schemes, typography, buttons, frame, surfaces, decor, transitions, effects, doctor) and
 field controls in `studio/design-fields.tsx`.
 
 ## Runtime

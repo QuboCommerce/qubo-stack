@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { registerAction } from "../runtime/actions";
 
 export type ChatLabels = {
   launcher: string;
@@ -101,6 +102,7 @@ export function ChatWidget({
   allowFiles = true,
   assistant,
   preview,
+  root,
 }: {
   siteId: string;
   labels: ChatLabels;
@@ -110,6 +112,8 @@ export function ChatWidget({
   assistant?: ChatAssistantProps;
   /** Editor: render open with sample messages and never touch the network. */
   preview?: boolean;
+  /** The node handle of the block this widget is the root of. */
+  root?: { ref?: (element: Element | null) => void; "data-qb-node"?: string };
 }) {
   const [open, setOpen] = useState(Boolean(preview));
   const [thread, setThread] = useState<Thread | null>(preview ? { conversationId: "preview", contact: { name: null, email: null }, messages: sample } : null);
@@ -224,6 +228,13 @@ export function ChatWidget({
     return () => window.removeEventListener("keydown", onKey);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Links with the `open-chat` action, anywhere on the page.
+  const launcher = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const doc = launcher.current?.ownerDocument;
+    return doc && registerAction(doc, "open-chat", () => setOpen(true));
+  }, []);
+
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [thread?.messages.length, open, partial?.text]);
@@ -305,7 +316,7 @@ export function ChatWidget({
   }
 
   return (
-    <div className="qb-chat" data-position={position} data-preview={preview || undefined}>
+    <div {...root} className="qb-chat" data-position={position} data-preview={preview || undefined}>
       {open && (
         <div className="qb-chat-panel" role="dialog" aria-label={labels.title}>
           <header className="qb-chat-head">
@@ -448,7 +459,7 @@ export function ChatWidget({
           </form>
         </div>
       )}
-      <button type="button" className="qb-chat-launcher" aria-expanded={open} aria-label={labels.launcher} onClick={() => setOpen((o) => !o)}>
+      <button ref={launcher} type="button" className="qb-chat-launcher" aria-expanded={open} aria-label={labels.launcher} onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {open ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />}
         </svg>

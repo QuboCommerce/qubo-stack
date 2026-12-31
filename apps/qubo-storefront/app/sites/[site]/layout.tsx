@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import type { Viewport } from "next";
+import type { CSSProperties, ReactNode } from "react";
 import { permanentRedirect } from "next/navigation";
 import { instantiate, registry } from "@qubo/blocks";
 import { arrivalScript, mayArriveCovered } from "@qubo/blocks/runtime";
+import { tokenHex } from "@qubo/stylekit";
 import { RenderView } from "@/lib/render";
 import { JsonLd, siteLd } from "@/lib/seo";
 import { getStorefront, hostFromParam, requestPath, type Storefront } from "@/lib/site";
@@ -29,13 +31,24 @@ async function Maintenance({ sf }: { sf: Storefront }) {
   return <RenderView sf={sf} body={body} documentId={tpl?.documentId} />;
 }
 
+/** Next merges this over its default `width=device-width, initial-scale=1`. */
+export async function generateViewport({ params }: { params: Promise<{ site: string }> }): Promise<Viewport> {
+  // Redirects and "not found" thrown while resolving the host are the layout's to handle.
+  const sf = await getStorefront(hostFromParam((await params).site)).catch(() => null);
+  const themeColor = sf?.theme && tokenHex(sf.theme, sf.theme.frame.viewportColor);
+  return { viewportFit: "cover", ...(themeColor ? { themeColor } : {}) };
+}
+
+/** The page reaches under the notch and the home indicator; blocks read these to stay clear of them. */
+const safeAreas = Object.fromEntries(["top", "right", "bottom", "left"].map((side) => [`--qb-safe-${side}`, `env(safe-area-inset-${side}, 0px)`])) as CSSProperties;
+
 // Root layout per host: <html lang> follows the site's locale.
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ site: string }> }) {
   const sf = await getStorefront(hostFromParam((await params).site));
   if (sf?.redirectHost) permanentRedirect(`https://${sf.redirectHost}${await requestPath()}`);
   return (
     // The arrival script may set `data-qb-arriving` on <html> before hydration.
-    <html lang={sf?.locale ?? "en"} style={{ height: "100%" }} suppressHydrationWarning>
+    <html lang={sf?.locale ?? "en"} style={{ height: "100%", ...safeAreas }} suppressHydrationWarning>
       {/* The theme root fills the viewport, so short pages keep the theme background. */}
       <body style={{ margin: 0, height: "100%" }}>
         {/* Before first paint: keeps the previous page's transition cover up while this one loads. */}

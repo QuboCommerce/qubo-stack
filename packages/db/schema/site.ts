@@ -10,6 +10,7 @@ import {
   jsonb,
   decimal,
 } from "drizzle-orm/pg-core";
+import type { ConsentSettings } from "@qubo/shared/consent";
 import { user } from "./auth";
 
 export const organizationRoleEnum = pgEnum("organization_role", [
@@ -203,6 +204,8 @@ export const siteSettings = pgTable("site_settings", {
   aiInstructions: text("ai_instructions"),
   /** The visitor-facing AI assistant of the live chat. Null = never set up. */
   assistant: jsonb("assistant").$type<AssistantSettings>(),
+  /** Cookie banner and what it gates. Null = never set up, which is off. */
+  consent: jsonb("consent").$type<ConsentSettings>(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

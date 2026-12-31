@@ -225,8 +225,8 @@
         "description": "Remboursement, confidentialité et conditions d'utilisation."
       },
       "privacy": {
-        "label": "Confidentialité et accès",
-        "description": "Page protégée par mot de passe, mode maintenance et bandeau de cookies."
+        "label": "Confidentialité",
+        "description": "Bandeau de cookies et contenus en attente d'accord."
       },
       "integrations": {
         "label": "Intégrations",
@@ -489,7 +489,7 @@
           }
         },
         "ga4": {
-          "description": "Statistiques de visite, un identifiant de mesure par adresse web.",
+          "description": "Statistiques de visite, un identifiant de mesure par adresse web. Se charge une fois que le visiteur accepte dans le bandeau de cookies (Paramètres, Confidentialité).",
           "fields": {
             "ids": {
               "label": "Identifiants de mesure",
@@ -826,6 +826,98 @@
       "since": "Depuis le {date}",
       "roles": "Rôles",
       "rolesHelp": "Ce que chaque rôle peut faire."
+    },
+    "privacy": {
+      "title": "Confidentialité",
+      "description": "Le bandeau de cookies et ce qui attend l'accord du visiteur.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "tooLong": "Limitez chaque texte à {max} caractères.",
+      "banner": "Bandeau de cookies",
+      "bannerHelp": "Activez ce que ce site utilise. Modifier la liste repose la question à tous les visiteurs.",
+      "enabled": "Demander l'accord des visiteurs",
+      "enabledHelp": "Affiche le bandeau et retient les vidéos, les cartes et les statistiques jusqu'à l'accord du visiteur. Désactivé, les contenus intégrés se chargent directement et Google Analytics ne se charge pas.",
+      "categories": {
+        "functional": {
+          "label": "Fonctionnels",
+          "help": "Cartes, réservation en ligne et formulaires d'autres prestataires."
+        },
+        "analytics": {
+          "label": "Statistiques",
+          "help": "Google Analytics, configuré dans Intégrations. Votre équipe et les aperçus ne sont pas comptés."
+        },
+        "marketing": {
+          "label": "Marketing",
+          "help": "YouTube, Vimeo et Spotify."
+        }
+      },
+      "analyticsOff": "Google Analytics est configuré mais ne se charge pas : activez le bandeau et Statistiques.",
+      "integrations": "Intégrations",
+      "look": "Apparence",
+      "lookHelp": "Les couleurs, polices et boutons viennent du thème du site.",
+      "style": "Style",
+      "styles": {
+        "bar": {
+          "label": "Barre",
+          "help": "Sur toute la largeur de la page."
+        },
+        "card": {
+          "label": "Carte",
+          "help": "Un petit panneau par-dessus la page."
+        },
+        "modal": {
+          "label": "Fenêtre",
+          "help": "Au centre ; la page attend derrière."
+        }
+      },
+      "position": "Position",
+      "positionHint": "Une barre se place en haut ou en bas. Une fenêtre est toujours au centre.",
+      "positions": {
+        "bottom-start": "En bas, au début",
+        "bottom": "En bas, au centre",
+        "bottom-end": "En bas, à la fin",
+        "top": "En haut"
+      },
+      "policy": "Politique de confidentialité",
+      "policyHint": "Liée depuis le bandeau. Seules les pages publiées sont proposées.",
+      "noPolicy": "Aucun lien",
+      "preview": {
+        "title": "Aperçu",
+        "help": "Suit vos modifications avant l'enregistrement.",
+        "show": "Élément affiché",
+        "device": "Écran",
+        "language": "Langue",
+        "banner": "Bandeau",
+        "choices": "Choix",
+        "placeholder": "Contenu bloqué",
+        "phone": "Téléphone",
+        "computer": "Ordinateur"
+      },
+      "wording": "Textes",
+      "wordingHelp": "Prêts à l'emploi en anglais, français et néerlandais. Videz un champ pour retrouver le texte standard. Pour permettre aux visiteurs de changer d'avis, ajoutez un lien avec l'action Choix des cookies, par exemple dans le pied de page.",
+      "texts": {
+        "title": "Titre",
+        "body": "Texte",
+        "acceptAll": "Bouton Accepter",
+        "rejectAll": "Bouton Refuser",
+        "customise": "Bouton Choisir",
+        "save": "Bouton Enregistrer",
+        "categoryLabels": {
+          "necessary": "Nécessaires : nom",
+          "functional": "Fonctionnels : nom",
+          "analytics": "Statistiques : nom",
+          "marketing": "Marketing : nom"
+        },
+        "categoryHelp": {
+          "necessary": "Nécessaires : explication",
+          "functional": "Fonctionnels : explication",
+          "analytics": "Statistiques : explication",
+          "marketing": "Marketing : explication"
+        },
+        "placeholderTitle": "Contenu bloqué : titre",
+        "placeholderBody": "Contenu bloqué : texte",
+        "placeholderButton": "Contenu bloqué : bouton"
+      }
     }
   },
   "security": {

@@ -77,11 +77,54 @@ in every enabled locale; click or drag words to toggle ranges; preset picker on 
 the current `highlight` string on Heading (versioned `migrate` converts the matched word to a
 range in the source locale).
 
+### 2.2b Page frame (theme) + Section Chrome `shape`
+
+`theme.frame` says how sections sit on the page: `mode` ("bands" edge to edge, "cards" on a
+canvas), `canvasScheme`, `gutter`, `gap` and `radius` per breakpoint (a theme step or exact px),
+`shadow`, and what the browser draws around the page (`viewportColor`, `viewportRadius`,
+`selection`, `scrollbar`). A section follows the theme or picks `shape` card, band or bare;
+`bare` keeps its text colours and shows the canvas. `corners` squares the top or bottom of a
+card, `clip` cuts content at its corners. The gap only applies between two cards. The defaults
+are bands, so a theme without a frame renders as before.
+
+### 2.2c Fine-tune and node CSS (every node)
+
+Every block and section has two props it does not declare itself: `tune` and `css`. `tune` is
+a small typed object per breakpoint (`x`, `y`, `scale`, `rotate`, `origin`, `width`,
+`maxWidth`, `minWidth`, `minHeight`, `mt`, `mb`, `ml`, `mr`, `order`, `z`, `opacity`, `hide`),
+bounded by the schema; a key that is not set at a width follows the width below. `css` is raw
+CSS for the builder audience only, wrapped in the node's selector and checked on save and on
+render (no `@import`, no external `url()`, balanced braces). Both are unset by default, so a
+document that never uses them is stored and rendered as before.
+
+The node handle is a contract on the render root: each block spreads `nodeRoot(ctx)` (or
+`slotRoot(ctx)` when its root is a slot) on the one element that is its layout item. In the
+Studio that element takes Puck's drag ref (blocks are registered `inline`, so there is no
+wrapper), on the storefront it carries `data-qb-node` only when the node is tuned. `nodeCss`
+compiles a document's tuned nodes into one stylesheet; `hide` is written as width ranges.
+Layout declarations are `!important` because blocks set some of them inline; the transform
+and opacity ones are not, so entrance animations still run. The Doctor lists CSS boxes as a
+warning: they are outside what a theme change or the assistant can reach.
+
 ### 2.3 Surfaces (theme) + Section Chrome `surface`
 Chrome `background` becomes `surface = { fill: "scheme" | "token" | "gradient" | "media",
 gradient?: presetId | inline, media?, overlay, grain?: 0..1, pattern?: presetId, glow?: [...] }`.
 Theme holds gradient and pattern presets built from palette roles so they recolor per scheme.
 `edges` and `art` stay; `art` gains `parallax` (0..1) and `blend`.
+
+Layered surfaces, as built: `theme.surfaces.presets = [{ id, name, layers }]`, up to six
+layers, painted bottom to top. A layer is `gradient` (a theme gradient by id), `radial`
+(position, shape, stops that are a role at an alpha, `attach` to the section, the page or the
+viewport), `noise`, `sparkle` or `art` (a media asset, a second one from `lg`, fit, position,
+flip, `clipTo` one half), each with an opacity and a blend mode. Built in: `grain-fine`,
+`grain-sand`, `grain-card`, `spotlight`. They are used by id in Chrome `background.surface`,
+Container `surface` and `frame.canvasSurface`; `gradient` and `texture` keep working.
+
+Paint order in a section: media, overlay, gradient, texture, surface, effect, art, content.
+`SurfaceLayers` renders each layer as a direct child of the box it paints, because a wrapper
+would isolate the blend modes from the box's background. A box without a stacking context of
+its own takes `data-surface-host`. A surface lies under the content: grain that must also
+cover a card on the canvas goes in that card's own surface.
 
 ### 2.4 Motion (theme, extend) + Chrome `reveal` + element `hover`
 - Tokens: `motion.durations = { fast, base, slow, page }`, `motion.easings = { standard,
@@ -122,6 +165,34 @@ Built (ds5): `mask: none|circle|arch|squircle|blob|slant|custom`, `hover: zoom|l
 Built: stored on the document root (`root.props`), empty means "follow the theme". A page's
 transition plays when a visitor leaves that page (the next page uncovers with the same
 preset). A page effect is always on; only the theme's own effect follows its date window.
+
+### 2.9 Actions, toasts and the overlay
+A link can also be a WhatsApp chat (`arg` is the message), directions in the maps app, or an
+action on the page: `share`, `copy`, `scroll-top`, `back`, `open-chat`, `install-app`,
+`open-consent`. A feature answers with `registerAction(doc, name, handler)`; the answered names
+are listed on `<html data-qb-actions>`, and CSS hides a trigger nobody answers. In the Studio
+canvas it stays visible, with a dashed outline. Short messages come from `showToast`, placed by
+`theme.frame.toast`. What floats over every page (`ScrollTop`, later bars and banners) goes in the
+`overlay` section group, rendered after the footer; older sites get theirs when it is first opened.
+
+### 2.10 Tabs and long documents
+`Tabs` keeps its panels in an `f.list` with a slot in each item, so a panel holds any blocks. The
+HTML is the panels below each other, each with its heading; `runtime/tabs.ts` makes them tabs and
+CSS swaps the bar for the headings, so search engines, print and pages without JavaScript get
+everything. A panel's id is its anchor, and `#anchor` (or the id of anything inside a panel) opens
+it. The Studio rebuilds slot content on every render, so the canvas remembers the open tab per
+node id and puts it back before the next paint. `Text` has `numbered` (h2 as article, h3 as
+clause, CSS counters, wording from `document-words.ts`) and `measure` for the line length.
+
+### 2.11 Consent (site setting) + gated third-party content
+
+`site_settings.consent` (Settings > Privacy, `@qubo/shared/consent`) decides whether a site asks, for
+which categories (functional, analytics, marketing), how the banner looks (bar, card or modal) and
+what it says per language. Colours, type and buttons are the theme's: no tokens of its own. `ThemeRoot`
+renders the banner closed from `metadata.consent`; `runtime/consent.ts` opens it, keeps the answer in
+the `qb_consent` cookie and answers the `open-consent` action. A block with third-party content wraps
+it in `consentGate(ctx, { category, root }, render)` from `library/consent.tsx`, which shows a
+placeholder until the visitor agrees and nothing extra when the site has no banner or in the editor.
 
 ## 3. Runtime decisions
 

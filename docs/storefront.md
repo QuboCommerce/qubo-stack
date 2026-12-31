@@ -172,6 +172,26 @@ the storefront 404s on them and 302s `/admin*` to the panel. The panel opens the
   imported into private storage (up to 10 per mail, inbox file types only); the rest are listed by
   name in the message. Needs file storage (`STORAGE_DIR` or `STORAGE_ENDPOINT`) on the API.
 
+## Consent and analytics
+
+Settings > Privacy, stored in `site_settings.consent`, off by default. When off, `/v1/render/layout`
+carries nothing about it, embeds load directly and Google Analytics never loads.
+
+- The banner is in every page's HTML, closed and the same for everyone, so pages stay cacheable.
+  `runtime/consent.ts` opens it for visitors without an answer, after the intro.
+- The answer is the first-party cookie `qb_consent` (180 days). Its version is the list of categories,
+  so changing the list asks again.
+- `Embed` and `Map` hold their iframe back until its category is agreed to: YouTube, Vimeo and Spotify
+  are marketing; Google Maps, Calendly, Typeform and Salonized are functional. Withdrawing takes the
+  iframe out again.
+- `window.qubo.consent` has `get()`, `set({ analytics: true })` and `on(listener)`. It only exists on
+  sites with a banner.
+- Google Analytics (Integrations, one measurement ID per web address) is requested only after consent
+  to analytics, with Consent Mode v2 signals. An address without its own ID uses the first one, except
+  on dev hosts, which need an exact match. It never loads on preview hosts or for signed-in staff of
+  the site (the `qubo_staff` hint cookie).
+- A theme's Google Fonts stylesheet is not gated. Upload fonts to avoid that request.
+
 ## Media
 
 `/api/media/<org>/<asset>.<ext>` serves media-library files straight from storage (`@qubo/storage`

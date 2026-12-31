@@ -24,6 +24,7 @@ import {
   Type,
   Undo2,
   Clapperboard,
+  Frame,
 } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -50,7 +51,8 @@ import { AppearancePage, MotionPage } from "./appearance";
 import { BrandPage } from "./brand";
 import { DecorPage } from "./decor";
 import { EffectsPage } from "./effects";
-import { GradientsPage } from "./surfaces";
+import { FramePage } from "./frame";
+import { SurfacesPage } from "./surfaces";
 import { TransitionsPage } from "./transitions";
 import { ButtonsPage } from "./buttons";
 import { Group, NavRow, SubHeader, Swatch, tokenColor } from "./controls";
@@ -72,6 +74,7 @@ type Page =
   | { id: "doctor" }
   | { id: "brand" }
   | { id: "gradients" }
+  | { id: "frame" }
   | { id: "decor" }
   | { id: "effects" }
   | { id: "transitions" };
@@ -256,7 +259,8 @@ export function ThemePanel({
                   meta={[draft.brand.logo?.url && tn("brand.logo"), draft.brand.mark?.url && tn("brand.mark"), draft.brand.favicon?.url && tn("brand.favicon"), draft.brand.voice.tone && tn("brand.voice")].filter(Boolean).join(" · ") || tn("brand.empty")}
                   onClick={() => nav.go("brand")}
                 />
-                <NavRow icon={<Blend />} label={tn("titles.gradients")} meta={tn("gradientsMeta", { count: draft.surfaces.gradients.length })} onClick={() => nav.go("gradients")} />
+                <NavRow icon={<Frame />} label={tn("titles.frame")} meta={tn(`frame.${draft.frame.mode}`)} onClick={() => nav.go("frame")} />
+                <NavRow icon={<Blend />} label={tn("titles.gradients")} meta={tn("gradientsMeta", { surfaces: draft.surfaces.presets.length, gradients: draft.surfaces.gradients.length })} onClick={() => nav.go("gradients")} />
                 <NavRow icon={<Highlighter />} label={tn("titles.decor")} meta={draft.decor.map((d) => d.name).slice(0, 3).join(" · ") || tn("none")} onClick={() => nav.go("decor")} />
                 <NavRow
                   icon={<Snowflake />}
@@ -290,11 +294,12 @@ export function ThemePanel({
           <SchemeDetail key={`${currentScheme.id}-${page.nonce}`} theme={theme} scheme={currentScheme} update={update} report={report} mode={mode} setMode={setMode} focusRole={page.role} nav={nav} />
         )}
         {page.id === "appearance" && <AppearancePage theme={theme} update={update} undo={editor.undo} setMode={setMode} />}
-        {page.id === "typography" && <TypographyPage theme={theme} update={update} mode={mode} />}
+        {page.id === "typography" && <TypographyPage theme={theme} update={update} mode={mode} site={site} />}
         {page.id === "buttons" && <ButtonsPage theme={theme} update={update} mode={mode} />}
         {page.id === "motion" && <MotionPage theme={theme} update={update} />}
         {page.id === "brand" && <BrandPage theme={theme} update={update} site={{ slug: site, id: siteId }} mode={mode} />}
-        {page.id === "gradients" && <GradientsPage theme={theme} update={update} mode={mode} />}
+        {page.id === "frame" && <FramePage theme={theme} update={update} mode={mode} />}
+        {page.id === "gradients" && <SurfacesPage theme={theme} update={update} mode={mode} site={{ slug: site, id: siteId }} />}
         {page.id === "decor" && <DecorPage theme={theme} update={update} mode={mode} />}
         {page.id === "effects" && <EffectsPage theme={theme} update={update} mode={mode} />}
         {page.id === "transitions" && <TransitionsPage theme={theme} update={update} mode={mode} />}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { breakpointNames, type Breakpoint } from "./breakpoints";
 
 /**
  * StyleKit theme model, v1.
@@ -136,9 +137,24 @@ export type DefaultMode = (typeof defaultModes)[number];
 export const fontRoles = ["display", "heading", "body", "accent", "mono"] as const;
 export type FontRole = (typeof fontRoles)[number];
 
+/** A colour taken from the scheme the effect sits in, so presets recolour per section. */
+export const PaintSchema = z.object({
+  role: z.enum(roles).default("primary"),
+  alpha: z.number().min(0).max(1).default(1),
+});
+export type Paint = z.infer<typeof PaintSchema>;
+
+/** `inner` once per breakpoint, mobile first; a step that is not set follows the one below it. */
+export const responsiveSchema = <T extends z.ZodType>(inner: T) => {
+  const steps = Object.fromEntries(breakpointNames.filter((b) => b !== "base").map((b) => [b, inner.optional()]));
+  return z.object({ base: inner, ...(steps as Record<Exclude<Breakpoint, "base">, z.ZodOptional<T>>) });
+};
+
 export const FontFaceFileSchema = z.object({
-  /** Asset id (media service) or absolute URL for bundled/system fonts. */
+  /** Library URL (`/api/media/...`), or an absolute URL for bundled fonts. */
   src: z.string().min(1),
+  /** Library asset behind `src`, so the file counts as used by the theme. */
+  assetId: z.string().optional(),
   weight: z.union([z.number(), z.string()]).default(400),
   style: z.enum(["normal", "italic"]).default("normal"),
   format: z.enum(["woff2", "woff", "truetype", "opentype"]).default("woff2"),
@@ -163,9 +179,20 @@ export const FontRoleSettingSchema = z.object({
   tracking: z.number().min(-0.2).max(0.5).default(0),
   lineHeight: z.number().min(0.8).max(2.4).default(1.5),
   uppercase: z.boolean().default(false),
+  /** Unset follows the text around it. */
+  style: z.enum(["normal", "italic"]).optional(),
 });
 
-/** Fluid type scale (Utopia-style): each step interpolates min→max viewport. */
+/** Type scale steps; 0 is body text. */
+export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
+export type TypeStep = (typeof typeSteps)[number];
+const typeStepKeys = typeSteps.map(String) as [`${TypeStep}`, ...`${TypeStep}`[]];
+
+/**
+ * `fluid` (Utopia-style): each step interpolates min→max viewport.
+ * `steps`: each step has an exact size in px from a breakpoint up; a step
+ * without one keeps its fluid size.
+ */
 export const TypeScaleSchema = z.object({
   baseMin: z.number().min(10).max(28).default(16),
   baseMax: z.number().min(10).max(32).default(18),
@@ -173,7 +200,10 @@ export const TypeScaleSchema = z.object({
   ratioMax: z.number().min(1).max(2).default(1.25),
   viewportMin: z.number().default(360),
   viewportMax: z.number().default(1280),
+  mode: z.enum(["fluid", "steps"]).default("fluid"),
+  steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400))).default({}),
 });
+export type TypeScale = z.infer<typeof TypeScaleSchema>;
 
 export const TypesetSchema = z.object({
   fonts: z.array(FontSchema).min(1),
@@ -187,6 +217,22 @@ export const TypesetSchema = z.object({
 export type Typeset = z.infer<typeof TypesetSchema>;
 
 // ---------------------------------------------------------- space & shape ---
+
+/** Named spacing steps (in space units) used by section chrome, the page frame and layout blocks. */
+export const spaceSteps = {
+  none: 0,
+  "3xs": 1,
+  "2xs": 2,
+  xs: 3,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 12,
+  "2xl": 16,
+  "3xl": 24,
+  "4xl": 32,
+} as const;
+export type SpaceStep = keyof typeof spaceSteps;
 
 export const SpaceScaleSchema = z.object({
   /** Base unit in px at the smallest/largest viewport. */
@@ -208,16 +254,69 @@ export const ShadowSchema = z.object({
 });
 export type Shadow = z.infer<typeof ShadowSchema>;
 
+/** A shadow behind letters. Its colour is a scheme role, so it follows the section it is used in. */
+export const TextShadowSchema = z.object({
+  id: slug,
+  name: z.string(),
+  x: z.number().min(-40).max(40).default(0),
+  y: z.number().min(-40).max(40).default(1),
+  blur: z.number().min(0).max(80).default(2),
+  color: PaintSchema,
+});
+export type TextShadow = z.infer<typeof TextShadowSchema>;
+
 export const ShapeSchema = z.object({
   /** Base radius in px; the scale is derived from it. */
   radius: z.number().min(0).max(48).default(8),
   borderWidth: z.number().min(0).max(8).default(1),
   shadows: z.array(ShadowSchema).default([]),
+  textShadows: z.array(TextShadowSchema).default([]),
 });
 export type Shape = z.infer<typeof ShapeSchema>;
 
 export const radiusSteps = ["none", "sm", "md", "lg", "xl", "full"] as const;
 export type RadiusStep = (typeof radiusSteps)[number];
+
+// ------------------------------------------------------------------ frame ---
+
+/** A step of a theme scale, or an exact number of px where the scale has no match. */
+const stepOrPx = <T extends z.ZodType>(step: T, max: number) =>
+  z.union([z.strictObject({ step }), z.strictObject({ px: z.number().min(0).max(max) })]);
+const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceStep, ...SpaceStep[]]), 400);
+const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
+export type SpaceStepOrPx = z.infer<typeof SpaceStepOrPx>;
+export type RadiusStepOrPx = z.infer<typeof RadiusStepOrPx>;
+
+/**
+ * How sections sit on the page: full-bleed bands, or cards on a canvas.
+ * The defaults are a page of bands with nothing around it.
+ */
+export const FrameSchema = z.object({
+  mode: z.enum(["bands", "cards"]).default("bands"),
+  /** Scheme painted behind every section; empty is the default scheme. */
+  canvasScheme: z.string().default(""),
+  /** Surface preset painted over the canvas scheme; empty is none. */
+  canvasSurface: z.string().default(""),
+  /** Space between the viewport edge and the cards. */
+  gutter: responsiveSchema(SpaceStepOrPx).default({ base: { step: "sm" } }),
+  /** Space between two cards that follow each other. */
+  gap: responsiveSchema(SpaceStepOrPx).default({ base: { step: "sm" } }),
+  /** Corner radius of a card. */
+  radius: responsiveSchema(RadiusStepOrPx).default({ base: { step: "xl" } }),
+  /** Card shadow, an id from `shape.shadows`; empty is none. */
+  shadow: z.string().default(""),
+  /** Rounds the page itself; the viewport colour shows in the corners. */
+  viewportRadius: responsiveSchema(RadiusStepOrPx).default({ base: { step: "none" } }),
+  /** Palette token for the browser's own surfaces: theme-color, overscroll and the area behind the notch. */
+  viewportColor: z.string().default(""),
+  /** Palette tokens for selected text; null keeps the browser's colours. */
+  selection: z.object({ background: slug, text: slug }).nullable().default(null),
+  /** Palette tokens for the page scrollbar; null keeps the browser's colours. */
+  scrollbar: z.object({ thumb: slug, track: slug }).nullable().default(null),
+  /** Where short messages ("Copied") appear. */
+  toast: z.enum(["bottom-start", "bottom-center", "top-center"]).default("bottom-center"),
+});
+export type Frame = z.infer<typeof FrameSchema>;
 
 // ---------------------------------------------------------------- buttons ---
 
@@ -261,13 +360,6 @@ export const easingPresets = {
   "ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
   overshoot: "cubic-bezier(0.34, 1.56, 0.64, 1)",
 } as const;
-
-/** A colour taken from the scheme the effect sits in, so presets recolour per section. */
-export const PaintSchema = z.object({
-  role: z.enum(roles).default("primary"),
-  alpha: z.number().min(0).max(1).default(1),
-});
-export type Paint = z.infer<typeof PaintSchema>;
 
 const ms = (max: number, d: number) => z.number().int().min(0).max(max).default(d);
 
@@ -456,8 +548,114 @@ export const builtInGradients: z.input<typeof GradientSchema>[] = [
   { id: "brushed-lines", name: "Brushed lines", kind: "stripes", angle: 0, size: 3, stops: [{ role: "text", alpha: 0.05, at: 0 }, { role: "text", alpha: 0.05, at: 34 }, { role: "text", alpha: 0, at: 34 }, { role: "text", alpha: 0, at: 100 }] },
 ];
 
+export const blendModes = ["normal", "overlay", "soft-light", "multiply", "screen"] as const;
+export type BlendMode = (typeof blendModes)[number];
+
+/** Where an art layer sits, same names as a block's anchor field. */
+export const surfaceAnchors = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"] as const;
+
+const percent = z.number().min(0).max(100);
+const layerBase = { opacity: z.number().min(0).max(1).default(1), blend: z.enum(blendModes).default("normal") };
+
+/** Stops of a positioned radial: a scheme role at an alpha, so a spotlight recolours with its section. */
+export const RadialStopSchema = z.object({ paint: PaintSchema, at: percent });
+
+export const SurfaceLayerSchema = z.discriminatedUnion("kind", [
+  /** A gradient of the theme, by id. */
+  z.object({ kind: z.literal("gradient"), gradient: z.string().default(""), ...layerBase }),
+  z.object({
+    kind: z.literal("radial"),
+    at: z.object({ x: percent, y: percent }).default({ x: 50, y: 50 }),
+    shape: z.enum(["circle", "ellipse"]).default("circle"),
+    /** Radii in % of the box, for an ellipse. A circle always reaches the farthest corner: its stops set how far it spreads. */
+    size: z.union([z.literal("farthest-corner"), z.object({ x: z.number().min(1).max(200), y: z.number().min(1).max(200) })]).default("farthest-corner"),
+    stops: z.array(RadialStopSchema).min(2).max(6),
+    ...layerBase,
+    /** What `at` and `size` measure. `page` is the full page on the canvas; inside a section it is the section. */
+    attach: z.enum(["section", "page", "viewport"]).default("section"),
+  }),
+  /** Fractal noise. `frequency` counts in a drawing 800 units wide that is scaled to `tile` px. */
+  z.object({ kind: z.literal("noise"), frequency: z.number().min(0.3).max(1.5).default(0.7), octaves: z.number().int().min(1).max(6).default(3), tile: z.number().int().min(64).max(1200).default(300), ...layerBase }),
+  /** White specks. `density` dots per tile, `size` px is the radius of the largest. */
+  z.object({ kind: z.literal("sparkle"), density: z.number().int().min(4).max(24).default(12), size: z.number().min(0.5).max(4).default(1), tile: z.number().int().min(64).max(600).default(200), ...layerBase }),
+  z.object({
+    kind: z.literal("art"),
+    media: BrandAssetSchema.nullable().default(null),
+    /** Replaces `media` from the `lg` breakpoint. */
+    mediaWide: BrandAssetSchema.nullable().default(null),
+    fit: z.enum(["cover", "stretch", "contain"]).default("cover"),
+    position: z.enum(surfaceAnchors).default("center"),
+    flip: z.enum(["none", "x", "y", "both"]).default("none"),
+    ...layerBase,
+    /** Show the art in the top or bottom half only. */
+    clipTo: z.enum(["full", "top", "bottom"]).default("full"),
+  }),
+]);
+export type SurfaceLayer = z.infer<typeof SurfaceLayerSchema>;
+export type SurfaceLayerKind = SurfaceLayer["kind"];
+export const surfaceLayerKinds = ["gradient", "radial", "noise", "sparkle", "art"] as const satisfies readonly SurfaceLayerKind[];
+export const MAX_SURFACE_LAYERS = 6;
+
+/** Layers painted over a background, bottom to top. */
+export const SurfaceSchema = z.object({
+  id: slug,
+  name: z.string().min(1),
+  layers: z.array(SurfaceLayerSchema).max(MAX_SURFACE_LAYERS).default([]),
+});
+export type Surface = z.infer<typeof SurfaceSchema>;
+
+type SurfaceInput = z.input<typeof SurfaceSchema>;
+type LayerInput = SurfaceInput["layers"] extends (infer L)[] | undefined ? L : never;
+
+/** A soft pool of light: one role from `alpha` to nothing at `end` %. */
+const highlight = (role: Role, x: number, y: number, w: number, h: number, alpha: number, end: number, opacity: number): LayerInput => ({
+  kind: "radial",
+  at: { x, y },
+  shape: "ellipse",
+  size: { x: w, y: h },
+  stops: [{ paint: { role, alpha }, at: 0 }, { paint: { role, alpha: 0 }, at: end }],
+  opacity,
+  blend: "soft-light",
+});
+
+export const builtInSurfaces: SurfaceInput[] = [
+  {
+    id: "grain-fine",
+    name: "Fine grain",
+    layers: [
+      { kind: "noise", frequency: 1.5, octaves: 6, tile: 250, opacity: 0.35, blend: "overlay" },
+      highlight("heading", 25, 25, 70, 45, 0.45, 50, 0.3),
+      highlight("heading", 70, 15, 55, 35, 0.35, 45, 0.3),
+      highlight("heading", 45, 75, 45, 30, 0.25, 40, 0.3),
+      highlight("heading", 80, 60, 40, 25, 0.2, 35, 0.3),
+    ],
+  },
+  {
+    id: "grain-sand",
+    name: "Sand grain",
+    layers: [
+      { kind: "noise", frequency: 0.5, octaves: 3, tile: 300, opacity: 0.22, blend: "overlay" },
+      { kind: "sparkle", density: 12, size: 1, tile: 200, opacity: 0.5, blend: "soft-light" },
+      highlight("heading", 30, 25, 60, 40, 0.25, 50, 0.5),
+      highlight("heading", 70, 70, 50, 35, 0.2, 45, 0.5),
+    ],
+  },
+  {
+    // Light from above in the ground's own colour, which soft-light brightens on a light card.
+    id: "grain-card",
+    name: "Card grain",
+    layers: [{ kind: "noise", frequency: 0.3, octaves: 3, tile: 800, opacity: 0.2, blend: "overlay" }, highlight("background", 50, 0, 100, 60, 0.5, 60, 0.25)],
+  },
+  {
+    id: "spotlight",
+    name: "Spotlight",
+    layers: [{ kind: "radial", at: { x: 50, y: 35 }, stops: [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }], attach: "page" }],
+  },
+];
+
 export const SurfacesSchema = z.object({
   gradients: z.array(GradientSchema).default(() => builtInGradients.map((g) => GradientSchema.parse(g))),
+  presets: z.array(SurfaceSchema).default(() => builtInSurfaces.map((s) => SurfaceSchema.parse(s))),
 });
 export type Surfaces = z.infer<typeof SurfacesSchema>;
 
@@ -563,6 +761,7 @@ export const ThemeSchema = z.object({
   typeset: TypesetSchema,
   space: SpaceScaleSchema.default(SpaceScaleSchema.parse({})),
   shape: ShapeSchema.default(ShapeSchema.parse({})),
+  frame: FrameSchema.default(() => FrameSchema.parse({})),
   buttons: z.array(ButtonStyleSchema).min(1),
   defaultButton: slug,
   motion: MotionSchema.default(() => MotionSchema.parse({})),

@@ -6,6 +6,7 @@
  * drift from packages/api, the contract tests in that package should fail
  * before a storefront does.
  */
+import type { PublicConsent } from "@qubo/shared/consent";
 
 export type PriceSource =
   | "price-list-variant"
@@ -167,6 +168,8 @@ export type LayoutResponse = {
   business: SiteBusiness;
   header: RenderDocument | null;
   footer: RenderDocument | null;
+  /** What floats over every page (back to top, bars). Null while the site has none. */
+  overlay?: RenderDocument | null;
   /** Published theme JSON (validated by @qubo/stylekit on the storefront). */
   theme: unknown;
   /** Maintenance mode from site settings; `active` already accounts for `endsAt`. */
@@ -175,6 +178,10 @@ export type LayoutResponse = {
   locales: { locale: string; isPrimary: boolean }[];
   /** The chat's AI assistant, in the requested language. Absent while the site runs plain live chat. */
   assistant?: ChatAssistant;
+  /** Cookie banner in the requested language. Absent while the site has none. */
+  consent?: PublicConsent;
+  /** Measurement ids per hostname. Only sent together with `consent`. */
+  analytics?: { ga4: { hostname: string; id: string }[] };
 };
 
 export type ChatAssistant = { name: string; greeting: string | null; disclaimer: string | null; /** Visitors get a "Talk to a person" button. */ onRequest: boolean };

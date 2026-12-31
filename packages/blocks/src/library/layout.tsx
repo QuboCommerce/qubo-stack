@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { defineBlock, f, hasOverrides, mapResponsive, responsiveStyle, stepVars, toResponsive, valueAt } from "../core";
+import { defineBlock, f, hasOverrides, mapResponsive, nodeRoot, responsiveStyle, slotRoot, stepVars, SurfaceLayers, toResponsive, valueAt } from "../core";
 import { anchorSteps, cx, gap } from "./shared";
 
 const directionField = f.select(
@@ -30,7 +30,7 @@ export const Stack = defineBlock({
   },
   version: 2,
   migrate: { 2: toResponsive("gap", "align") },
-  render: ({ items: Items, direction, gap: g, align, wrap, maxWidth }) => {
+  render: ({ items: Items, direction, gap: g, align, wrap, maxWidth }, ctx) => {
     const responsive = responsiveStyle({ gap: mapResponsive(g, gap), ...anchorSteps(align, direction.base as "column" | "row") });
     const style = {
       ...stepVars("dir", direction),
@@ -38,7 +38,7 @@ export const Stack = defineBlock({
       flexWrap: wrap ? "wrap" : undefined,
       ...(maxWidth !== "none" ? { maxWidth: maxWidths[maxWidth], marginInline: "auto", width: "100%" } : {}),
     } as CSSProperties;
-    return <Items className={cx("qb-stack", responsive.className)} style={style} />;
+    return <Items {...slotRoot(ctx)} className={cx("qb-stack", responsive.className)} style={style} />;
   },
 });
 
@@ -58,13 +58,13 @@ export const Grid = defineBlock({
     gap: f.step("space", { label: "Gap", default: "md" }),
     alignItems: f.select(["stretch", "start", "center", "end"], { label: "Vertical alignment", default: "stretch", group: "layout" }),
   },
-  render: ({ items: Items, columns, gap: g, alignItems }) => {
+  render: ({ items: Items, columns, gap: g, alignItems }, ctx) => {
     const style = {
       ...stepVars("cols", columns),
       gap: gap(g),
       alignItems,
     } as CSSProperties;
-    return <Items className="qb-grid" style={style} />;
+    return <Items {...slotRoot(ctx)} className="qb-grid" style={style} />;
   },
 });
 
@@ -96,7 +96,7 @@ export const Columns = defineBlock({
   },
   version: 2,
   migrate: { 2: toResponsive("ratio", "gap") },
-  render: ({ left: Left, right: Right, ratio, gap: g, alignItems, reverseOnMobile }) => {
+  render: ({ left: Left, right: Right, ratio, gap: g, alignItems, reverseOnMobile }, ctx) => {
     const [a, b] = ratios[ratio.base];
     const template = mapResponsive(ratio, columnTemplate);
     const responsive = responsiveStyle({
@@ -106,6 +106,7 @@ export const Columns = defineBlock({
     });
     return (
       <div
+        {...nodeRoot(ctx)}
         className={cx("qb-columns", responsive.className)}
         data-reverse-mobile={reverseOnMobile || undefined}
         style={{ "--qb-col-a": `${a}fr`, "--qb-col-b": `${b}fr`, ...responsive.style, alignItems } as CSSProperties}
@@ -127,6 +128,7 @@ export const Container = defineBlock({
   fields: {
     content: f.slot({ label: "Content" }),
     scheme: f.scheme({ label: "Color scheme" }),
+    surface: f.preset("surface", { label: "Surface", description: "Theme surface painted over the box colour: grain, spotlights, layered artwork.", group: "style" }),
     padding: f.responsive(f.step("space", { label: "Padding", default: "lg" }), { label: "Padding" }),
     radius: f.select(["none", "sm", "md", "lg", "xl"], { label: "Corners", default: "lg", group: "style" }),
     border: f.toggle({ label: "Border", group: "style" }),
@@ -138,11 +140,13 @@ export const Container = defineBlock({
       group: "layout",
     }),
   },
-  render: ({ content: Content, scheme, padding, radius, border, shadow, gap: g, maxWidth }) => (
+  render: ({ content: Content, scheme, surface, padding, radius, border, shadow, gap: g, maxWidth }, ctx) => (
     <div
+      {...nodeRoot(ctx)}
       className="qb-box"
       data-scheme={scheme || undefined}
       data-border={border || undefined}
+      data-surface-host={surface ? "" : undefined}
       style={
         {
           ...stepVars("box-p", mapResponsive(padding, gap)),
@@ -152,6 +156,7 @@ export const Container = defineBlock({
         } as CSSProperties
       }
     >
+      <SurfaceLayers theme={ctx.metadata.theme} surface={surface} />
       <Content className="qb-stack" style={{ gap: gap(g) } as CSSProperties} />
     </div>
   ),
@@ -167,8 +172,9 @@ export const Spacer = defineBlock({
   fields: {
     size: f.responsive(f.step("space", { label: "Size", default: "lg" }), { label: "Size" }),
   },
-  render: ({ size }) => (
+  render: ({ size }, ctx) => (
     <div
+      {...nodeRoot(ctx)}
       aria-hidden="true"
       className="qb-spacer"
       style={stepVars("spacer", mapResponsive(size, gap))}
@@ -187,8 +193,8 @@ export const Divider = defineBlock({
     style: f.select(["line", "dashed", "dotted", "accent", "wave"], { label: "Style", default: "line", group: "style" }),
     spacing: f.step("space", { label: "Spacing", default: "md" }),
   },
-  render: ({ style, spacing }) => (
-    <hr className="qb-divider" data-style={style} style={{ marginBlock: gap(spacing) }} />
+  render: ({ style, spacing }, ctx) => (
+    <hr {...nodeRoot(ctx)} className="qb-divider" data-style={style} style={{ marginBlock: gap(spacing) }} />
   ),
 });
 

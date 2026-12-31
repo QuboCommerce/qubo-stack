@@ -1,0 +1,102 @@
+import { defineBlock, f, linkTarget, nodeRoot, whatsappHref, type RenderMetadata } from "../core";
+import { IconGlyph } from "./icons";
+import { Empty } from "./shared";
+
+const platforms = [
+  { value: "instagram", label: "Instagram", icon: "instagram", profile: "https://www.instagram.com/" },
+  { value: "tiktok", label: "TikTok", icon: "tiktok", profile: "https://www.tiktok.com/@" },
+  { value: "facebook", label: "Facebook", icon: "facebook", profile: "https://www.facebook.com/" },
+  { value: "whatsapp", label: "WhatsApp", icon: "whatsapp", profile: "" },
+  { value: "youtube", label: "YouTube", icon: "youtube", profile: "https://www.youtube.com/@" },
+  { value: "linkedin", label: "LinkedIn", icon: "linkedin", profile: "https://www.linkedin.com/company/" },
+  { value: "x", label: "X", icon: "x-brand", profile: "https://x.com/" },
+  { value: "pinterest", label: "Pinterest", icon: "pinterest", profile: "https://www.pinterest.com/" },
+  { value: "email", label: "E-mail", icon: "mail", profile: "" },
+  { value: "phone", label: "Phone", icon: "phone", profile: "" },
+] as const;
+type Platform = (typeof platforms)[number]["value"];
+
+/** A full address as typed, or one built from a handle, number or e-mail. */
+export function socialHref(platform: Platform, raw: string): string | undefined {
+  const v = raw.trim();
+  if (!v) return undefined;
+  if (/^(https?:|mailto:|tel:)/i.test(v)) return v;
+  if (platform === "email") return `mailto:${v}`;
+  if (platform === "phone") return `tel:${v.replace(/[^\d+]/g, "")}`;
+  if (/^[\w-]+(\.[\w-]+)+\//.test(v)) return `https://${v}`;
+  if (platform === "whatsapp") return whatsappHref(v);
+  return `${platforms.find((p) => p.value === platform)!.profile}${encodeURIComponent(v.replace(/^@/, ""))}`;
+}
+
+export const SocialLinks = defineBlock({
+  name: "SocialLinks",
+  label: "Social links",
+  description: "Row of links to the business's profiles, WhatsApp, e-mail and phone, as icons or icons with names.",
+  category: "elements",
+  icon: "share-2",
+  keywords: ["social", "instagram", "tiktok", "facebook", "whatsapp", "follow"],
+  fields: {
+    items: f.list(
+      {
+        platform: f.select(platforms.map(({ value, label }) => ({ value, label })), { label: "Platform", default: "instagram", display: "select" }),
+        url: f.text({ label: "Address, handle or number", translatable: false, placeholder: "https://www.instagram.com/yourname" }),
+        label: f.text({ label: "Name shown (the platform's when empty)", inline: false }),
+      },
+      { label: "Links", summary: "platform", itemLabel: "Link", max: 12, default: [{ platform: "instagram" }, { platform: "facebook" }, { platform: "whatsapp" }] },
+    ),
+    look: f.select([{ value: "icon", label: "Icons" }, { value: "icon-label", label: "Icons and names" }], { label: "Look", default: "icon", group: "style" }),
+    size: f.select(["sm", "md", "lg"], { label: "Size", default: "md", group: "style" }),
+    tone: f.select([{ value: "default", label: "Text colour" }, { value: "muted", label: "Muted" }, { value: "accent", label: "Link colour" }], { label: "Colour", default: "default", group: "style" }),
+  },
+  render: ({ items, look, size, tone }, ctx) => {
+    const links = items.map((item) => ({ ...item, href: socialHref(item.platform, item.url), of: platforms.find((p) => p.value === item.platform)! })).filter((l) => l.href || ctx.isEditing);
+    if (!links.length) return <Empty label="Add a social link" ctx={ctx} root={nodeRoot(ctx)} />;
+    return (
+      <ul {...nodeRoot(ctx)} className="qb-social" data-look={look} data-size={size} data-tone={tone}>
+        {links.map(({ href, label, of }, i) => (
+          <li key={i}>
+            <a href={ctx.isEditing ? undefined : href} aria-label={look === "icon" ? label || of.label : undefined} {...(href?.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+              <IconGlyph name={of.icon} size="1.25em" />
+              {look === "icon-label" ? <span>{label || of.label}</span> : null}
+            </a>
+          </li>
+        ))}
+      </ul>
+    );
+  },
+});
+
+const topWords: Record<string, string> = { en: "Back to top", fr: "Retour en haut", nl: "Terug naar boven" };
+const topWord = (meta: RenderMetadata) => topWords[(meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase()] ?? topWords.en!;
+
+export const ScrollTop = defineBlock({
+  name: "ScrollTop",
+  label: "Back to top",
+  description: "Round button in the corner of the screen that appears after one screen of scrolling. Put it in the overlay to have it on every page.",
+  category: "elements",
+  icon: "arrow-up",
+  keywords: ["scroll", "top", "floating"],
+  fields: {
+    label: f.text({ label: "Name for screen readers (the site's language when empty)", inline: false }),
+    icon: f.icon({ label: "Icon", default: "arrow-up" }),
+    position: f.select([{ value: "bottom-end", label: "Bottom right" }, { value: "bottom-start", label: "Bottom left" }], { label: "Position", default: "bottom-end", group: "layout" }),
+    buttonStyle: f.buttonStyle({ label: "Button style" }),
+    emphasis: f.emphasis({ label: "Emphasis", default: "primary" }),
+  },
+  render: ({ label, icon, position, buttonStyle, emphasis }, ctx) => (
+    <a
+      {...nodeRoot(ctx)}
+      className="qb-button qb-scroll-top"
+      href={ctx.isEditing ? undefined : "#"}
+      aria-label={label || topWord(ctx.metadata)}
+      data-position={position}
+      data-emphasis={emphasis}
+      data-button-style={buttonStyle || undefined}
+      {...linkTarget({ kind: "action", value: "scroll-top" })}
+    >
+      <IconGlyph name={icon || "arrow-up"} size="1.25em" />
+    </a>
+  ),
+});
+
+export const actionBlocks = [SocialLinks, ScrollTop];

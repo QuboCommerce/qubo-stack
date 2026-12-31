@@ -93,7 +93,7 @@ function sameValue(a: unknown, b: unknown): boolean {
 type ResolvedField = { chain: AnyFieldDef[]; def: AnyFieldDef; fallback: unknown };
 
 /** Field kinds whose stored value is an object with addressable parts. */
-const objectKinds = new Set<AnyFieldDef["kind"]>(["responsive", "media", "link", "decor"]);
+const objectKinds = new Set<AnyFieldDef["kind"]>(["responsive", "media", "link", "decor", "breaks", "tune"]);
 
 /** The field a dotted path points at, every field on the way, and the default value there. */
 function resolveField(fields: FieldMap, path: string): ResolvedField | null {

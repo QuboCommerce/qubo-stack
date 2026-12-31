@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import { f, resolveLink, linkTarget, stepVars, type BlockContext, type LinkValue, type Responsive } from "../../core";
+import { Decorated, f, linesAttribute, resolveLink, linkTarget, stepVars, textOf, type BlockContext, type BreaksValue, type LinkValue, type Responsive } from "../../core";
 import { cx, gap } from "../shared";
+import { breaksHelp } from "../type";
 
 /**
  * The header every list-based section shares (eyebrow, title, intro, CTA).
@@ -10,6 +11,7 @@ import { cx, gap } from "../shared";
 export const headerFields = {
   eyebrow: f.text({ label: "Eyebrow", maxLength: 80 }),
   title: f.text({ label: "Title", default: "Section title", multiline: true }),
+  breaks: f.breaks("title", { label: "Title line breaks", description: breaksHelp }),
   intro: f.text({ label: "Intro", multiline: true }),
   cta: f.group(
     {
@@ -28,6 +30,7 @@ export const header = (defaults: { title?: string; intro?: string; eyebrow?: str
 export type HeaderValue = {
   eyebrow: string;
   title: string;
+  breaks?: BreaksValue;
   intro: string;
   cta: { label: string; link: LinkValue };
   align: "start" | "center";
@@ -54,8 +57,8 @@ export function SectionHeader({
     <header className={cx("qb-section-header", className)} data-align={value.align} style={style}>
       {value.eyebrow ? <p className="qb-eyebrow qb-font-accent">{value.eyebrow}</p> : null}
       {value.title ? (
-        <Tag className="qb-heading qb-font-heading" style={{ fontSize: `var(--qb-step-${value.titleSize})` }}>
-          {value.title}
+        <Tag className="qb-heading qb-font-heading" {...linesAttribute(textOf(value.title), value.breaks)} style={{ fontSize: `var(--qb-step-${value.titleSize})` }}>
+          <Decorated text={value.title} breaks={value.breaks} metadata={ctx.metadata} />
         </Tag>
       ) : null}
       {value.intro ? <p className="qb-muted qb-intro">{value.intro}</p> : null}

@@ -1,6 +1,6 @@
 import { deepMerge, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
 import { breakpointNames } from "@qubo/stylekit";
-import { fillDefaults, isTranslatable, type AnyFieldDef, type FieldMap, type MediaValue, type SlotContent, type SlotNode } from "./fields";
+import { fillDefaults, isTranslatable, type AnyFieldDef, type FieldMap, type LinkValue, type MediaValue, type SlotContent, type SlotNode } from "./fields";
 
 /** Puck document shape (subset we rely on). */
 export type DocumentData = {
@@ -207,6 +207,21 @@ export function withIds(node: SlotNode, registry: BlockRegistry): SlotNode {
   return { ...node, props };
 }
 
+// ----------------------------------------------------------- custom css ---
+
+export type CustomCssEntry = { nodeId: string | null; type: string; label: string; bytes: number };
+
+/** Every node with a CSS box, for the Doctor: raw CSS is outside what themes and the assistant can change. */
+export function collectCustomCss(data: DocumentData, registry: BlockRegistry): CustomCssEntry[] {
+  const out: CustomCssEntry[] = [];
+  walkNodes(data, registry, ({ node }) => {
+    const css = node.props?.css;
+    if (typeof css !== "string" || !css.trim()) return;
+    out.push({ nodeId: node.props.id ?? null, type: node.type, label: registry.get(node.type)?.label ?? node.type, bytes: new TextEncoder().encode(css).length });
+  });
+  return out;
+}
+
 // --------------------------------------------------------------- assets ---
 
 export type AssetReference = { assetId: string; nodeId: string; path: string };
@@ -265,6 +280,9 @@ export function collectTranslatableStrings(data: DocumentData, registry: BlockRe
     walkFields(def.fields, node.props, (field, value, path) => {
       if (isTranslatable(field) && typeof value === "string" && value.trim()) {
         out.push({ nodeId, type: node.type, path, kind: field.kind as "text" | "richtext", value, sourceHash: hashText(value) });
+      } else if (field.kind === "link" && (value as LinkValue | null)?.kind === "whatsapp" && (value as LinkValue).arg?.trim()) {
+        const message = (value as LinkValue).arg!;
+        out.push({ nodeId, type: node.type, path: `${path}.arg`, kind: "text", value: message, sourceHash: hashText(message) });
       } else if (field.kind === "media" && field.translatableAlt && value && (value as MediaValue).alt?.trim()) {
         const alt = (value as MediaValue).alt;
         out.push({ nodeId, type: node.type, path: `${path}.alt`, kind: "alt", value: alt, sourceHash: hashText(alt) });

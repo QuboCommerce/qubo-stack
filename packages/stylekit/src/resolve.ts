@@ -1,6 +1,7 @@
-import { applyMix, parseColor, type Oklch } from "./color";
+import { applyMix, parseColor, toHex, type Oklch } from "./color";
 import type {
   ColorMix,
+  Frame,
   Mode,
   PaletteToken,
   Role,
@@ -88,6 +89,21 @@ export function resolveRoleColor(
   return parent ? applyMix(parent, resolved.fallback!.mix) : null;
 }
 
+/** A palette token as hex, for the places CSS variables do not reach (meta tags, the page scrollbar). */
+export function tokenHex(theme: Pick<Theme, "palette">, id: string): string | undefined {
+  const color = parseColor(theme.palette.find((t) => t.id === id)?.value ?? "");
+  return color ? toHex(color) : undefined;
+}
+
+/** Palette tokens the frame reads, by field. */
+export function frameTokens(frame: Frame): { field: string; token: string }[] {
+  return [
+    { field: "viewportColor", token: frame.viewportColor },
+    ...Object.entries(frame.selection ?? {}).map(([k, token]) => ({ field: `selection.${k}`, token })),
+    ...Object.entries(frame.scrollbar ?? {}).map(([k, token]) => ({ field: `scrollbar.${k}`, token })),
+  ].filter((r) => r.token);
+}
+
 export type TokenUsage = { schemeId: string; mode: Mode; role: Role }[];
 
 /** Every scheme/mode/role that references a token — the "used by" panel. */
@@ -109,6 +125,9 @@ export function usedBy(theme: Theme, tokenId: string): TokenUsage {
     if (normalizeRef(shadow.color).token === tokenId) {
       out.push({ schemeId: `shadow:${shadow.id}`, mode: "light", role: "border" });
     }
+  }
+  for (const { field, token } of frameTokens(theme.frame)) {
+    if (token === tokenId) out.push({ schemeId: `frame:${field}`, mode: "light", role: "background" });
   }
   return out;
 }
@@ -144,8 +163,16 @@ export function renameToken(theme: Theme, fromId: string, toId: string): Theme {
     if (n.token !== fromId) return ref;
     return typeof ref === "string" ? toId : { ...n, token: toId };
   });
+  const rename = (id: string) => (id === fromId ? toId : id);
+  const { viewportColor, selection, scrollbar } = theme.frame;
   return {
     ...next,
+    frame: {
+      ...theme.frame,
+      viewportColor: rename(viewportColor),
+      selection: selection && { background: rename(selection.background), text: rename(selection.text) },
+      scrollbar: scrollbar && { thumb: rename(scrollbar.thumb), track: rename(scrollbar.track) },
+    },
     palette: theme.palette.map((t): PaletteToken => (t.id === fromId ? { ...t, id: toId } : t)),
   };
 }

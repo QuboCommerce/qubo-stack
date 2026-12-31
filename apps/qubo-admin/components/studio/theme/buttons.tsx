@@ -230,7 +230,13 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
                       size="sm"
                       className="h-8 w-full gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                       disabled={theme.buttons.some((b) => b.shadow === s.id)}
-                      onClick={() => update((th) => ({ ...th, shape: { ...th.shape, shadows: th.shape.shadows.filter((x) => x.id !== s.id) } }))}
+                      onClick={() =>
+                        update((th) => ({
+                          ...th,
+                          shape: { ...th.shape, shadows: th.shape.shadows.filter((x) => x.id !== s.id) },
+                          frame: th.frame.shadow === s.id ? { ...th.frame, shadow: "" } : th.frame,
+                        }))
+                      }
                     >
                       <Trash2 className="size-3.5" /> {theme.buttons.some((b) => b.shadow === s.id) ? t("usedByButton") : t("deleteShadow")}
                     </Button>

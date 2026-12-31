@@ -1,5 +1,6 @@
 import type { Theme } from "@qubo/stylekit";
-import type { LinkValue, MediaValue } from "./fields";
+import { createElement, type ElementType } from "react";
+import { linkActions, type LinkValue, type MediaValue } from "./fields";
 
 export const siteTypes = ["store", "services", "business", "editorial", "custom"] as const;
 export type SiteType = (typeof siteTypes)[number];
@@ -35,6 +36,35 @@ export type BusinessFacts = {
   socialProfiles: string[];
 };
 
+/** What a visitor can agree to or refuse. */
+export type ConsentChoice = "functional" | "analytics" | "marketing";
+type ConsentLabels = Record<"necessary" | ConsentChoice, string>;
+
+/** Cookie banner of the site, in the language being rendered (Settings > Privacy). */
+export type ConsentInfo = {
+  /** Changes with the categories in use; a stored choice for another version is asked again. */
+  version: string;
+  categories: ConsentChoice[];
+  style: "bar" | "card" | "modal";
+  position: "bottom-start" | "bottom" | "bottom-end" | "top";
+  policyLink: LinkValue | null;
+  texts: {
+    title: string;
+    body: string;
+    acceptAll: string;
+    rejectAll: string;
+    customise: string;
+    save: string;
+    categoryLabels: ConsentLabels;
+    categoryHelp: ConsentLabels;
+    placeholderTitle: string;
+    placeholderBody: string;
+    placeholderButton: string;
+  };
+  /** Google Analytics id for this host; loads once the visitor agrees to `analytics`. */
+  ga4?: string | null;
+};
+
 /**
  * Everything a block may need at render time, passed as Puck `metadata` so it
  * works identically in the editor canvas and in RSC. Plain data only.
@@ -57,6 +87,8 @@ export type RenderMetadata = {
   data?: Record<string, unknown>;
   /** The site's AI assistant, when it answers in the live chat. */
   assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
+  /** The site's cookie banner. Absent (no banner, or the editor): gated content renders as is. */
+  consent?: ConsentInfo;
   /** Render the theme's first-visit intro. Set by the storefront only. */
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice before first paint (dual themes). Storefront only. */
@@ -71,7 +103,46 @@ export type BlockContext = {
   id: string;
   isEditing: boolean;
   metadata: RenderMetadata;
+  /** The editor's handle on the node's root element. Set in the Studio canvas only. */
+  dragRef?: ((element: Element | null) => void) | null;
+  /** The node has a fine-tune or a CSS box, so its root carries the node attribute on the storefront too. */
+  tuned?: boolean;
 };
+
+/**
+ * The node handle. Spread it on the one element that is the block's layout item
+ * in its parent: the editor selects and drags by it, and the node stylesheet
+ * (fine-tune, CSS box) targets it. On the storefront the attribute is written
+ * only for tuned nodes, so untouched pages keep their markup.
+ */
+export type NodeRoot = { ref?: (element: Element | null) => void; "data-qb-node"?: string };
+
+export function nodeRoot(ctx: BlockContext): NodeRoot {
+  return {
+    ...(ctx.dragRef ? { ref: ctx.dragRef } : {}),
+    ...(ctx.id && (ctx.isEditing || ctx.tuned) ? { "data-qb-node": ctx.id } : {}),
+  };
+}
+
+const slotElements = new Map<string, ElementType>();
+
+/**
+ * `nodeRoot` for a block whose root is a slot. A slot forwards `ref` but drops
+ * unknown attributes, so the attribute rides on the element the slot renders `as`.
+ * One element type per node id, kept so the editor does not remount the slot.
+ */
+export function slotRoot(ctx: BlockContext): { ref?: (element: Element | null) => void; as?: ElementType } {
+  const root = nodeRoot(ctx);
+  const id = root["data-qb-node"];
+  if (!id) return root.ref ? { ref: root.ref } : {};
+  let as = slotElements.get(id);
+  if (!as) {
+    if (slotElements.size > 5000) slotElements.clear();
+    as = (props: Record<string, unknown>) => createElement("div", { ...props, "data-qb-node": id });
+    slotElements.set(id, as);
+  }
+  return { ...(root.ref ? { ref: root.ref } : {}), as };
+}
 
 export type ResolvedMedia = {
   src: string;
@@ -124,11 +195,41 @@ export function resolveLink(link: LinkValue | null | undefined, meta: RenderMeta
       return localHref(`/products/${v}`, meta);
     case "collection":
       return localHref(`/collections/${v}`, meta);
+    case "whatsapp":
+      return whatsappHref(v, link.arg);
+    case "maps":
+      return mapsHref(v);
+    case "action":
+      if (!(linkActions as readonly string[]).includes(v)) return undefined;
+      // Where the link goes without JavaScript; "#" is the top of the page.
+      return v === "back" ? localHref("/", meta) : "#";
   }
 }
 
-export const linkTarget = (link: LinkValue | null | undefined) =>
-  link?.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+export function whatsappHref(number: string, message?: string): string {
+  const digits = number.replace(/\D/g, "").replace(/^00/, "");
+  return `https://wa.me/${digits}${message?.trim() ? `?text=${encodeURIComponent(message.trim())}` : ""}`;
+}
+
+export const mapsHref = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
+type LinkAttributes = { target?: string; rel?: string; role?: string; "data-qb-action"?: string; "data-qb-action-arg"?: string; "data-qb-maps"?: string };
+
+/** Everything a link's `<a>` needs besides its href: the target, and what the site runtime acts on. */
+export function linkTarget(link: LinkValue | null | undefined): LinkAttributes {
+  if (!link?.value) return link?.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  const value = link.value.trim();
+  if (link.kind === "action")
+    return {
+      "data-qb-action": value,
+      ...(link.arg?.trim() ? { "data-qb-action-arg": link.arg.trim() } : {}),
+      ...(value === "scroll-top" || value === "back" ? {} : { role: "button" }),
+    };
+  return {
+    ...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+    ...(link.kind === "maps" ? { "data-qb-maps": value } : {}),
+  };
+}
 
 /**
  * The plain string behind a text prop. In the editor, inline-editable fields

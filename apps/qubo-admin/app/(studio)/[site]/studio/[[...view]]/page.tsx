@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { audienceOfRole, getDocument, getTheme, isStudioError, resolveView, viewIndex } from "@qubo/studio";
+import { audienceOfRole, ensureSectionGroup, getDocument, getTheme, isStudioError, resolveView, viewIndex } from "@qubo/studio";
 import { ThemeSchema, type Theme } from "@qubo/stylekit";
 import { requireSite } from "@/lib/admin";
 import { getActiveTheme } from "@/lib/queries";
@@ -22,6 +22,8 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
   const scope = { siteId, userId: user.id };
 
   const index = await viewIndex(scope);
+  // A locked site is read only, so a group it never had cannot be created there.
+  if (site.locked) index.sectionGroups = index.sectionGroups.filter((g) => g.documentId);
   // `?doc=<documentId>` (storefront Edit pen) → that document's view.
   if (typeof docId === "string" && docId) {
     const entry = [...index.groups.flatMap((g) => g.entries), ...index.sectionGroups].find((e) => e.documentId === docId);
@@ -34,6 +36,10 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
     if (isStudioError(e)) notFound();
     throw e;
   });
+  if (!view.documentId) {
+    if (site.locked || view.key !== "group:overlay") notFound();
+    view.documentId = await ensureSectionGroup(scope, "overlay");
+  }
   const [doc, themeRow] = await Promise.all([getDocument(scope, view.documentId), getActiveTheme(siteId)]);
 
   // Studio previews the theme draft, so theme edits show up before they go live.

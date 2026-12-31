@@ -4,6 +4,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { createStorefrontClient, QuboApiError, type LayoutResponse, type StorefrontClient } from "@qubo/storefront";
 import { defineTheme, type Theme } from "@qubo/stylekit";
 import { languageLabel, languageOf, localePrefix, localizePath, splitLocalePath } from "@qubo/shared/locale-url";
+import { ga4Id } from "@qubo/shared/consent";
 import { devSiteHosts, siteTargets } from "./hosts";
 import { GATE_PATH, PREVIEW_HEADER } from "./preview";
 
@@ -15,6 +16,7 @@ export type Storefront = {
   business: LayoutResponse["business"];
   header: LayoutResponse["header"];
   footer: LayoutResponse["footer"];
+  overlay: LayoutResponse["header"];
   theme: Theme | undefined;
   /** Dev / preview hosts are never indexed. */
   noindex: boolean;
@@ -33,6 +35,9 @@ export type Storefront = {
   /** Primary first, then published secondary locales. */
   locales: { locale: string; isPrimary: boolean }[];
   assistant?: LayoutResponse["assistant"];
+  consent?: LayoutResponse["consent"];
+  /** Google Analytics id of this host, when the site has a cookie banner to ask with. Never set in site preview. */
+  ga4Id: string | null;
 };
 
 /** Current page's URL in another locale; `paths` overrides per locale (translated page slugs). */
@@ -110,7 +115,7 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
       }
       // Everything after resolution is keyed by slug, so one tag drops the whole site.
       const client = clientFor({ siteSlug: layout.site.slug }, host, [siteTag(layout.site.slug)], previewToken, locale === primaryLocale ? undefined : locale);
-      // Header and footer in the secondary language.
+      // Header, footer and overlay in the secondary language.
       if (locale !== primaryLocale) layout = await client.getLayout();
       const preview = Boolean(previewToken);
       // The proxy only checked the signature; the API binds the token to the current PIN. Back to the gate if that changed.
@@ -126,6 +131,7 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         business: layout.business,
         header: layout.header,
         footer: layout.footer,
+        overlay: layout.overlay ?? null,
         theme: parseTheme(layout.theme, host),
         noindex,
         preview,
@@ -137,6 +143,9 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         basePath: localePrefix(locale, primaryLocale),
         locales: [...served].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
         assistant: layout.assistant,
+        consent: layout.consent,
+        // Unindexed hosts (dev) only count when they are listed themselves.
+        ga4Id: preview || !layout.consent ? null : ga4Id(layout.analytics?.ga4 ?? [], host, noindex),
       };
     } catch (error) {
       if (error instanceof QuboApiError && error.status === 400) continue; // site_not_resolved

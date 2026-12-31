@@ -1,12 +1,15 @@
 import { startEffect, type EffectHandle } from "./effects";
+import { markCanvasActions } from "./actions";
 import { startMedia } from "./media";
+import { startVideos } from "./video";
 import { startNav } from "./nav";
+import { restoreTabs, startTabs } from "./tabs";
 
 /**
  * The site runtime for the studio canvas. The canvas re-renders on every edit,
  * so instead of one pass it follows the DOM: effects start and stop as their
  * elements come and go (a running snowfall is not restarted by an unrelated
- * edit), and header menus and ambient videos are re-bound after changes
+ * edit), and header menus, tabs and ambient videos are re-bound after changes
  * settle. Page transitions are not bound to clicks (links do not navigate in
  * the editor); the studio plays them on demand with `previewTransition`.
  * Scheduled page effects show all year here, so they can be designed.
@@ -18,6 +21,7 @@ export function startCanvasRuntime(doc: Document): () => void {
   const effects = new Map<HTMLElement, { kind: string; handle: EffectHandle }>();
   let binds: (() => void)[] = [];
   let timer = 0;
+  const unmark = markCanvasActions(doc);
 
   const syncEffects = () => {
     const live = new Set(doc.querySelectorAll<HTMLElement>("[data-effect-kind]"));
@@ -36,7 +40,7 @@ export function startCanvasRuntime(doc: Document): () => void {
 
   const rebind = () => {
     binds.forEach((stop) => stop());
-    binds = [startNav(doc), startMedia(doc)];
+    binds = [startNav(doc), startMedia(doc), startVideos(doc), startTabs(doc, { canvas: true })];
   };
 
   const refresh = () => {
@@ -49,6 +53,8 @@ export function startCanvasRuntime(doc: Document): () => void {
   const ours = (n: Node) => (n instanceof win.HTMLElement ? n.closest(".qb-effect") !== null || n.classList.contains("qb-effect-canvas") : false);
   const mo = new win.MutationObserver((records) => {
     if (records.every((r) => ours(r.target) && r.type === "childList")) return;
+    // Before the next paint, so a re-render does not flash the first tab.
+    restoreTabs(doc);
     if (!timer) timer = win.setTimeout(refresh, 120);
   });
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-effect-kind", "data-effect"] });
@@ -62,6 +68,7 @@ export function startCanvasRuntime(doc: Document): () => void {
 
   return () => {
     mo.disconnect();
+    unmark();
     if (timer) win.clearTimeout(timer);
     motion.removeEventListener?.("change", onMotion);
     binds.forEach((stop) => stop());

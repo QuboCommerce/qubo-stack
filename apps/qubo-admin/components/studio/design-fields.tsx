@@ -2,21 +2,23 @@
 
 import { AutoField, createUsePuck, FieldLabel, type Field } from "@puckeditor/core";
 import { decorRanges, DecorMark, getPath, hashText, isResponsive, presetEmptyOptions, presetList, ThemeStyles, valueAt, type DecorRange, type DecorValue, type FieldAdapters, type Responsive } from "@qubo/blocks";
-import { breakpointNames, breakpoints, formatOklch, resolveRoleColor, type Breakpoint, type Gradient, type Mode, type Theme } from "@qubo/stylekit";
+import { formatOklch, resolveRoleColor, type Gradient, type Mode, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
-import { AlertTriangle, Highlighter, Loader2, RotateCcw } from "lucide-react";
-import { createContext, Fragment, useContext, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Highlighter, Loader2 } from "lucide-react";
+import { Fragment, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { localeTextsAction, type LocaleText } from "@/app/studio-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BreakpointSteps, useCanvasBreakpoint } from "./breakpoint-steps";
 import { DurationField, EasingField } from "./theme/design-controls";
 import { ThemeScope } from "./theme/preview";
+import { CanvasTheme } from "./tune-field";
 
 const usePuck = createUsePuck();
 const NONE = "__none";
-const themeMode = (theme: Theme | undefined): Mode => (theme?.modeStrategy === "dark" ? "dark" : "light");
+export const themeMode = (theme: Theme | undefined): Mode => (theme?.modeStrategy === "dark" ? "dark" : "light");
 
 // ------------------------------------------------------- duration, easing ---
 
@@ -44,10 +46,6 @@ export const easingFieldAdapter: NonNullable<FieldAdapters["easing"]> = (def) =>
 
 // -------------------------------------------------------------- responsive ---
 
-/** The breakpoint the canvas shows, which is the one responsive fields edit. */
-const CanvasBreakpointContext = createContext<{ breakpoint: Breakpoint; show: (bp: Breakpoint) => void }>({ breakpoint: "base", show: () => {} });
-export const CanvasBreakpoint = CanvasBreakpointContext.Provider;
-
 export const responsiveFieldAdapter: NonNullable<FieldAdapters["responsive"]> = (def, _ctx, editorField) => {
   const inner = editorField(def.inner);
   const field = { ...inner, label: def.meta.label } as Field;
@@ -61,14 +59,7 @@ export const responsiveFieldAdapter: NonNullable<FieldAdapters["responsive"]> = 
 };
 
 function ResponsiveField({ id, field, label, value, onChange, readOnly }: { id: string; field: Field; label: string; value: Responsive<unknown>; onChange: (v: unknown) => void; readOnly?: boolean }) {
-  const t = useTranslations("studio.designFields");
-  const { breakpoint, show } = useContext(CanvasBreakpointContext);
-  const overridden = breakpoint !== "base" && value[breakpoint] !== undefined;
-  const nameOf = (bp: Breakpoint) => (bp === "base" ? t("allWidths") : t("fromWidth", { width: breakpoints[bp] }));
-  const reset = () => {
-    const { [breakpoint]: _removed, ...rest } = value;
-    onChange(rest);
-  };
+  const { breakpoint } = useCanvasBreakpoint();
   const editor = (
     <AutoField key={breakpoint} id={`${id}-${breakpoint}`} field={field} value={valueAt(value, breakpoint)} onChange={(v: unknown) => onChange({ ...value, [breakpoint]: v })} readOnly={readOnly} />
   );
@@ -76,40 +67,7 @@ function ResponsiveField({ id, field, label, value, onChange, readOnly }: { id: 
     <div data-responsive-field={label}>
       {/* AutoField leaves the label out; custom fields draw their own. */}
       {field.type === "custom" ? editor : <FieldLabel label={label} el="div" readOnly={readOnly}>{editor}</FieldLabel>}
-      <div className="mt-1.5 flex items-center gap-0.5" role="group" aria-label={t("breakpointsOf", { field: label })}>
-        {breakpointNames.map((bp) => {
-          const set = bp !== "base" && value[bp] !== undefined;
-          return (
-            <button
-              key={bp}
-              type="button"
-              aria-pressed={bp === breakpoint}
-              aria-label={set ? t("breakpointSet", { name: nameOf(bp) }) : nameOf(bp)}
-              title={nameOf(bp)}
-              onClick={() => show(bp)}
-              className={cn(
-                "relative flex h-6 min-w-7 items-center justify-center rounded px-1 text-[11px] transition-colors",
-                bp === breakpoint ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-              )}
-            >
-              {bp === "base" ? t("all") : bp}
-              {set && <span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-primary" />}
-            </button>
-          );
-        })}
-        {overridden && (
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={reset}
-            aria-label={t("resetBreakpoint", { name: nameOf(breakpoint) })}
-            title={t("resetBreakpoint", { name: nameOf(breakpoint) })}
-            className="ml-auto flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            <RotateCcw className="size-3" />
-          </button>
-        )}
-      </div>
+      <BreakpointSteps label={label} value={value} onChange={onChange} readOnly={readOnly} />
     </div>
   );
 }
@@ -135,41 +93,49 @@ function MissingLabel({ value }: { value: string }) {
   return <>{t("missing", { value })}</>;
 }
 
+/** Puck keeps the fields of the selected element, so a preset added since then is only in the live theme. */
+const useLiveTheme = (built: Theme | undefined) => useContext(CanvasTheme) ?? built;
+
+type PresetDef = Parameters<NonNullable<FieldAdapters["preset"]>>[0];
+
 export const presetFieldAdapter: NonNullable<FieldAdapters["preset"]> = (def, ctx) =>
   ({
     type: "custom",
     label: def.meta.label,
-    render: ({ value, onChange, readOnly, id }) => {
-      const items = presetList(def.preset, ctx.theme);
-      const current = typeof value === "string" ? value : "";
-      const leading = presetEmptyOptions(def.empty);
-      const missing = current && !items.some((i) => i.id === current) && !leading.some((o) => o.value === current);
-      return (
-        <FieldLabel label={def.meta.label} el="div" readOnly={readOnly}>
-          <Select value={current || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)} disabled={readOnly}>
-            <SelectTrigger id={id} size="sm" className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent position="popper" className="max-h-80">
-              {leading.map((o) => (
-                <SelectItem key={o.value || NONE} value={o.value || NONE} className="text-xs">{o.label}</SelectItem>
-              ))}
-              {missing && <SelectItem value={current} className="text-xs text-destructive"><MissingLabel value={current} /></SelectItem>}
-              {items.map((p) => (
-                <SelectItem key={p.id} value={p.id} className="text-xs">
-                  <span className="flex items-center gap-2">
-                    {def.preset === "gradient" && ctx.theme && (
-                      <span className="size-4 shrink-0 rounded-sm ring-1 ring-border" style={{ background: gradientPreview(ctx.theme, p as Gradient) }} />
-                    )}
-                    {p.name}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {def.meta.description && <p className="mt-1 text-xs text-muted-foreground">{def.meta.description}</p>}
-        </FieldLabel>
-      );
-    },
+    render: ({ value, onChange, readOnly, id }) => <PresetField def={def} built={ctx.theme} value={value} onChange={onChange} readOnly={readOnly} id={id} />,
   }) satisfies Field;
+
+function PresetField({ def, built, value, onChange, readOnly, id }: { def: PresetDef; built: Theme | undefined; value: unknown; onChange: (v: string) => void; readOnly?: boolean; id?: string }) {
+  const theme = useLiveTheme(built);
+  const items = presetList(def.preset, theme);
+  const current = typeof value === "string" ? value : "";
+  const leading = presetEmptyOptions(def.empty);
+  const missing = current && !items.some((i) => i.id === current) && !leading.some((o) => o.value === current);
+  return (
+    <FieldLabel label={def.meta.label} el="div" readOnly={readOnly}>
+      <Select value={current || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)} disabled={readOnly}>
+        <SelectTrigger id={id} size="sm" className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
+        <SelectContent position="popper" className="max-h-80">
+          {leading.map((o) => (
+            <SelectItem key={o.value || NONE} value={o.value || NONE} className="text-xs">{o.label}</SelectItem>
+          ))}
+          {missing && <SelectItem value={current} className="text-xs text-destructive"><MissingLabel value={current} /></SelectItem>}
+          {items.map((p) => (
+            <SelectItem key={p.id} value={p.id} className="text-xs">
+              <span className="flex items-center gap-2">
+                {def.preset === "gradient" && theme && (
+                  <span className="size-4 shrink-0 rounded-sm ring-1 ring-border" style={{ background: gradientPreview(theme, p as Gradient) }} />
+                )}
+                {p.name}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {def.meta.description && <p className="mt-1 text-xs text-muted-foreground">{def.meta.description}</p>}
+    </FieldLabel>
+  );
+}
 
 // ------------------------------------------------------------------- decor ---
 
@@ -227,7 +193,7 @@ function DecoratedPreview({ theme, text, value }: { theme: Theme; text: string; 
 }
 
 /** Relative path of the decorated text, from Puck's field name ("items[0].decor" → "items.0.title"). */
-function textPathFor(name: string, of: string): string {
+export function textPathFor(name: string, of: string): string {
   const parts = name.replace(/\[(\d+)\]/g, ".$1").split(".");
   parts.pop();
   return [...parts, of].join(".");
@@ -248,7 +214,7 @@ function DecorField({
   label,
   of,
   name,
-  theme,
+  theme: built,
   site,
   value,
   onChange,
@@ -264,6 +230,7 @@ function DecorField({
   readOnly?: boolean;
 }) {
   const t = useTranslations("studio.designFields");
+  const theme = useLiveTheme(built);
   const [open, setOpen] = useState(false);
   const path = textPathFor(name, of);
   const nodeId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? "");
@@ -319,6 +286,43 @@ function DecorField({
   );
 }
 
+/** A text field in every site language; null while loading, or for as long as `enabled` is off. */
+export function useLocaleTexts(site: { slug: string; documentId: string }, path: string, primaryText: string, enabled = true) {
+  const t = useTranslations("studio.designFields");
+  const [loaded, setLoaded] = useState<LocaleText[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void localeTextsAction(site.slug, { documentId: site.documentId, path }).then((res) => {
+      if (!live) return;
+      setError(res.ok ? null : res.error);
+      setLoaded(res.ok ? res.locales : [{ locale: "en", label: t("mainLanguage"), primary: true, text: null, status: "source" }]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [enabled, site.slug, site.documentId, path]);
+  const locales = useMemo(() => loaded?.map((l) => (l.primary ? { ...l, text: primaryText } : l)) ?? null, [loaded, primaryText]);
+  return { locales, error };
+}
+
+export function LocaleHeader({ entry, children }: { entry: LocaleText; children?: React.ReactNode }) {
+  const t = useTranslations("studio.designFields");
+  const statusNote: Partial<Record<LocaleText["status"], string>> = { stale: t("statusStale"), draft: t("statusDraft") };
+  return (
+    <header className="mb-2 flex items-center gap-2">
+      <span className="text-[13px] font-medium">{entry.label}</span>
+      <span className="font-mono text-[11px] text-muted-foreground">{entry.locale}</span>
+      {entry.primary && <span className="rounded bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{t("main")}</span>}
+      {statusNote[entry.status] && (
+        <span className="flex items-center gap-1 text-[11px] text-amber-600"><AlertTriangle className="size-3" />{statusNote[entry.status]}</span>
+      )}
+      {children}
+    </header>
+  );
+}
+
 function DecorDialog({
   theme,
   site,
@@ -337,24 +341,8 @@ function DecorDialog({
   onSave: (v: DecorValue) => void;
 }) {
   const t = useTranslations("studio.designFields");
-  const [locales, setLocales] = useState<LocaleText[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { locales, error } = useLocaleTexts(site, path, primaryText);
   const [draft, setDraft] = useState<DecorValue>(value);
-
-  useEffect(() => {
-    let live = true;
-    void localeTextsAction(site.slug, { documentId: site.documentId, path }).then((res) => {
-      if (!live) return;
-      if (res.ok) setLocales(res.locales.map((l) => (l.primary ? { ...l, text: primaryText } : l)));
-      else {
-        setError(res.error);
-        setLocales([{ locale: "en", label: t("mainLanguage"), primary: true, text: primaryText, status: "source" }]);
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [site.slug, site.documentId, path, primaryText]);
 
   const current = new Set((locales ?? []).flatMap((l) => (l.text ? [hashText(l.text)] : [])));
   const stale = locales ? draft.ranges.filter((r) => !current.has(r.hash)).length : 0;
@@ -412,10 +400,6 @@ function DecorDialog({
 
 function LocaleRow({ theme, entry, value, onPick }: { theme: Theme; entry: LocaleText; value: DecorValue; onPick: (text: string, at: [number, number][]) => void }) {
   const t = useTranslations("studio.designFields");
-  const statusNote: Partial<Record<LocaleText["status"], string>> = {
-    stale: t("statusStale"),
-    draft: t("statusDraft"),
-  };
   const text = entry.text ?? "";
   const words = useMemo(() => wordsOf(text, entry.locale), [text, entry.locale]);
   const own = value.ranges.find((r) => r.hash === hashText(text));
@@ -453,15 +437,9 @@ function LocaleRow({ theme, entry, value, onPick }: { theme: Theme; entry: Local
 
   return (
     <section className="rounded-lg border p-3">
-      <header className="mb-2 flex items-center gap-2">
-        <span className="text-[13px] font-medium">{entry.label}</span>
-        <span className="font-mono text-[11px] text-muted-foreground">{entry.locale}</span>
-        {entry.primary && <span className="rounded bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{t("main")}</span>}
-        {statusNote[entry.status] && (
-          <span className="flex items-center gap-1 text-[11px] text-amber-600"><AlertTriangle className="size-3" />{statusNote[entry.status]}</span>
-        )}
+      <LocaleHeader entry={entry}>
         {!own && at.length > 0 && <span className="text-[11px] text-muted-foreground">{t("matchedByPhrase")}</span>}
-      </header>
+      </LocaleHeader>
       {entry.text === null ? (
         <p className="text-xs text-muted-foreground">{t("notTranslated")}</p>
       ) : (

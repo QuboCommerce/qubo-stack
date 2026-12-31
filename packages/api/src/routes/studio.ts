@@ -5,7 +5,9 @@ import { tenancy } from "../plugins/tenancy";
 import { assertSiteEditable } from "../lib/tenancy";
 import { previewGranted } from "../lib/preview";
 import { db } from "@qubo/db/client";
+import { getIntegration } from "@qubo/db/integrations";
 import { organization, siteLocale, siteSettings } from "@qubo/db/schema";
+import { publicConsent } from "@qubo/shared/consent";
 import { eq } from "drizzle-orm";
 
 /**
@@ -371,9 +373,10 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         const id = await studio.sectionGroupDocumentId(site.id, kind);
         return id ? studio.renderableDocument(site.id, id, query.locale, { draft }) : null;
       };
-      const [header, footer, theme, settings, org, localeRows] = await Promise.all([
+      const [header, footer, overlay, theme, settings, org, localeRows] = await Promise.all([
         load("header"),
         load("footer"),
+        load("overlay"),
         studio.getLiveTheme(site.id, { draft }),
         db.query.siteSettings.findFirst({ where: eq(siteSettings.siteId, site.id) }),
         db.query.organization.findFirst({ where: eq(organization.id, site.organizationId) }),
@@ -414,7 +417,23 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         socialProfiles: settings?.socialProfiles ?? [],
       };
       const assistant = site.capabilities.includes("leads") ? await publicAssistant(site.organizationId, settings?.assistant, query.locale ?? primary ?? site.locale, primary ?? site.locale) : null;
-      return { site, seo, business, header, footer, theme, maintenance, locales, ...(assistant ? { assistant } : {}) };
+      const consent = publicConsent(settings?.consent, query.locale ?? primary ?? site.locale);
+      // Without a banner nobody can agree to statistics, so the ids stay out of the page.
+      const ga4 = consent ? await getIntegration(site.id, "ga4") : null;
+      return {
+        site,
+        seo,
+        business,
+        header,
+        footer,
+        overlay,
+        theme,
+        maintenance,
+        locales,
+        ...(assistant ? { assistant } : {}),
+        ...(consent ? { consent } : {}),
+        ...(ga4 ? { analytics: { ga4: ga4.config.ids } } : {}),
+      };
     },
     { query: t.Object({ locale: t.Optional(t.String()) }) },
   )

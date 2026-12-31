@@ -81,7 +81,7 @@ export const settingsGroups: { id: SettingsGroupId; items: SettingsSection[] }[]
     id: "legal",
     items: [
       { slug: "policies", icon: Scale },
-      { slug: "privacy", icon: Lock },
+      { slug: "privacy", icon: Lock, ready: true },
       { slug: "integrations", icon: Plug, ready: true },
       { slug: "storage", icon: HardDrive },
     ],

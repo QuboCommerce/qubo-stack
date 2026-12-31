@@ -1,7 +1,7 @@
 /**
  * Ambient (looping, muted) videos only play while they are on screen, and
  * never when the visitor asked for reduced motion: they stay on the poster.
- * Player videos are left alone; the visitor controls those.
+ * Players of the Video block are handled in `video.ts`.
  */
 export function startMedia(doc: Document): () => void {
   const win = doc.defaultView;
@@ -12,7 +12,8 @@ export function startMedia(doc: Document): () => void {
 
   const sync = (v: HTMLVideoElement) => {
     if (motion?.matches || !visible.has(v)) {
-      if (!v.paused) v.pause();
+      // Also while still loading, or `autoplay` would start it off screen later.
+      v.pause();
     } else if (v.paused) {
       v.play()?.catch(() => {});
     }

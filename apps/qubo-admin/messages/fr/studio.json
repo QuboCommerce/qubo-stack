@@ -82,6 +82,27 @@
       "matchedByPhrase": "Repérée par l'expression",
       "notTranslated": "Pas encore traduit. Choisissez les mots une fois la traduction disponible."
     },
+    "lineComposer": {
+      "title": "Retours à la ligne",
+      "description": "Cliquez sur l’espace entre deux mots pour y couper la ligne. Chaque largeur suit la plus petite tant qu’elle n’a pas ses propres coupures.",
+      "compose": "Choisir où couper les lignes",
+      "composedAt": "Définis à : {list}",
+      "all": "Toutes",
+      "reset": "Les retours à la ligne ont été réinitialisés, car le texte a changé.",
+      "reopen": "Les définir à nouveau",
+      "loading": "Chargement des langues…",
+      "shownAt": "{name} : {width} px de large sur la page",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "notTranslated": "Pas encore traduit. Définissez les retours à la ligne une fois la traduction prête.",
+      "ownBreaks": "{count, plural, one {# coupure propre} other {# coupures propres}}",
+      "noBreaks": "Aucune coupure à partir de cette largeur",
+      "follows": "Comme {name}",
+      "natural": "Retour automatique",
+      "copySmaller": "Copier depuis la plus petite",
+      "clear": "Effacer",
+      "breakAfter": "Couper après « {word} »"
+    },
     "publishErrors": {
       "forbidden": "Seuls les propriétaires et les administrateurs peuvent publier.",
       "generic": "Une erreur est survenue. Vos modifications sont toujours dans l'éditeur.",
@@ -503,6 +524,40 @@
           "display": "Titrage",
           "mono": "Monospace",
           "handwriting": "Manuscrite"
+        },
+        "upload": "Importer des polices",
+        "uploading": "Import en cours…",
+        "uploadHint": "Déposez ici les fichiers WOFF2, WOFF, TTF ou OTF d'une famille. La graisse et le style sont lus dans chaque fichier.",
+        "uploadFailed": "L'import a échoué. Réessayez.",
+        "removeFile": "Retirer {name} de {family}",
+        "letterStyle": "Style des lettres",
+        "styleAuto": "Suivre le texte autour",
+        "upright": "Droit",
+        "italic": "Italique",
+        "scaleMode": "Évolution des tailles selon l'écran",
+        "scaleModes": {
+          "fluid": "Progressif",
+          "steps": "Tailles exactes"
+        },
+        "scaleStepsDescription": "Tailles exactes en px à partir de chaque largeur d'écran. Un niveau sans taille propre garde la taille progressive.",
+        "stepsBreakpoint": "Largeur d'écran à modifier",
+        "all": "Toutes",
+        "allWidths": "Toutes les largeurs",
+        "fromWidth": "À partir de {width} px",
+        "stepSize": "Taille du niveau {step}, {width}",
+        "stepInherits": "de la largeur inférieure",
+        "stepFluid": "progressif",
+        "stepReset": "Retirer la taille du niveau {step}",
+        "textShadows": {
+          "title": "Ombres de texte",
+          "description": "Des ombres douces derrière les lettres, pour le texte posé sur des photos ou des surfaces. Choisissez-en une sur un titre ou un texte.",
+          "sample": "Des lettres en relief",
+          "x": "Horizontal",
+          "y": "Vertical",
+          "blur": "Flou",
+          "colour": "Couleur",
+          "add": "Ajouter une ombre de texte",
+          "new": "Nouvelle ombre"
         }
       },
       "roles": {
@@ -610,7 +665,13 @@
         "gridDescription": "Chaque paire texte et arrière-plan de chaque jeu de couleurs. Cliquez sur une cellule pour la corriger.",
         "light": "Clair",
         "dark": "Sombre",
-        "contrastTitle": "{label} : {ratio}:1 (minimum {min}:1)"
+        "contrastTitle": "{label} : {ratio}:1 (minimum {min}:1)",
+        "customCss": {
+          "title": "CSS personnalisé",
+          "summary": "{count, plural, one {# bloc} other {# blocs}} sur cette page, {bytes, plural, one {# octet} other {# octets}} au total.",
+          "warning": "Non couvert par les changements de thème ni par l'assistant.",
+          "bytes": "{bytes, plural, one {# octet} other {# octets}}"
+        }
       },
       "palette": {
         "groups": {
@@ -656,7 +717,8 @@
         "idInvalid": "Les identifiants utilisent des minuscules, des chiffres et des tirets.",
         "removeFirst": "Retirez-la d'abord de tous les jeux de couleurs",
         "inUse": "{count, plural, one {Utilisée à # endroit} other {Utilisée à # endroits}}",
-        "delete": "Supprimer la couleur"
+        "delete": "Supprimer la couleur",
+        "frame": "Cadre de page"
       },
       "effects": {
         "siteWide": "Tout le site",
@@ -709,7 +771,95 @@
         "removeStop": "Supprimer le palier {n}",
         "stop": "Palier {n}",
         "position": "Position",
-        "addStop": "Ajouter un palier"
+        "addStop": "Ajouter un palier",
+        "presets": {
+          "title": "Surfaces",
+          "description": "Des calques de grain, de lumière et d'illustration posés sur un arrière-plan. Choisissez-en une dans l'arrière-plan d'une section, sur un conteneur ou pour le fond de la page.",
+          "layers": "{count, plural, =0 {Aucun calque} one {# calque} other {# calques}}",
+          "new": "Nouvelle surface",
+          "all": "Toutes les surfaces",
+          "sampleBody": "Le texte reste au-dessus de tous les calques.",
+          "schemes": "Aperçu dans un jeu de couleurs",
+          "layersTitle": "Calques",
+          "layersDescription": "Le premier calque de la liste est au-dessus.",
+          "addLayer": "Ajouter un calque",
+          "full": "Une surface peut avoir jusqu'à {count} calques.",
+          "moveUp": "Monter {name} (calque {n})",
+          "moveDown": "Descendre {name} (calque {n})",
+          "remove": "Supprimer {name} (calque {n})",
+          "kinds": {
+            "gradient": "Dégradé du thème",
+            "radial": "Halo de lumière",
+            "noise": "Grain",
+            "sparkle": "Paillettes",
+            "art": "Illustration"
+          },
+          "opacity": "Opacité du calque",
+          "blend": "Fusion",
+          "blends": {
+            "normal": "Normale",
+            "overlay": "Incrustation",
+            "soft-light": "Lumière tamisée",
+            "multiply": "Produit",
+            "screen": "Superposition"
+          },
+          "frequency": "Finesse",
+          "frequencyHint": "Plus la valeur est haute, plus le grain est fin.",
+          "octaves": "Détail",
+          "tile": "Taille du motif",
+          "density": "Paillettes par motif",
+          "dotSize": "Plus grande paillette",
+          "shape": "Forme",
+          "shapes": {
+            "circle": "Cercle",
+            "ellipse": "Ellipse"
+          },
+          "width": "Largeur",
+          "height": "Hauteur",
+          "attach": "Placé par rapport à",
+          "attachHint": "Page et écran s'appliquent au fond de la page. Dans une section, la page désigne la section.",
+          "attaches": {
+            "section": "La section",
+            "page": "Toute la page",
+            "viewport": "L'écran, fixe au défilement"
+          },
+          "media": "Illustration",
+          "mediaWide": "Sur grand écran",
+          "mediaHint": "Laissez la seconde vide pour garder la même illustration partout.",
+          "choose": "Choisir : {slot}",
+          "clear": "Retirer : {slot}",
+          "fit": "Ajustement",
+          "fits": {
+            "cover": "Remplir et rogner",
+            "contain": "Tout afficher",
+            "stretch": "Étirer jusqu'aux bords"
+          },
+          "position": "Position",
+          "flip": "Miroir",
+          "flips": {
+            "none": "Non",
+            "x": "De gauche à droite",
+            "y": "De haut en bas",
+            "both": "Dans les deux sens"
+          },
+          "clip": "Afficher",
+          "clips": {
+            "full": "Partout",
+            "top": "Moitié haute seulement",
+            "bottom": "Moitié basse seulement"
+          },
+          "anchors": {
+            "top-left": "Haut gauche",
+            "top": "Haut",
+            "top-right": "Haut droite",
+            "left": "Gauche",
+            "center": "Centre",
+            "right": "Droite",
+            "bottom-left": "Bas gauche",
+            "bottom": "Bas",
+            "bottom-right": "Bas droite"
+          }
+        }
       },
       "transitions": {
         "stage": {
@@ -901,10 +1051,11 @@
           "motion": "Animations et mise en page",
           "doctor": "Docteur de palette",
           "brand": "Marque",
-          "gradients": "Dégradés",
+          "gradients": "Surfaces et dégradés",
           "decor": "Mots mis en valeur",
           "effects": "Effets",
-          "transitions": "Transitions"
+          "transitions": "Transitions",
+          "frame": "Cadre de page"
         },
         "groups": {
           "colours": "Couleurs",
@@ -927,7 +1078,7 @@
           "voice": "Ton",
           "empty": "Logo, favicon, image de partage, ton"
         },
-        "gradientsMeta": "{count, plural, one {# arrière-plan de section} other {# arrière-plans de section}}",
+        "gradientsMeta": "{surfaces, plural, one {# surface} other {# surfaces}} · {gradients, plural, one {# dégradé} other {# dégradés}}",
         "none": "Aucune",
         "effectsActive": "Tout le site : {name}",
         "effectsCount": "{count, plural, one {# préréglage} other {# préréglages}}",
@@ -935,7 +1086,11 @@
         "instantTransition": "Changement de page instantané",
         "doctorErrors": "{errors} à corriger · {warnings, plural, one {# avertissement} other {# avertissements}}",
         "doctorWarnings": "{count, plural, one {# avertissement} other {# avertissements}}",
-        "doctorOk": "Toutes les vérifications passent"
+        "doctorOk": "Toutes les vérifications passent",
+        "frame": {
+          "bands": "Bandes, d’un bord à l’autre",
+          "cards": "Cartes sur un fond"
+        }
       },
       "panel": {
         "noTheme": "Ce site n'a pas encore de thème.",
@@ -972,6 +1127,175 @@
           "restored": "Version {version} restaurée dans votre brouillon",
           "restore": "Restaurer"
         }
+      },
+      "frame": {
+        "preview": "Aperçu du cadre de page",
+        "previewWidth": "Pour {width} px de large",
+        "layoutTitle": "Disposition de la page",
+        "layoutDescription": "Les bandes vont d’un bord à l’autre. Les cartes sont posées sur un fond, avec de l’espace autour. Une section peut toujours choisir sa propre forme.",
+        "modes": {
+          "bands": "Bandes",
+          "cards": "Cartes"
+        },
+        "canvasScheme": "Couleurs du fond",
+        "canvasSchemeHint": "Le jeu de couleurs derrière toutes les sections.",
+        "canvasSurface": "Surface du fond",
+        "canvasSurfaceHint": "Du grain, un halo ou une illustration derrière toute la page.",
+        "noSurface": "Aucune surface",
+        "defaultScheme": "Jeu par défaut",
+        "cardsTitle": "Cartes",
+        "cardsDescription": "S’applique à toutes les sections affichées en carte.",
+        "cardsInBands": "S’applique uniquement aux sections réglées sur Carte.",
+        "gutter": "Espace latéral",
+        "gutterHint": "Entre le bord de l’écran et les cartes.",
+        "gap": "Espace entre les cartes",
+        "radius": "Coins des cartes",
+        "shadow": "Ombre des cartes",
+        "none": "Aucun",
+        "full": "Arrondi complet",
+        "step": "{step} · {px} px",
+        "exact": "Valeur exacte en px",
+        "exactOf": "{field}, valeur exacte en px",
+        "browserTitle": "Autour de la page",
+        "browserDescription": "Ce que le navigateur affiche autour de votre page.",
+        "viewportColor": "Couleur du navigateur",
+        "viewportColorHint": "La barre d’adresse du téléphone, la zone derrière l’encoche et ce qui apparaît au-delà de la fin de la page.",
+        "browserDefault": "Par défaut du navigateur",
+        "viewportRadius": "Coins de la page",
+        "viewportRadiusHint": "Arrondit toute la page. La couleur du navigateur apparaît dans les coins.",
+        "selection": "Texte sélectionné",
+        "selectionHint": "Vos couleurs quand un visiteur sélectionne du texte.",
+        "background": "Fond",
+        "text": "Texte",
+        "scrollbar": "Barre de défilement",
+        "scrollbarHint": "Vos couleurs pour la barre de défilement.",
+        "thumb": "Curseur",
+        "track": "Piste",
+        "toast": "Messages courts",
+        "toastHint": "Emplacement des messages comme « Copié ».",
+        "toasts": {
+          "bottom-center": "En bas, au centre",
+          "bottom-start": "En bas à gauche",
+          "top-center": "En haut, au centre"
+        }
+      }
+    },
+    "link": {
+      "kindOf": "{field} : type",
+      "action": "Ce que fait le lien",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "kinds": {
+        "url": "Adresse web",
+        "page": "Page",
+        "product": "Produit",
+        "collection": "Collection",
+        "anchor": "Section de cette page",
+        "email": "E-mail",
+        "phone": "Appel téléphonique",
+        "whatsapp": "Discussion WhatsApp",
+        "maps": "Itinéraire",
+        "action": "Action sur la page"
+      },
+      "targets": {
+        "url": "Adresse",
+        "page": "Identifiant de la page",
+        "product": "Identifiant du produit",
+        "collection": "Identifiant de la collection",
+        "anchor": "Ancre de la section",
+        "email": "Adresse e-mail",
+        "phone": "Numéro de téléphone",
+        "whatsapp": "Numéro WhatsApp",
+        "maps": "Adresse postale"
+      },
+      "placeholders": {
+        "url": "https://exemple.com ou /contact",
+        "page": "contact",
+        "product": "nom-du-produit",
+        "collection": "all",
+        "anchor": "horaires",
+        "email": "info@exemple.com",
+        "phone": "+32 470 12 34 56",
+        "whatsapp": "+32 470 12 34 56",
+        "maps": "Rue Exemple 1, 1000 Bruxelles"
+      },
+      "hints": {
+        "whatsapp": "Écrivez le numéro avec l'indicatif du pays.",
+        "maps": "Les téléphones ouvrent leur application de cartes, les ordinateurs Google Maps.",
+        "anchor": "L'ancre définie sur la section, sans #."
+      },
+      "args": {
+        "message": "Message prêt à envoyer",
+        "copy": "Texte à copier (l'adresse de cette page si vide)",
+        "share": "Adresse à partager (cette page si vide)"
+      },
+      "actions": {
+        "share": "Partager",
+        "copy": "Copier dans le presse-papiers",
+        "scroll-top": "Retour en haut",
+        "back": "Page précédente",
+        "open-chat": "Ouvrir le chat",
+        "install-app": "Installer comme application",
+        "open-consent": "Choix des cookies"
+      },
+      "actionHints": {
+        "share": "Ouvre le menu de partage de l'appareil, ou copie l'adresse s'il n'y en a pas.",
+        "copy": "Confirme par un message court.",
+        "scroll-top": "Remonte au début de la page.",
+        "back": "Mène à l'accueil si le visiteur vient d'un autre site.",
+        "open-chat": "Masqué sur les pages sans chat. Affiché comme inactif ici quand le chat se trouve dans un autre groupe de sections.",
+        "install-app": "Masqué tant que le site ne peut pas être installé comme application.",
+        "open-consent": "Masqué tant que le site ne demande pas de consentement aux cookies."
+      }
+    },
+    "tune": {
+      "title": "Réglage fin",
+      "tuned": "Ajusté",
+      "tunedLabel": "{label} · ajusté",
+      "hint": "Petites corrections de ce bloc à la largeur d'écran choisie. Quand ce groupe a le focus, les flèches déplacent le bloc de 1 px, ou de 10 avec Maj.",
+      "auto": "Auto",
+      "unitOf": "{field} : unité",
+      "resetBreakpoint": "Réinitialiser cette largeur",
+      "resetAll": "Tout réinitialiser",
+      "keys": {
+        "x": "Décalage X",
+        "y": "Décalage Y",
+        "scale": "Échelle",
+        "rotate": "Rotation",
+        "origin": "Pivot",
+        "width": "Largeur",
+        "maxWidth": "Largeur max.",
+        "minWidth": "Largeur min.",
+        "minHeight": "Hauteur min.",
+        "mt": "Marge haute",
+        "mb": "Marge basse",
+        "ml": "Marge de début",
+        "mr": "Marge de fin",
+        "order": "Ordre",
+        "z": "Plan",
+        "opacity": "Opacité",
+        "hide": "Visibilité"
+      },
+      "hide": {
+        "followShown": "Affiché (comme en plus étroit)",
+        "followHidden": "Masqué (comme en plus étroit)",
+        "hidden": "Masqué",
+        "shown": "Affiché"
+      },
+      "origins": {
+        "top-left": "Haut gauche",
+        "top": "Haut",
+        "top-right": "Haut droite",
+        "left": "Gauche",
+        "center": "Centre",
+        "right": "Droite",
+        "bottom-left": "Bas gauche",
+        "bottom": "Bas",
+        "bottom-right": "Bas droite"
+      },
+      "css": {
+        "label": "CSS personnalisé",
+        "hint": "S'applique à ce bloc uniquement. Écrivez des déclarations et des règles imbriquées ; & désigne le bloc lui-même.",
+        "rejected": "Non appliqué : {reason}"
       }
     }
   }

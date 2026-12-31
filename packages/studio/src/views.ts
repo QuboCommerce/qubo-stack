@@ -27,6 +27,7 @@ export const viewGroups: { id: string; label: string; kinds: ResourceKind[]; req
 export type ViewEntry = {
   /** `template:<id>`, `page:<id>` or `group:<kind>` — the Studio route key. */
   key: string;
+  /** Empty for an overlay that was never opened; `ensureSectionGroup` creates it. */
   documentId: string;
   label: string;
   description?: string;
@@ -129,6 +130,9 @@ export async function viewIndex(scope: Scope): Promise<ViewIndex> {
       isSystem: true,
       hasUnpublishedChanges: dirty(g),
     }));
+  // Sites made before the overlay existed get theirs on first open.
+  if (!groups.some((g) => g.kind === "overlay"))
+    sectionGroups.push({ key: "group:overlay", documentId: "", label: "Overlay", isSystem: true, hasUnpublishedChanges: false });
 
   return { groups: out, sectionGroups };
 }
@@ -154,7 +158,7 @@ export async function templateDocumentId(siteId: string, kind: ResourceKind, han
 
 export type SectionGroupKind = (typeof sectionGroup.$inferSelect)["kind"];
 
-/** Used by storefronts: the document behind a site-wide section group (header, footer). */
+/** Used by storefronts: the document behind a site-wide section group (header, footer, overlay). */
 export async function sectionGroupDocumentId(siteId: string, kind: SectionGroupKind) {
   const [row] = await db
     .select({ documentId: sectionGroup.documentId })

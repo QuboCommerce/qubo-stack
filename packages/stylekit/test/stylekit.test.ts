@@ -7,12 +7,18 @@ import {
   defineTheme,
   diagnoseTheme,
   expandToDual,
+  extraFontUrls,
+  fontPreloads,
+  frameLengthPx,
   googleFontsUrl,
   parseColor,
   renameToken,
   resolveRoleColor,
   smossieTheme,
+  themeFontUses,
   toHex,
+  tokenHex,
+  typeStepPx,
   usedBy,
   type ThemeInput,
 } from "../src";
@@ -321,5 +327,208 @@ describe("design language sections", () => {
     expect(compileTheme(t).css).toContain("@view-transition { navigation: auto; }");
     const off = defineTheme({ ...minimal, motion: { transition: "native", profile: "none" } });
     expect(compileTheme(off).css).not.toContain("@view-transition");
+  });
+});
+
+describe("surfaces", () => {
+  const layerCss = (layer: Record<string, unknown>, surfaces: Record<string, unknown> = {}) => {
+    const theme = defineTheme({ ...minimal, surfaces: { presets: [{ id: "s", name: "S", layers: [layer] }], ...surfaces } } as ThemeInput);
+    return compileTheme(theme).css.split("\n\n").filter((r) => r.includes('[data-surface="s"][data-layer="0"]')).join("\n");
+  };
+
+  it("paints a gradient of the theme, and nothing when it is gone", () => {
+    const css = layerCss({ kind: "gradient", gradient: "glow", opacity: 0.4, blend: "screen" });
+    expect(css).toContain("background-image: radial-gradient(circle at 50% 0%, oklch(from var(--qb-primary) l c h / 0.22) 0%");
+    expect(css).toContain("opacity: 0.4;");
+    expect(css).toContain("mix-blend-mode: screen;");
+    expect(layerCss({ kind: "gradient", gradient: "gone" })).toBe("");
+  });
+
+  it("places a radial in the section's own colours", () => {
+    const stops = [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }];
+    const circle = layerCss({ kind: "radial", at: { x: 50, y: 35 }, size: { x: 10, y: 10 }, stops });
+    expect(circle).toContain("radial-gradient(circle farthest-corner at 50% 35% in srgb, oklch(from var(--qb-accent) l c h / 0.5) 0%, oklch(from var(--qb-accent) l c h / 0) 70%)");
+    expect(circle).not.toContain("opacity:");
+    expect(circle).not.toContain("fixed");
+    expect(layerCss({ kind: "radial", shape: "ellipse", size: { x: 60, y: 40 }, attach: "viewport", stops })).toMatch(/ellipse 60% 40% at 50% 50%[^}]*background-attachment: fixed;/);
+  });
+
+  it("draws noise as an inline svg at the tile size", () => {
+    const css = layerCss({ kind: "noise", frequency: 0.5, octaves: 3, tile: 300, opacity: 0.22, blend: "overlay" });
+    const svg = decodeURIComponent(css.match(/url\("data:image\/svg\+xml,([^"]+)"\)/)![1]!);
+    expect(svg).toContain('baseFrequency="0.5" numOctaves="3" stitchTiles="stitch"');
+    expect(css).toContain("background-size: 300px;");
+  });
+
+  it("scatters the same specks every time, as many as asked", () => {
+    const layer = { kind: "sparkle", density: 7, size: 2, tile: 200 };
+    expect(layerCss(layer).match(/radial-gradient\(circle/g)).toHaveLength(7);
+    expect(layerCss(layer)).toBe(layerCss(layer));
+    expect(layerCss(layer)).toContain("background-size: 200px 200px;");
+  });
+
+  it("swaps art from lg, and clips the side that is visible after a flip", () => {
+    const media = { url: "/m/a.svg" };
+    const css = layerCss({ kind: "art", media, mediaWide: { url: "/m/wide.svg" }, fit: "stretch", position: "bottom-right", flip: "both", clipTo: "top" });
+    expect(css).toContain('background: url("/m/a.svg") bottom right / 100% 100% no-repeat;');
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{ [^{]+\{ background-image: url\("\/m\/wide\.svg"\); \} \}/);
+    expect(css).toContain("transform: scale(-1);");
+    expect(css).toContain("clip-path: inset(50% 0 0);");
+    expect(layerCss({ kind: "art", media, clipTo: "top" })).toContain("clip-path: inset(0 0 50%);");
+    expect(layerCss({ kind: "art" })).toBe("");
+  });
+
+  it("keeps a media url inside its string and its style tag", () => {
+    const css = layerCss({ kind: "art", media: { url: '/a".svg</style><script>' } });
+    expect(css).toContain('url("/a%22.svg%3C/style%3E%3Cscript%3E")');
+  });
+
+  it("ships the built-in presets and round trips them through JSON", () => {
+    const theme = defineTheme(minimal);
+    expect(theme.surfaces.presets.map((s) => s.id)).toEqual(["grain-fine", "grain-sand", "grain-card", "spotlight"]);
+    expect(defineTheme(JSON.parse(JSON.stringify(theme)))).toEqual(theme);
+  });
+
+  it("reports missing references in the doctor", () => {
+    const layers = [{ kind: "gradient" as const, gradient: "gone" }, { kind: "art" as const }];
+    const theme = defineTheme({ ...minimal, surfaces: { presets: [{ id: "s", name: "S", layers }] }, frame: { canvasSurface: "nope" } });
+    const checks = diagnoseTheme(theme).findings.map((f) => f.check);
+    expect(checks).toEqual(expect.arrayContaining(["frame.surface", "surface.gradient", "surface.art"]));
+    expect(diagnoseTheme(defineTheme(minimal)).findings.some((f) => f.check.startsWith("surface."))).toBe(false);
+  });
+});
+
+describe("page frame", () => {
+  const night = { id: "night", name: "Night", light: { background: "ink", text: "paper", primary: "brand", onPrimary: "paper" } };
+  const framed = (frame: ThemeInput["frame"], extra: Partial<ThemeInput> = {}) => defineTheme({ ...minimal, schemes: [...minimal.schemes, night], frame, ...extra });
+
+  it("adds nothing to a theme that keeps the default frame", () => {
+    const css = compileTheme(defineTheme(minimal)).css;
+    expect(css).not.toContain("--qb-frame-");
+    expect(css).not.toContain("[data-frame]");
+    expect(css).not.toContain("::selection");
+  });
+
+  it("sets role variables for every scheme and paints every scheme except on bare sections", () => {
+    const css = compileTheme(framed({})).css;
+    const rules = css.split("\n\n");
+    const roles = rules.find((r) => r.includes('[data-scheme="night"]') && r.includes("--qb-background:"))!;
+    expect(roles).toContain("color: var(--qb-text);");
+    expect(roles).not.toContain("background-color:");
+    const paint = rules.filter((r) => r.includes("background-color:"));
+    expect(paint).toHaveLength(1);
+    expect(paint[0]).toContain('[data-scheme="base"]');
+    expect(paint[0]).toContain('[data-scheme="night"]');
+    expect(paint[0]).toContain(':where(:not([data-shape="bare"]))');
+  });
+
+  it("compiles steps and exact px per breakpoint", () => {
+    const css = compileTheme(
+      framed(
+        { mode: "cards", gutter: { base: { px: 10 }, md: { step: "lg" } }, radius: { base: { px: 28 }, "2xl": { step: "full" } }, shadow: "soft" },
+        { shape: { shadows: [{ id: "soft", name: "Soft", color: "ink" }] } },
+      ),
+    ).css;
+    expect(css).toMatch(/\[data-theme="mini"\] \{[^}]*--qb-frame-gutter: 10px;[^}]*--qb-frame-card-radius: 28px;/);
+    expect(css).toMatch(/@media \(min-width: 768px\) \{ \[data-theme="mini"\] \{ --qb-frame-gutter: var\(--qb-gap-lg\);/);
+    expect(css).toMatch(/@media \(min-width: 1536px\) \{ \[data-theme="mini"\] \{ --qb-frame-card-radius: var\(--qb-radius-full\);/);
+    expect(css).toContain("--qb-frame-card-shadow: var(--qb-shadow-soft);");
+  });
+
+  it("measures a frame value at a viewport width", () => {
+    // Space unit 4px to 6px between 360 and 1440; `lg` is 8 units.
+    const theme = framed({}, { space: { unitMin: 4, unitMax: 6 }, shape: { radius: 8 }, typeset: { ...minimal.typeset, scale: { viewportMin: 360, viewportMax: 1440 } } });
+    expect(frameLengthPx(theme, { step: "lg" }, "gap", 320)).toBe(32);
+    expect(frameLengthPx(theme, { step: "lg" }, "gap", 900)).toBe(40);
+    expect(frameLengthPx(theme, { step: "lg" }, "gap", 1920)).toBe(48);
+    expect(frameLengthPx(theme, { step: "xl" }, "radius", 900)).toBe(20);
+    expect(frameLengthPx(theme, { px: 11 }, "radius", 900)).toBe(11);
+  });
+
+  it("rounds the page only where the viewport radius is set", () => {
+    const css = compileTheme(framed({ viewportRadius: { base: { px: 32 }, sm: { px: 0 } } })).css;
+    expect(css).toContain('[data-theme="mini"][data-frame] { border-radius: 32px; overflow: clip; }');
+    expect(css).toContain('@media (min-width: 640px) { [data-theme="mini"][data-frame] { border-radius: 0; overflow: visible; } }');
+  });
+
+  it("writes the browser colours as plain values, outside the theme scope", () => {
+    const theme = framed({ viewportColor: "brand", selection: { background: "ink", text: "paper" }, scrollbar: { thumb: "ink", track: "paper" } });
+    const css = compileTheme(theme).css;
+    expect(css).toContain('body:has([data-theme="mini"][data-frame]) {\n  background-color: #1d4ed8;');
+    expect(css).toContain("scrollbar-color: #111111 #ffffff;");
+    expect(css).toMatch(/::selection \{\n  background-color: #111111;\n  color: #ffffff;/);
+    expect(tokenHex(theme, "brand")).toBe("#1d4ed8");
+    expect(tokenHex(theme, "gone")).toBeUndefined();
+  });
+
+  it("follows a renamed token and counts it as used", () => {
+    const theme = framed({ viewportColor: "brand", selection: { background: "brand", text: "paper" } });
+    expect(usedBy(theme, "brand").filter((u) => u.schemeId.startsWith("frame:"))).toHaveLength(2);
+    const { frame } = renameToken(theme, "brand", "navy");
+    expect(frame.viewportColor).toBe("navy");
+    expect(frame.selection).toEqual({ background: "navy", text: "paper" });
+  });
+
+  it("reports references that no longer exist", () => {
+    const checks = (frame: ThemeInput["frame"]) => diagnoseTheme(framed(frame)).findings.map((f) => f.check);
+    expect(checks({ canvasScheme: "gone" })).toContain("frame.scheme");
+    expect(checks({ shadow: "gone" })).toContain("frame.shadow");
+    expect(checks({ viewportColor: "gone" })).toContain("frame.unknown-token");
+    expect(checks({ canvasScheme: "night", viewportColor: "ink" }).filter((c) => c.startsWith("frame."))).toEqual([]);
+  });
+
+  it("refuses a value that is both a step and px", () => {
+    expect(() => framed({ gap: { base: { step: "sm", px: 4 } as never } })).toThrow();
+  });
+});
+
+describe("type precision", () => {
+  const typeset = minimal.typeset;
+  const google = { id: "inter", family: "Inter", source: "google" as const, weights: [300, 400, 700] };
+
+  it("compiles text shadows on the element, so the colour follows the scheme", () => {
+    const css = compileTheme(defineTheme({ ...minimal, shape: { textShadows: [{ id: "soft", name: "Soft", x: 2, y: 1, blur: 1, color: { role: "text", alpha: 0.15 } }] } })).css;
+    expect(css).toContain(`[data-text-shadow="soft"] {\n  text-shadow: 2px 1px 1px oklch(from var(--qb-text) l c h / 0.15);`);
+  });
+
+  it("writes exact sizes per breakpoint in steps mode and keeps the fluid size of steps without one", () => {
+    const fluid = compileTheme(defineTheme(minimal)).css;
+    const theme = defineTheme({ ...minimal, typeset: { ...typeset, scale: { mode: "steps", steps: { "5": { base: 36, md: 48, xl: 72 } } } } });
+    const css = compileTheme(theme).css;
+    expect(css).toContain("--qb-step-5: 2.25rem;");
+    expect(css).toContain(`@media (min-width: 768px) { [data-theme="mini"] { --qb-step-5: 3rem; } }`);
+    expect(css).toContain(`@media (min-width: 1280px) { [data-theme="mini"] { --qb-step-5: 4.5rem; } }`);
+    const step4 = /--qb-step-4: .*/.exec(fluid)![0];
+    expect(css).toContain(step4);
+    expect([700, 768, 1100, 1280].map((w) => typeStepPx(theme.typeset.scale, 5, w))).toEqual([36, 48, 48, 72]);
+  });
+
+  it("ignores stored steps while the scale is fluid", () => {
+    const stored = { ...minimal, typeset: { ...typeset, scale: { steps: { "5": { base: 36, md: 48 } } } } };
+    expect(compileTheme(defineTheme(stored)).css).toBe(compileTheme(defineTheme(minimal)).css);
+  });
+
+  it("asks for cuts the theme does not load in requests of their own", () => {
+    const theme = defineTheme({ ...minimal, typeset: { fonts: [google], roles: { ...Object.fromEntries(Object.keys(typeset.roles).map((r) => [r, { font: "inter" }])), heading: { font: "inter", weight: 700, style: "italic" } } as never } });
+    expect(googleFontsUrl(theme)).toBe("https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap");
+    expect(extraFontUrls(theme, [...themeFontUses(theme), { role: "body", weight: 200, italic: false }, { role: "body", weight: 700, italic: false }])).toEqual([
+      "https://fonts.googleapis.com/css2?family=Inter:wght@300&display=swap",
+      "https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,700&display=swap",
+    ]);
+  });
+
+  it("preloads the uploaded files the display, heading and body roles are set in", () => {
+    const files = [
+      { src: "/a-300.ttf", weight: 300, format: "truetype" as const },
+      { src: "/a-300i.ttf", weight: 300, style: "italic" as const, format: "truetype" as const },
+      { src: "/a-700.otf", weight: 700, format: "opentype" as const },
+    ];
+    const roles = { ...typeset.roles, heading: { font: "own", weight: 300, style: "italic" as const }, display: { font: "own", weight: 600 } };
+    const theme = defineTheme({ ...minimal, typeset: { fonts: [...typeset.fonts, { id: "own", family: "Own", source: "asset", files }], roles } });
+    expect(fontPreloads(theme)).toEqual([
+      { href: "/a-700.otf", type: "font/otf" },
+      { href: "/a-300i.ttf", type: "font/ttf" },
+    ]);
+    expect(compileTheme(theme).css).toContain("--qb-font-heading-style: italic;");
   });
 });

@@ -1,9 +1,10 @@
 import type { Decor, DecorKind } from "@qubo/stylekit";
 import type { ReactNode } from "react";
+import { lineBreaks } from "./breaks";
 import type { RenderMetadata } from "./context";
 import { textOf } from "./context";
 import { hashText } from "./document";
-import type { DecorValue } from "./fields";
+import type { BreaksValue, DecorValue } from "./fields";
 
 /** Hand-drawn marks, stretched over the range (revealed left to right by a clip-path wipe). */
 const marks: Partial<Record<DecorKind, { viewBox: string; d: string }>> = {
@@ -54,26 +55,51 @@ export function DecorMark({ preset, children }: { preset: Decor; children: React
 }
 
 /**
- * Text with decor marks applied. In the editor `text` may be Puck's inline-edit
- * element; decorated text trades inline editing for an exact preview.
+ * Text with decor marks and composed line breaks. In the editor `text` may be
+ * Puck's inline-edit element; text with either trades inline editing for an
+ * exact preview. A `<br>` lists the breakpoints it is active at; CSS hides it elsewhere.
  */
-export function Decorated({ text, decor, metadata }: { text: ReactNode; decor: DecorValue | undefined; metadata: RenderMetadata }): ReactNode {
+export function Decorated({
+  text,
+  decor,
+  breaks,
+  metadata,
+}: {
+  text: ReactNode;
+  decor?: DecorValue;
+  breaks?: BreaksValue;
+  metadata: RenderMetadata;
+}): ReactNode {
   const preset = decor?.preset ? metadata.theme?.decor.find((d) => d.id === decor.preset) : undefined;
-  if (!preset) return text;
+  if (!preset && !breaks?.ranges?.length) return text;
   const raw = textOf(text);
-  const ranges = decorRanges(raw, decor);
-  if (!ranges.length) return text;
+  const ranges = preset ? decorRanges(raw, decor) : [];
+  const forced = lineBreaks(raw, breaks);
+  if (!ranges.length && !forced.length) return text;
+  const plain = (from: number, to: number): ReactNode[] => {
+    const out: ReactNode[] = [];
+    let cursor = from;
+    // A break on a range's end stays outside the range, before the text that follows.
+    for (const { offset, at } of forced) {
+      if (offset < from || offset >= to) continue;
+      if (offset > cursor) out.push(raw.slice(cursor, offset));
+      out.push(<br key={`br-${offset}`} className="qb-br" data-bp={at.join(" ")} />);
+      cursor = offset;
+    }
+    if (cursor < to) out.push(raw.slice(cursor, to));
+    return out;
+  };
   const parts: ReactNode[] = [];
   let cursor = 0;
   ranges.forEach(([a, b], i) => {
-    if (a > cursor) parts.push(raw.slice(cursor, a));
+    parts.push(...plain(cursor, a));
     parts.push(
-      <DecorMark key={i} preset={preset}>
-        {raw.slice(a, b)}
+      <DecorMark key={i} preset={preset!}>
+        {plain(a, b)}
       </DecorMark>,
     );
     cursor = b;
   });
-  if (cursor < raw.length) parts.push(raw.slice(cursor));
+  parts.push(...plain(cursor, raw.length));
   return <>{parts}</>;
 }

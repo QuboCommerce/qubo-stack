@@ -25,12 +25,16 @@ export function presetList(kind: PresetKind, theme: Theme | undefined): { id: st
   switch (kind) {
     case "gradient":
       return theme.surfaces.gradients;
+    case "surface":
+      return theme.surfaces.presets;
     case "decor":
       return theme.decor;
     case "effect":
       return theme.effects.presets;
     case "transition":
       return theme.motion.transitions;
+    case "textShadow":
+      return theme.shape.textShadows;
   }
 }
 
@@ -111,6 +115,7 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
         objectFields: {
           kind: { type: "select", label: "Type", options: linkKinds.map((k) => opt(k, k)) },
           value: { type: "text", label: "Target" },
+          arg: { type: "text", label: "Message or text" },
           newTab: { type: "radio", label: "New tab", options: [{ label: "Yes", value: true }, { label: "No", value: false }] },
         },
       };
@@ -129,6 +134,12 @@ function editorField(def: AnyFieldDef, ctx: FieldAdapterContext, adapters: Field
         ...(def.max !== undefined ? { max: def.max } : {}),
       } as Field;
     }
+    // The Studio replaces these with its own controls; they keep a bare Puck usable.
+    case "breaks":
+    case "tune":
+      return { type: "custom", label, render: () => null as never } as Field;
+    case "css":
+      return { type: "textarea", label };
     case "group":
       return { type: "object", label, objectFields: toPuckFields(def.fields, "editor", ctx, adapters) };
     case "responsive":
@@ -214,6 +225,8 @@ function componentConfig(def: BlockDefinition, opts: PuckConfigOptions) {
       const locked = (data.props?.section as { locked?: boolean } | undefined)?.locked;
       return locked && fieldCtx.audience !== "builder" ? { delete: false, drag: false, duplicate: false } : {};
     },
+    // No wrapper element in the editor: the block's own root is the layout item, as on the storefront.
+    inline: true,
     render: def.component as (props: Record<string, unknown>) => React.JSX.Element,
   };
 }

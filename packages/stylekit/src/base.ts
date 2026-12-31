@@ -1,5 +1,21 @@
 import { CSS_PREFIX as p } from "./compile";
 
+const card = `.${p}-section[data-shape="card"]`;
+const gap = `margin-top: var(--${p}-frame-gap, var(--${p}-gap-sm));`;
+const hiddenRanges = [
+  ["mobile", "(max-width: 767px)"],
+  ["tablet", "(min-width: 768px) and (max-width: 1023px)"],
+  ["desktop", "(min-width: 1024px)"],
+] as const;
+/** Cards that follow each other keep a gap; a section hidden at a width does not count as a neighbour there. */
+const cardGaps = [
+  `${card} + ${card} { ${gap} }`,
+  ...hiddenRanges.map(([device, query]) => {
+    const hidden = `[data-hide-${device}="true"]`;
+    return `@media ${query} { ${card}${hidden} + ${card} { margin-top: 0; } ${card} + ${hidden} + ${card} { ${gap} } }`;
+  }),
+].join("\n");
+
 /**
  * Theme-independent CSS that consumes the variables emitted by compileTheme.
  * Shipped once per storefront (and into the Studio canvas). Block-specific
@@ -11,6 +27,7 @@ export const baseCss = /* css */ `
   font-weight: var(--${p}-font-body-weight);
   letter-spacing: var(--${p}-font-body-tracking);
   line-height: var(--${p}-font-body-leading);
+  font-style: var(--${p}-font-body-style, normal);
   font-size: var(--${p}-step-0);
   -webkit-font-smoothing: antialiased;
 }
@@ -26,6 +43,7 @@ export const baseCss = /* css */ `
   letter-spacing: var(--${p}-font-role-tracking);
   line-height: var(--${p}-font-role-leading);
   text-transform: var(--${p}-font-role-case);
+  font-style: var(--${p}-font-role-style, inherit);
 }
 ${["display", "heading", "body", "accent", "mono"]
   .map(
@@ -35,6 +53,7 @@ ${["display", "heading", "body", "accent", "mono"]
   --${p}-font-role-tracking: var(--${p}-font-${r}-tracking);
   --${p}-font-role-leading: var(--${p}-font-${r}-leading);
   --${p}-font-role-case: var(--${p}-font-${r}-case);
+  --${p}-font-role-style: var(--${p}-font-${r}-style);
 }`,
   )
   .join("\n")}
@@ -112,6 +131,11 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-section-bg > img, .${p}-section-bg > video { width: 100%; height: 100%; object-fit: cover; }
 .${p}-section-gradient { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .${p}-section-art { position: absolute; pointer-events: none; z-index: -1; }
+/* One element per layer, each a direct child of the painted box: a wrapper would cut the blend modes off from its background. */
+.${p}-surface-layer { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:where([data-surface-host]) { position: relative; isolation: isolate; }
+/* On the page canvas the layer itself is pinned: fixed backgrounds do not work on iOS. */
+[data-frame] > .${p}-surface-layer[data-attach="viewport"] { position: fixed; background-attachment: scroll; }
 @keyframes ${p}-float { 50% { transform: translateY(-4%) rotate(1.5deg); } }
 @keyframes ${p}-spin { to { rotate: 360deg; } }
 @keyframes ${p}-parallax { from { transform: translateY(18%); } to { transform: translateY(-18%); } }
@@ -124,10 +148,25 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-edge[data-edge-side="top"] { bottom: calc(100% - 1px); transform: scaleY(-1); }
 .${p}-edge[data-edge-side="bottom"] { top: calc(100% - 1px); }
 .${p}-section[data-edges] { z-index: 1; }
-.${p}-section[data-scheme], .${p}-section:has(> .${p}-edge) { background-color: var(--${p}-background); }
+.${p}-section[data-scheme]:where(:not([data-shape="bare"])), .${p}-section:has(> .${p}-edge) { background-color: var(--${p}-background); }
 @media (max-width: 767px) { [data-hide-mobile="true"] { display: none !important; } }
 @media (min-width: 768px) and (max-width: 1023px) { [data-hide-tablet="true"] { display: none !important; } }
 @media (min-width: 1024px) { [data-hide-desktop="true"] { display: none !important; } }
+
+/* ---- page frame: sections as cards on a canvas. The var() fallbacks repeat the defaults of FrameSchema. */
+/* With viewport-fit=cover the page reaches under the notch; this keeps its content where it was. */
+:where([data-frame]) { padding-inline: var(--${p}-safe-left, 0px) var(--${p}-safe-right, 0px); }
+.${p}-section[data-shape="card"] {
+  margin-inline: var(--${p}-frame-gutter, var(--${p}-gap-sm));
+  border-radius: var(--${p}-frame-card-radius, var(--${p}-radius-xl));
+  box-shadow: var(--${p}-frame-card-shadow, none);
+}
+.${p}-section[data-corners="top"], .${p}-section[data-corners="none"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.${p}-section[data-corners="bottom"], .${p}-section[data-corners="none"] { border-top-left-radius: 0; border-top-right-radius: 0; }
+/* \`clip\`, not \`hidden\`: a scroll container would break sticky children and view() timelines. */
+.${p}-section[data-clip] { overflow: clip; }
+.${p}-section[data-shape="card"] > :is(.${p}-section-bg, .${p}-section-gradient, .${p}-effect) { border-radius: inherit; }
+${cardGaps}
 
 /* ---- motion ------------------------------------------------------------ */
 @keyframes ${p}-fade { from { opacity: 0; } }

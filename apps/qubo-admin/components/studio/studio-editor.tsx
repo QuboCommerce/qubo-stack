@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Puck, createUsePuck, useGetPuck, type Config, type Data } from "@puckeditor/core";
 import { instantiate, pageOverlay, pageSettings, registry, type Capability, type DocumentData, type SiteType } from "@qubo/blocks";
-import { previewTransition, startCanvasRuntime } from "@qubo/blocks/runtime";
+import { previewTransition, revealTab, startCanvasRuntime } from "@qubo/blocks/runtime";
 import { createEditorConfig } from "@qubo/blocks/editor";
 import { breakpointNames, breakpoints, type Breakpoint, type Theme } from "@qubo/stylekit";
 import type { ViewIndex } from "@qubo/studio";
@@ -41,8 +41,12 @@ import { toast } from "sonner";
 import { cn } from "@qubo/shared/utils";
 import type { SectionEntry } from "@/lib/section-catalog";
 import { AddSectionDialog } from "./add-section-dialog";
-import { CanvasBreakpoint, decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
+import { CanvasBreakpoint } from "./breakpoint-steps";
+import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
+import { linkFieldAdapter } from "./link-field";
 import { mediaFieldAdapter } from "./media-field";
+import { breaksFieldAdapter } from "./line-composer";
+import { CanvasFonts, CanvasNodeStyles, CanvasTheme, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
 import { loadThemeAction, publishThemeAction } from "@/app/theme-actions";
 import { Button } from "@/components/ui/button";
@@ -144,7 +148,7 @@ export function StudioEditor(props: StudioEditorProps) {
   const theme = useDeferredValue(themeEditor.theme ?? props.theme);
   // Field options (scheme, button and preset pickers) only change when those lists do.
   const fieldThemeKey = theme
-    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.effects.presets, theme.motion.transitions].map((l) => l.map((x) => [x.id, x.name]))])
+    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.surfaces.presets, theme.effects.presets, theme.motion.transitions, theme.shape.textShadows].map((l) => l.map((x) => [x.id, x.name]))])
     : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const fieldTheme = useMemo(() => theme, [fieldThemeKey]);
@@ -166,9 +170,13 @@ export function StudioEditor(props: StudioEditorProps) {
           media: mediaFieldAdapter({ slug: site.slug, id: site.id }),
           duration: durationFieldAdapter,
           easing: easingFieldAdapter,
+          link: linkFieldAdapter,
           preset: presetFieldAdapter,
           responsive: responsiveFieldAdapter,
+          tune: tuneFieldAdapter,
+          css: cssFieldAdapter,
           decor: decorFieldAdapter({ slug: site.slug, documentId: doc.id }),
+          breaks: breaksFieldAdapter({ slug: site.slug, documentId: doc.id }),
         },
       }) as Config,
     [site.capabilities, site.slug, site.id, doc.id, fieldTheme, audience, props.view.key],
@@ -183,8 +191,13 @@ export function StudioEditor(props: StudioEditorProps) {
   const overrides = useMemo(
     () => ({
       iframe: ({ children, document: d }: { children: React.ReactNode; document?: Document }) => (
-        <CanvasRuntime document={d} onDocument={setCanvasDoc}>{children}</CanvasRuntime>
+        <CanvasRuntime document={d} onDocument={setCanvasDoc}>
+          {children}
+          <CanvasNodeStyles />
+          <CanvasFonts />
+        </CanvasRuntime>
       ),
+      actionBar: TunedActionBar,
     }),
     [],
   );
@@ -228,20 +241,22 @@ export function StudioEditor(props: StudioEditorProps) {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <Puck
-        key={editor.key}
-        config={config}
-        data={editor.data as Partial<Data>}
-        onChange={onChange}
-        metadata={metadata}
-        iframe={{ enabled: true }}
-        overrides={overrides}
-        permissions={following ? readOnlyPermissions : editPermissions}
-      >
-        <CanvasBreakpoint value={canvasBreakpoint}>
-          <StudioLayout {...props} viewport={viewport} setViewport={setViewport} canvasDoc={canvasDoc} theme={theme} themeEditor={themeEditor} sync={sync} mode={mode} setMode={setMode} replace={replace} lease={lease} pushRef={pushRef} />
-        </CanvasBreakpoint>
-      </Puck>
+      <CanvasTheme value={theme ?? null}>
+        <Puck
+          key={editor.key}
+          config={config}
+          data={editor.data as Partial<Data>}
+          onChange={onChange}
+          metadata={metadata}
+          iframe={{ enabled: true }}
+          overrides={overrides}
+          permissions={following ? readOnlyPermissions : editPermissions}
+        >
+          <CanvasBreakpoint value={canvasBreakpoint}>
+            <StudioLayout {...props} viewport={viewport} setViewport={setViewport} canvasDoc={canvasDoc} theme={theme} themeEditor={themeEditor} sync={sync} mode={mode} setMode={setMode} replace={replace} lease={lease} pushRef={pushRef} />
+          </CanvasBreakpoint>
+        </Puck>
+      </CanvasTheme>
     </TooltipProvider>
   );
 }
@@ -296,6 +311,10 @@ function StudioLayout({
   const history = usePuck((s) => s.history);
   const selected = usePuck((s) => s.selectedItem);
   useReportPresence({ documentId: doc.id, blockId: selected ? String(selected.props.id) : undefined });
+  const selectedId = selected ? String(selected.props.id) : null;
+  useEffect(() => {
+    if (canvasDoc && selectedId) revealTab(canvasDoc, selectedId);
+  }, [canvasDoc, selectedId]);
   const componentLabel = usePuck((s) => (s.selectedItem ? s.config.components[s.selectedItem.type]?.label ?? s.selectedItem.type : null));
 
   // ------------------------------------------------ lease + live canvas ---
@@ -569,7 +588,10 @@ function StudioLayout({
       ) : (
         <div className={cn("studio-puck-panel min-h-0 flex-1 overflow-y-auto", leftTab === "add" && "px-3 py-2")}>
           {leftTab === "sections" ? (
-            <Puck.Outline />
+            <>
+              <OutlineTunedBadges />
+              <Puck.Outline />
+            </>
           ) : (
             <>
               {following ? (

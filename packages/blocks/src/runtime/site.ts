@@ -2,9 +2,13 @@ import type { Theme, Transition } from "@qubo/stylekit";
 import { inSchedule, startEffects } from "./effects";
 import { startChapters } from "./chapters";
 import { startMedia } from "./media";
+import { startVideos } from "./video";
 import { startZoom } from "./zoom";
 import { startModeToggle } from "./mode";
+import { startTabs } from "./tabs";
 import { startNav } from "./nav";
+import { startActions } from "./actions";
+import { startConsent } from "./consent";
 import { createTransition, type TransitionRun, type TransitionTheme } from "./transition";
 import { pageTransitionId, type PageSettings } from "../page-settings";
 
@@ -187,7 +191,7 @@ export function mayArriveCovered(theme: Pick<Theme, "motion"> | undefined): bool
 export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined): () => void {
   const doc = win.document;
   const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const stops: (() => void)[] = [startNav(doc), startMedia(doc), startZoom(doc), startChapters(doc), startModeToggle(doc)];
+  const stops: (() => void)[] = [startNav(doc), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startActions(doc, { still: reduced || theme?.motion.profile === "none" }), startConsent(doc)];
 
   // A scheduled site-wide effect is rendered hidden; switch it on inside its window.
   doc.querySelectorAll<HTMLElement>('[data-effect-scope="page"][data-effect-schedule]').forEach((el) => {

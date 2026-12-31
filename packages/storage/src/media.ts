@@ -2,7 +2,7 @@ import { db } from "@qubo/db/client";
 import { createHash } from "node:crypto";
 import { asset, assetTag, assetUsage, document, page, post, product, productImage, productVariant, site } from "@qubo/db/schema";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, like, lt, not, notLike, or, sql, type SQL } from "drizzle-orm";
-import { assetIdFromUrl, checkFile, cleanFilename, extOf, mediaKey, mediaUrl, problemMessage, RASTER_EXTS, VARIANT_FORMATS, VARIANT_WIDTHS, variantKey, type FileKind, type FileProblem } from "./index";
+import { assetIdFromUrl, checkFile, cleanFilename, extOf, mediaKey, mediaUrl, problemMessage, RASTER_EXTS, VARIANT_FORMATS, VARIANT_WIDTHS, variantKey, type FileKind, type FileProblem, type UploadProfile } from "./index";
 import { dimensions, storage } from "./server";
 import { probeVideo } from "./video";
 
@@ -57,10 +57,11 @@ export const toMediaItem = (a: typeof asset.$inferSelect, tags: string[] = []): 
 /** `duplicate`: the same bytes were already in the library, so that file is returned instead. */
 export type UploadResult = { ok: true; item: MediaItem; duplicate?: boolean } | { ok: false; error: string; problem: FileProblem };
 
-export async function uploadAsset(input: { orgId: string; siteId: string | null; userId: string; filename: string; bytes: Uint8Array; alt?: string }): Promise<UploadResult> {
+export async function uploadAsset(input: { orgId: string; siteId: string | null; userId: string; filename: string; bytes: Uint8Array; alt?: string; profile?: Extract<UploadProfile, "media" | "fonts"> }): Promise<UploadResult> {
+  const profile = input.profile ?? "media";
   const filename = cleanFilename(input.filename);
-  const checked = checkFile("media", filename, input.bytes);
-  if (!checked.ok) return { ok: false, error: problemMessage(checked.problem, filename, "media"), problem: checked.problem };
+  const checked = checkFile(profile, filename, input.bytes);
+  if (!checked.ok) return { ok: false, error: problemMessage(checked.problem, filename, profile), problem: checked.problem };
   const sha256 = createHash("sha256").update(input.bytes).digest("hex");
   const [same] = await db.select().from(asset).where(and(eq(asset.organizationId, input.orgId), eq(asset.sha256, sha256))).limit(1);
   if (same) return { ok: true, item: (await withTags([same]))[0]!, duplicate: true };
@@ -112,7 +113,7 @@ const inGallery = sql`exists (select 1 from "product_image" pi where pi."asset_i
 const onPages = (kind: "page" | "layout") =>
   sql`exists (select 1 from "asset_usage" u join "document" d on d."id" = u."document_id" where u."asset_id" = "asset"."id" and ${sql.raw(kind === "page" ? `d."kind" = 'page'` : `d."kind" <> 'page'`)})`;
 const inTheme = sql`exists (select 1 from "theme" t join "site" s on s."id" = t."site_id" where s."organization_id" = "asset"."organization_id"
-  and jsonb_path_exists(jsonb_build_array(t."draft"->'brand', t."published"->'brand'), '$.**.assetId ? (@ == $id)', jsonb_build_object('id', "asset"."id"::text)))`;
+  and jsonb_path_exists(jsonb_build_array(t."draft"->'brand', t."published"->'brand', t."draft"->'surfaces', t."published"->'surfaces', t."draft"->'typeset', t."published"->'typeset'), '$.**.assetId ? (@ == $id)', jsonb_build_object('id', "asset"."id"::text)))`;
 const inPosts = sql`exists (select 1 from "post" po join "site" s on s."id" = po."site_id" where s."organization_id" = "asset"."organization_id"
   and (po."cover_asset_id" = "asset"."id"
     or po."gallery" @> jsonb_build_array(jsonb_build_object('assetId', "asset"."id"::text))

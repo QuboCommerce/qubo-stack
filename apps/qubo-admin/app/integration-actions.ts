@@ -5,6 +5,7 @@ import { db } from "@qubo/db/client";
 import { siteIntegration } from "@qubo/db/schema";
 import { sealSecret } from "@qubo/db/seal";
 import { INTEGRATIONS, integrationInput, isIntegrationKind, type IntegrationKind } from "@qubo/shared/integrations";
+import { notifyRevalidate } from "@qubo/studio";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
@@ -46,6 +47,8 @@ export async function saveIntegrationAction(_: ActionState, formData: FormData):
     console.error("[integrations] save failed", kind, e);
     return { error: t("errors.generic") };
   }
+  // Pages carry the public part (measurement ids) through their cached layout.
+  await notifyRevalidate(site.slug, []);
   revalidatePath(`/${site.slug}/settings/integrations`);
   return { ok: true, at: Date.now() };
 }
@@ -57,6 +60,8 @@ export async function removeIntegrationAction(_: ActionState, formData: FormData
   const kind = formData.get("kind");
   if (!isIntegrationKind(kind)) return { error: t("errors.unknown") };
   await db.delete(siteIntegration).where(rowOf(site.id, kind));
+  // Pages carry the public part (measurement ids) through their cached layout.
+  await notifyRevalidate(site.slug, []);
   revalidatePath(`/${site.slug}/settings/integrations`);
   return { ok: true, at: Date.now() };
 }

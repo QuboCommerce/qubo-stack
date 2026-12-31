@@ -1,3 +1,4 @@
+import { breakpointNames, breakpoints, perBreakpoint, type Breakpoint } from "./breakpoints";
 import { formatOklch, parseColor } from "./color";
 import {
   activeModes,
@@ -5,10 +6,11 @@ import {
   resolveRoleColor,
   resolveRoleRef,
   roleMapFor,
+  tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Glyph, Gradient, Mode, Paint, Role, Scheme, Theme } from "./schema";
-import { fontRoles, roles } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Font, FontRole, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, SurfaceLayer, TextShadow, Theme, TypeStep } from "./schema";
+import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps, typeSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
 
@@ -16,25 +18,6 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 export const roleVar = (role: Role) => `--${CSS_PREFIX}-${kebab(role)}`;
 export const tokenVar = (id: string) => `--${CSS_PREFIX}-color-${id}`;
 
-/** Named spacing steps (in space units) used by section chrome and layout blocks. */
-export const spaceSteps = {
-  none: 0,
-  "3xs": 1,
-  "2xs": 2,
-  xs: 3,
-  sm: 4,
-  md: 6,
-  lg: 8,
-  xl: 12,
-  "2xl": 16,
-  "3xl": 24,
-  "4xl": 32,
-} as const;
-export type SpaceStep = keyof typeof spaceSteps;
-
-/** Type scale steps; 0 is body text. */
-export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
-export type TypeStep = (typeof typeSteps)[number];
 export const typeStepVar = (step: number) => `--${CSS_PREFIX}-step-${step < 0 ? `n${-step}` : step}`;
 
 const round = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
@@ -80,6 +63,75 @@ export function gradientExpression(g: Gradient): string {
   if (g.kind === "radial") return `radial-gradient(circle at ${g.x}% ${g.y}%, ${stops})`;
   if (g.kind === "conic") return `conic-gradient(from ${g.angle}deg at ${g.x}% ${g.y}%, ${stops})`;
   return `linear-gradient(${g.angle}deg, ${stops})`;
+}
+
+const NOISE_BOX = 800;
+
+function noiseUrl(frequency: number, octaves: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${NOISE_BOX} ${NOISE_BOX}"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="${round(frequency)}" numOctaves="${octaves}" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** Dots spread evenly by the plastic-number sequence: the same preset always draws the same field. */
+function sparkleImage(density: number, size: number): string {
+  return Array.from({ length: density }, (_, i) => {
+    const x = round(((0.5 + (i + 1) * 0.7548776662) % 1) * 100, 1);
+    const y = round(((0.5 + (i + 1) * 0.569840291) % 1) * 100, 1);
+    return `radial-gradient(circle ${round(size * [1, 0.8, 0.5][i % 3]!, 2)}px at ${x}% ${y}%, rgb(255 255 255 / ${round(0.9 - (i % 5) * 0.05, 2)}), transparent)`;
+  }).join(", ");
+}
+
+/** A media URL inside `url("")`, with nothing left that could close the string or the style tag. */
+const cssUrl = (url: string) => `url("${url.replace(/["\\<>\s]/g, (c) => encodeURIComponent(c))}")`;
+
+const artFlip = { none: "", x: "scaleX(-1)", y: "scaleY(-1)", both: "scale(-1)" } as const;
+
+/** Declarations of one surface layer. Like `paintExpression`, only valid on the painted element. */
+function layerDeclarations(theme: Theme, l: SurfaceLayer): string[] {
+  const d: string[] = [];
+  if (l.kind === "gradient") {
+    const g = theme.surfaces.gradients.find((x) => x.id === l.gradient);
+    if (!g) return [];
+    d.push(`background-image: ${gradientExpression(g)};`);
+  } else if (l.kind === "radial") {
+    const size = l.shape === "ellipse" && l.size !== "farthest-corner" ? `${l.size.x}% ${l.size.y}%` : "farthest-corner";
+    // Role colours are oklch, which would blend the stops in oklab; design tools and plain CSS blend in sRGB.
+    const stops = l.stops.map((s) => `${paintExpression(s.paint)} ${s.at}%`).join(", ");
+    d.push(`background-image: radial-gradient(${l.shape} ${size} at ${l.at.x}% ${l.at.y}% in srgb, ${stops});`);
+    if (l.attach === "viewport") d.push("background-attachment: fixed;");
+  } else if (l.kind === "noise") {
+    d.push(`background-image: ${noiseUrl(l.frequency, l.octaves)};`, `background-size: ${l.tile}px;`);
+  } else if (l.kind === "sparkle") {
+    d.push(`background-image: ${sparkleImage(l.density, l.size)};`, `background-size: ${l.tile}px ${l.tile}px;`);
+  } else {
+    const src = l.media?.url || l.mediaWide?.url;
+    if (!src) return [];
+    d.push(
+      `background: ${cssUrl(src)} ${l.position.replace("-", " ")} / ${l.fit === "stretch" ? "100% 100%" : l.fit} no-repeat;`,
+      ...(artFlip[l.flip] ? [`transform: ${artFlip[l.flip]};`] : []),
+    );
+    if (l.clipTo !== "full") {
+      // The clip is flipped along with the art, so it starts from the other side.
+      const top = (l.clipTo === "top") !== (l.flip === "y" || l.flip === "both");
+      d.push(`clip-path: inset(${top ? "0 0 50%" : "50% 0 0"});`);
+    }
+  }
+  if (l.opacity < 1) d.push(`opacity: ${round(l.opacity, 3)};`);
+  if (l.blend !== "normal") d.push(`mix-blend-mode: ${l.blend};`);
+  return d;
+}
+
+function surfaceRules(theme: Theme): string[] {
+  return theme.surfaces.presets.flatMap((s) =>
+    s.layers.flatMap((l, i) => {
+      const selector = `[data-theme="${theme.id}"] [data-surface="${s.id}"][data-layer="${i}"]`;
+      const wide = l.kind === "art" && l.media?.url && l.mediaWide?.url;
+      return [
+        block(selector, layerDeclarations(theme, l)),
+        wide ? `@media (min-width: ${breakpoints.lg}px) { ${selector} { background-image: ${cssUrl(wide)}; } }` : "",
+      ];
+    }),
+  );
 }
 
 function decorDeclarations(d: Decor): string[] {
@@ -162,20 +214,79 @@ export function googleFontsUrl(theme: Theme): string | null {
   const used = new Set(Object.values(theme.typeset.roles).map((r) => r.font));
   const google = theme.typeset.fonts.filter((f) => f.source === "google" && used.has(f.id));
   if (!google.length) return null;
-  const families = google.map((font) => {
-    const available = font.weights;
-    const snap = (w: number) =>
-      available ? available.reduce((best, a) => (Math.abs(a - w) < Math.abs(best - w) ? a : best)) : w;
-    const weights = new Set<number>();
-    for (const role of Object.values(theme.typeset.roles)) if (role.font === font.id) weights.add(snap(role.weight));
-    if (theme.typeset.roles.body.font === font.id) [400, 700].forEach((w) => weights.add(snap(w)));
-    // Kit CSS sets its own weights, so a kit theme loads every weight the font declares.
-    if (theme.kits?.length && available) available.forEach((w) => weights.add(w));
-    if (!weights.size) weights.add(snap(400));
-    const list = [...weights].sort((a, b) => a - b).join(";");
-    return `family=${encodeURIComponent(font.family).replace(/%20/g, "+")}:wght@${list}`;
+  return googleCssUrl(google.map((font) => `${googleFamily(font)}:wght@${uprightWeights(theme, font).join(";")}`));
+}
+
+const googleCssUrl = (families: string[]) => `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
+const googleFamily = (font: Font) => `family=${encodeURIComponent(font.family).replace(/%20/g, "+")}`;
+
+const snapWeight = (font: Font, weight: number): number =>
+  font.weights ? font.weights.reduce((best, a) => (Math.abs(a - weight) < Math.abs(best - weight) ? a : best)) : weight;
+
+/** Weights of a Google family the theme's own stylesheet asks for. */
+function uprightWeights(theme: Theme, font: Font): number[] {
+  const { roles } = theme.typeset;
+  const weights = new Set<number>();
+  for (const role of Object.values(roles)) if (role.font === font.id) weights.add(snapWeight(font, role.weight));
+  if (roles.body.font === font.id) [400, 700].forEach((w) => weights.add(snapWeight(font, w)));
+  // Kit CSS sets its own weights, so a kit theme loads every weight the font declares.
+  if (theme.kits?.length && font.weights) font.weights.forEach((w) => weights.add(w));
+  if (!weights.size) weights.add(snapWeight(font, 400));
+  return [...weights].sort((a, b) => a - b);
+}
+
+/** A cut of a font role something on the page is set in. */
+export type FontUse = { role: FontRole; weight: number; italic: boolean };
+
+/** The italics the theme's own roles are set in. */
+export const themeFontUses = (theme: Theme): FontUse[] =>
+  fontRoles.flatMap((role) => (theme.typeset.roles[role].style === "italic" ? [{ role, weight: theme.typeset.roles[role].weight, italic: true }] : []));
+
+/**
+ * Google stylesheets for cuts `googleFontsUrl` does not load. One URL per family
+ * and style: Google answers a request for a cut that does not exist with an
+ * error for all of it, and that must not take the other fonts down.
+ */
+export function extraFontUrls(theme: Theme, uses: FontUse[]): string[] {
+  const { fonts, roles } = theme.typeset;
+  const active = new Set(Object.values(roles).map((r) => r.font));
+  return fonts.flatMap((font) => {
+    if (font.source !== "google") return [];
+    const loaded = active.has(font.id) ? uprightWeights(theme, font) : [];
+    const cuts = uses.filter((u) => roles[u.role].font === font.id).map((u) => ({ ...u, weight: snapWeight(font, u.weight) }));
+    const weights = (italic: boolean) =>
+      [...new Set(cuts.filter((c) => c.italic === italic && (italic || !loaded.includes(c.weight))).map((c) => c.weight))].sort((a, b) => a - b);
+    const upright = weights(false);
+    const italic = weights(true);
+    return [
+      ...(upright.length ? [googleCssUrl([`${googleFamily(font)}:wght@${upright.join(";")}`])] : []),
+      ...(italic.length ? [googleCssUrl([`${googleFamily(font)}:ital,wght@${italic.map((w) => `1,${w}`).join(";")}`])] : []),
+    ];
   });
-  return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
+}
+
+/**
+ * Uploaded files the first screen needs: the cut the display, heading and body
+ * roles are set in. Browsers find font files only after the CSS and the text,
+ * so these are worth a preload.
+ */
+export function fontPreloads(theme: Theme, opts: CompileOptions = {}): { href: string; type: string }[] {
+  const resolve = opts.resolveAssetUrl ?? ((s: string) => s);
+  const out = new Map<string, string>();
+  for (const role of ["display", "heading", "body"] as const) {
+    const setting = theme.typeset.roles[role];
+    const font = theme.typeset.fonts.find((f) => f.id === setting.font);
+    if (font?.source !== "asset" || !font.files.length) continue;
+    const style = setting.style ?? "normal";
+    const matching = font.files.filter((f) => f.style === style);
+    const distance = (weight: string | number) => {
+      const [from, to = from] = String(weight).split(" ").map(Number) as [number, number?];
+      return setting.weight < from ? from - setting.weight : setting.weight > to! ? setting.weight - to! : 0;
+    };
+    const file = (matching.length ? matching : font.files).reduce((best, f) => (distance(f.weight) < distance(best.weight) ? f : best));
+    out.set(resolve(file.src), { woff2: "font/woff2", woff: "font/woff", truetype: "font/ttf", opentype: "font/otf" }[file.format]);
+  }
+  return [...out].map(([href, type]) => ({ href, type }));
 }
 
 function fontFaces(theme: Theme, opts: CompileOptions): string[] {
@@ -221,6 +332,9 @@ function buttonDeclarations(theme: Theme, style: ButtonStyle): string[] {
   ];
 }
 
+const radiusFactors = { none: 0, sm: 0.5, md: 1, lg: 1.5, xl: 2.5 } as const;
+const radiusPx = (base: number, step: RadiusStep) => (step === "full" ? 9999 : round(base * radiusFactors[step], 2));
+
 function radiusValue(theme: Theme, step: ButtonStyle["radius"]): string {
   return `var(--${CSS_PREFIX}-radius-${step})`;
 }
@@ -244,13 +358,15 @@ function rootDeclarations(theme: Theme): string[] {
       `${p}-tracking: ${setting.tracking}em;`,
       `${p}-leading: ${setting.lineHeight};`,
       `${p}-case: ${setting.uppercase ? "uppercase" : "none"};`,
+      ...(setting.style ? [`${p}-style: ${setting.style};`] : []),
     );
   }
 
   const s = typeset.scale;
   for (const step of typeSteps) {
+    const fixed = s.mode === "steps" ? s.steps[`${step}`] : undefined;
     d.push(
-      `${typeStepVar(step)}: ${fluid(s.baseMin * s.ratioMin ** step, s.baseMax * s.ratioMax ** step, s.viewportMin, s.viewportMax)};`,
+      `${typeStepVar(step)}: ${fixed ? `${round(fixed.base / 16)}rem` : fluid(s.baseMin * s.ratioMin ** step, s.baseMax * s.ratioMax ** step, s.viewportMin, s.viewportMax)};`,
     );
   }
 
@@ -263,12 +379,7 @@ function rootDeclarations(theme: Theme): string[] {
 
   const r = shape.radius;
   d.push(
-    `--${CSS_PREFIX}-radius-none: 0px;`,
-    `--${CSS_PREFIX}-radius-sm: ${round(r * 0.5, 2)}px;`,
-    `--${CSS_PREFIX}-radius-md: ${r}px;`,
-    `--${CSS_PREFIX}-radius-lg: ${round(r * 1.5, 2)}px;`,
-    `--${CSS_PREFIX}-radius-xl: ${round(r * 2.5, 2)}px;`,
-    `--${CSS_PREFIX}-radius-full: 9999px;`,
+    ...radiusSteps.map((step) => `--${CSS_PREFIX}-radius-${step}: ${radiusPx(r, step)}px;`),
     `--${CSS_PREFIX}-border-width: ${shape.borderWidth}px;`,
   );
   for (const sh of shape.shadows) {
@@ -295,6 +406,96 @@ function rootDeclarations(theme: Theme): string[] {
   return d;
 }
 
+/** Fixed type sizes from the second breakpoint up; the first is with the root variables. */
+function typeStepRules(theme: Theme): string {
+  const { mode, steps } = theme.typeset.scale;
+  if (mode !== "steps") return "";
+  return perBreakpoint((bp) => {
+    if (bp === "base") return "";
+    const sizes = typeSteps.flatMap((step) => {
+      const px = steps[`${step}`]?.[bp];
+      return px === undefined ? [] : [`${typeStepVar(step)}: ${round(px / 16)}rem;`];
+    });
+    return sizes.length ? `[data-theme="${theme.id}"] { ${sizes.join(" ")} }` : "";
+  });
+}
+
+/** Size of a type step in px at a viewport width, for previews drawn at another size. */
+export function typeStepPx(scale: Theme["typeset"]["scale"], step: TypeStep, width: number): number {
+  const fixed = scale.mode === "steps" ? scale.steps[`${step}`] : undefined;
+  if (fixed) return breakpointNames.filter((bp) => breakpoints[bp] <= width).reduce((px, bp) => fixed[bp] ?? px, fixed.base);
+  const along = Math.min(1, Math.max(0, (width - scale.viewportMin) / (scale.viewportMax - scale.viewportMin)));
+  const [min, max] = [scale.baseMin * scale.ratioMin ** step, scale.baseMax * scale.ratioMax ** step];
+  return round(min + (max - min) * along, 2);
+}
+
+const textShadowValue = (s: TextShadow) => `${s.x}px ${s.y}px ${s.blur}px ${paintExpression(s.color)}`;
+
+/** CSS length of a frame value. */
+export const frameLength = (v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius"): string =>
+  "px" in v ? `${v.px}px` : `var(--${CSS_PREFIX}-${scale}-${v.step})`;
+
+/** The same value in px at a viewport width, for previews drawn at another size. */
+export function frameLengthPx(theme: Pick<Theme, "space" | "shape" | "typeset">, v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius", width: number): number {
+  if ("px" in v) return v.px;
+  if (scale === "radius") return radiusPx(theme.shape.radius, v.step as RadiusStep);
+  const { viewportMin, viewportMax } = theme.typeset.scale;
+  const along = Math.min(1, Math.max(0, (width - viewportMin) / (viewportMax - viewportMin)));
+  return round(spaceSteps[v.step as SpaceStep] * (theme.space.unitMin + (theme.space.unitMax - theme.space.unitMin) * along), 2);
+}
+
+const isSquare = (v: RadiusStepOrPx) => ("px" in v ? v.px === 0 : v.step === "none");
+
+/**
+ * The page frame. `--qb-frame-*` variables appear only when the theme moves
+ * away from the default frame: the base CSS carries the same defaults as
+ * fallbacks, so one section set to `card` works in a theme of bands.
+ * `[data-frame]` marks the real page root, which keeps the rules for the
+ * viewport off the theme previews inside the admin.
+ */
+function frameRules(theme: Theme): string[] {
+  const { frame } = theme;
+  const root = `[data-theme="${theme.id}"]`;
+  const page = `${root}[data-frame]`;
+  const out: string[] = [];
+
+  if (JSON.stringify(frame) !== JSON.stringify(FrameSchema.parse({}))) {
+    const steps: [string, Frame["gutter"] | Frame["radius"], "gap" | "radius"][] = [
+      ["gutter", frame.gutter, "gap"],
+      ["gap", frame.gap, "gap"],
+      ["card-radius", frame.radius, "radius"],
+    ];
+    const at = (bp: Breakpoint) =>
+      steps.flatMap(([name, value, scale]) => (value[bp] ? [`--${CSS_PREFIX}-frame-${name}: ${frameLength(value[bp], scale)};`] : [])).join(" ");
+    out.push(
+      perBreakpoint((bp) => (at(bp) ? `${root} { ${at(bp)} }` : "")),
+      block(root, [`--${CSS_PREFIX}-frame-card-shadow: ${frame.shadow ? `var(--${CSS_PREFIX}-shadow-${frame.shadow})` : "none"};`]),
+    );
+  }
+
+  // `clip`, not `hidden`: a scroll container here would break sticky headers.
+  const corners = frame.viewportRadius;
+  if (breakpointNames.some((bp) => corners[bp] && !isSquare(corners[bp]))) {
+    out.push(
+      perBreakpoint((bp) => {
+        const v = corners[bp];
+        if (!v) return "";
+        return isSquare(v) ? `${page} { border-radius: 0; overflow: visible; }` : `${page} { border-radius: ${frameLength(v, "radius")}; overflow: clip; }`;
+      }),
+    );
+  }
+
+  // Plain values: the palette variables do not exist outside the theme root.
+  const color = (id: string) => tokenHex(theme, id);
+  const viewport = color(frame.viewportColor);
+  if (viewport) out.push(block(`body:has(${page})`, [`background-color: ${viewport};`]));
+  const mark = frame.selection && ([color(frame.selection.background), color(frame.selection.text)] as const);
+  if (mark?.[0] && mark[1]) out.push(block(`${page} ::selection`, [`background-color: ${mark[0]};`, `color: ${mark[1]};`]));
+  const bar = frame.scrollbar && ([color(frame.scrollbar.thumb), color(frame.scrollbar.track)] as const);
+  if (bar?.[0] && bar[1]) out.push(block(`:root:has(${page})`, [`scrollbar-color: ${bar[0]} ${bar[1]};`]));
+  return out;
+}
+
 export type CompiledTheme = { css: string; hash: string };
 
 /**
@@ -310,18 +511,21 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
   const parts: string[] = [];
 
   parts.push(...fontFaces(theme, opts));
-  parts.push(block(t, rootDeclarations(theme)));
+  parts.push(block(t, rootDeclarations(theme)), typeStepRules(theme));
 
   const schemeSel = (scheme: string, mode?: string) => {
     const m = mode ? `[data-mode="${mode}"]` : "";
     return [`${t}${m} [data-scheme="${scheme}"]`, `${t}${m}[data-scheme="${scheme}"]`].join(",\n");
   };
-  const paint = [`background-color: var(${roleVar("background")});`, `color: var(${roleVar("text")});`];
+  const paintText = `color: var(${roleVar("text")});`;
 
   const [firstMode] = activeModes(theme);
   for (const scheme of theme.schemes) {
-    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(theme, scheme, firstMode!), ...paint]));
+    parts.push(block(schemeSel(scheme.id), [...roleDeclarations(theme, scheme, firstMode!), paintText]));
   }
+  // Apart from the roles, so a bare section can carry a scheme and still show the canvas behind it.
+  const painted = `:is(${theme.schemes.map((s) => `[data-scheme="${s.id}"]`).join(", ")}):where(:not([data-shape="bare"]))`;
+  parts.push(block(`${t} ${painted},\n${t}${painted}`, [`background-color: var(${roleVar("background")});`]));
 
   if (theme.modeStrategy === "dual") {
     const dark = theme.schemes
@@ -337,10 +541,14 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
     parts.push(block(`${t} [data-button-style="${style.id}"]`, buttonDeclarations(theme, style)));
   }
 
+  parts.push(...frameRules(theme));
+
   if (theme.brand.glyphs.length) parts.push(block(t, theme.brand.glyphs.map((g) => `--${CSS_PREFIX}-glyph-${g.id}: ${glyphUrl(g)};`)));
   for (const g of theme.surfaces.gradients) {
     parts.push(block(`${t} [data-gradient="${g.id}"]`, [`background-image: ${gradientExpression(g)};`]));
   }
+  parts.push(...surfaceRules(theme));
+  for (const s of theme.shape.textShadows) parts.push(block(`${t} [data-text-shadow="${s.id}"]`, [`text-shadow: ${textShadowValue(s)};`]));
   for (const d of theme.decor) parts.push(block(`${t} [data-decor="${d.id}"]`, decorDeclarations(d)));
   for (const e of theme.effects.presets) parts.push(block(`${t} [data-effect="${e.id}"]`, effectDeclarations(e)));
 

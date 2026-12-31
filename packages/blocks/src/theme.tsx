@@ -1,10 +1,11 @@
-import { baseCss, compileTheme, googleFontsUrl, type CompileOptions, type Theme } from "@qubo/stylekit";
+import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
-import type { RenderMetadata } from "./core";
+import { SurfaceLayers, type RenderMetadata } from "./core";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
+import { ConsentBanner } from "./library/consent";
 
 const cssCache = new WeakMap<Theme, string>();
 
@@ -20,7 +21,7 @@ export function themeCss(theme: Theme, opts?: CompileOptions): string {
 }
 
 /**
- * Theme CSS plus its Google Fonts stylesheet. Apps that self-host the same
+ * Theme CSS plus its Google Fonts stylesheets and preloads of uploaded font files. Apps that self-host the same
  * fonts (e.g. via next/font) pass `fonts={false}`.
  */
 export function ThemeStyles({ theme, includeBase = true, fonts = true }: { theme: Theme; includeBase?: boolean; fonts?: boolean }) {
@@ -28,7 +29,9 @@ export function ThemeStyles({ theme, includeBase = true, fonts = true }: { theme
   const href = fonts ? googleFontsUrl(theme) : null;
   return (
     <>
+      {fonts ? fontPreloads(theme).map((f) => <link key={f.href} rel="preload" as="font" type={f.type} href={f.href} crossOrigin="anonymous" />) : null}
       {href ? <link rel="stylesheet" href={href} data-qubo-fonts={theme.id} /> : null}
+      {fonts ? extraFontUrls(theme, themeFontUses(theme)).map((url) => <link key={url} rel="stylesheet" href={url} />) : null}
       <style data-qubo-theme={theme.id} dangerouslySetInnerHTML={{ __html: css }} />
     </>
   );
@@ -124,6 +127,7 @@ export function ThemeRoot({
   page,
   intro = false,
   rememberMode = false,
+  metadata,
 }: {
   theme: Theme | undefined;
   scheme?: string;
@@ -137,16 +141,28 @@ export function ThemeRoot({
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice (storefront). */
   rememberMode?: boolean;
+  /** Carries the site's cookie banner, when it has one. */
+  metadata?: RenderMetadata;
 }) {
-  if (!theme) return <>{children}</>;
+  const banner = metadata?.consent ? <ConsentBanner consent={metadata.consent} metadata={metadata} scheme={theme?.defaultScheme} /> : null;
+  if (!theme)
+    return (
+      <>
+        {banner}
+        {children}
+      </>
+    );
   const dual = theme.modeStrategy === "dual";
   const effectiveMode = dual ? (mode ?? theme.defaultMode ?? "system") : theme.modeStrategy;
   return (
     <div
       data-theme={theme.id}
-      data-scheme={scheme || theme.defaultScheme}
+      data-scheme={scheme || theme.frame.canvasScheme || theme.defaultScheme}
+      data-frame={theme.frame.mode}
+      data-toast={theme.frame.toast}
       data-mode={effectiveMode}
       data-button-style={theme.defaultButton}
+      data-surface-host={theme.frame.canvasSurface ? "" : undefined}
       className={className}
       style={{ minHeight: "100%" }}
       suppressHydrationWarning={dual && rememberMode}
@@ -156,6 +172,8 @@ export function ThemeRoot({
       {intro ? <Intro theme={theme} /> : null}
       {/* Later @view-transition rules win: this page opts out of the theme's crossfade. */}
       {pageBlocksNative(theme, page) ? <style>{"@view-transition { navigation: none; }"}</style> : null}
+      <SurfaceLayers theme={theme} surface={theme.frame.canvasSurface} />
+      {banner}
       {children}
       <PageEffect theme={theme} page={page} />
     </div>
@@ -166,7 +184,7 @@ type RootProps = { children: ReactNode; puck?: { metadata?: RenderMetadata } } &
 
 export const themedRoot = {
   render: ({ children, puck, ...props }: RootProps) => (
-    <ThemeRoot theme={puck?.metadata?.theme} mode={puck?.metadata?.mode} page={pageSettings(props)} intro={puck?.metadata?.intro} rememberMode={puck?.metadata?.rememberMode}>
+    <ThemeRoot theme={puck?.metadata?.theme} mode={puck?.metadata?.mode} page={pageSettings(props)} intro={puck?.metadata?.intro} rememberMode={puck?.metadata?.rememberMode} metadata={puck?.metadata}>
       {children}
     </ThemeRoot>
   ),

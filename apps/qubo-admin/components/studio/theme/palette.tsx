@@ -202,6 +202,8 @@ function TokenRow({
                   <li key={schemeId}>
                     {schemeId.startsWith("shadow:") ? (
                       <span className="text-xs text-muted-foreground">{t("shadow")} · {theme.shape.shadows.find((s) => `shadow:${s.id}` === schemeId)?.name}</span>
+                    ) : schemeId.startsWith("frame:") ? (
+                      <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => nav.go("frame")}>{t("frame")}</button>
                     ) : (
                       <button type="button" className="group w-full rounded-md px-1.5 py-1 text-left hover:bg-background" onClick={() => nav.scheme(schemeId, list[0]!.mode as "light" | "dark", list[0]!.role)}>
                         <span className="block text-xs font-medium group-hover:underline">{schemes.get(schemeId) ?? schemeId}</span>

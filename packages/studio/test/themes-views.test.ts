@@ -9,6 +9,7 @@ import {
   ValidationError,
   activateTheme,
   duplicateTheme,
+  ensureSectionGroup,
   getLiveTheme,
   getTheme,
   listThemeRevisions,
@@ -17,6 +18,7 @@ import {
   saveThemeDraft,
   viewIndex,
   resolveView,
+  sectionGroupDocumentId,
   type Scope,
 } from "../src";
 
@@ -88,9 +90,20 @@ describe("view index (seeded hm-froid)", () => {
     expect(ids).toContain("catalog");
     expect(index.groups[0]!.entries[0]!.resourceKind).toBe("home");
     expect(index.groups.at(-1)!.entries.every((e) => e.isSystem)).toBe(true);
-    expect(index.sectionGroups.map((g) => g.key)).toEqual(["group:header", "group:footer"]);
+    expect(index.sectionGroups.map((g) => g.key)).toEqual(["group:header", "group:footer", "group:overlay"]);
     const home = await resolveView({ siteId: hm.id }, index.groups[0]!.entries[0]!.key);
     expect(home.documentId).toBeTruthy();
     await expect(resolveView({ siteId: hm.id }, "template:nope")).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("overlay of a site made before overlays", () => {
+  it("is listed without a document, then created once however many people open it", async () => {
+    const scope = { siteId: s.siteId, userId };
+    expect((await resolveView(scope, "group:overlay")).documentId).toBe("");
+    expect(await sectionGroupDocumentId(s.siteId, "overlay")).toBeNull();
+    const [a, b] = await Promise.all([ensureSectionGroup(scope, "overlay"), ensureSectionGroup(scope, "overlay")]);
+    expect(a).toBe(b);
+    expect(await resolveView(scope, "group:overlay")).toMatchObject({ documentId: a, hasUnpublishedChanges: false });
   });
 });
