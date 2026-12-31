@@ -4,7 +4,7 @@
     "subtitle": "Affichez une page sur les téléviseurs de votre établissement. Ouvrez l'adresse d'un écran dans le navigateur du téléviseur et laissez-le allumé : il reprend chaque publication tout seul.",
     "add": "Ajouter un écran",
     "usage": {
-      "unlimited": "{used, plural, =0 {Aucun écran} one {# écran} other {# écrans}}",
+      "unlimited": "{used, plural, one {# écran} other {# écrans}}",
       "within": "{used} sur {limit, plural, one {# écran} other {# écrans}}",
       "over": "{used, plural, one {# écran} other {# écrans}} (votre formule en couvre {limit})"
     },

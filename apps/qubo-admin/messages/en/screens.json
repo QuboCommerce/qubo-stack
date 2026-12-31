@@ -4,7 +4,7 @@
     "subtitle": "Show a page on the TVs in your venue. Open a screen's address in the browser of the TV and leave it on: it picks up every publish by itself.",
     "add": "Add screen",
     "usage": {
-      "unlimited": "{used, plural, =0 {No screens yet} one {# screen} other {# screens}}",
+      "unlimited": "{used, plural, one {# screen} other {# screens}}",
       "within": "{used} of {limit, plural, one {# screen} other {# screens}}",
       "over": "{used, plural, one {# screen} other {# screens}} (plan covers {limit})"
     },

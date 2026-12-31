@@ -30,6 +30,8 @@ export default async function ScreensPage({ params }: { params: Promise<{ site: 
     studio.listPages(scope),
   ]);
   const quota = access.screens[site.id] ?? { used: screens.length, limit: null, canCreate: true };
+  // `site.url` ends with a slash.
+  const base = site.url?.replace(/\/$/, "");
   const reason = quota.canCreate ? undefined : await screenLimitMessage(access, quota.limit ?? 0);
   const usage =
     quota.limit === null
@@ -38,20 +40,19 @@ export default async function ScreensPage({ params }: { params: Promise<{ site: 
   // Pages made for a TV, plus whatever a screen already plays, so its settings never drop that choice.
   const inUse = new Set(screens.map((s) => s.documentId));
   const options: ScreenPageOption[] = pages.flatMap((p) => (p.documentId && (p.kind === "screen" || inUse.has(p.documentId)) ? [{ documentId: p.documentId, title: p.title }] : []));
-  const add = <AddScreenButton site={slug} pages={options} reason={reason} />;
 
   return (
-    <Page title={t("title")} subtitle={t("subtitle")} actions={screens.length ? add : undefined}>
+    <Page title={t("title")} subtitle={t("subtitle")} actions={<AddScreenButton site={slug} pages={options} reason={reason} />}>
       <AutoRefresh everyMs={30_000} />
-      <Panel title={usage} description={reason} flush>
+      <Panel title={screens.length || quota.limit !== null ? usage : undefined} description={reason} flush>
         {screens.length === 0 ? (
-          <EmptyState icon={Tv} title={t("empty.title")} description={t("empty.description")} action={add} />
+          <EmptyState icon={Tv} title={t("empty.title")} description={t("empty.description")} />
         ) : (
           <ul className="mt-1 divide-y border-t">
             {screens.map((s) => {
               const online = studio.screenOnline(s.lastSeenAt);
               const locked = access.lockedScreenIds.has(s.id);
-              const url = site.url ? `${site.url}/screen/${s.token}` : null;
+              const url = base ? `${base}/screen/${s.token}` : null;
               return (
                 <li key={s.id} className="space-y-2.5 px-4 py-4 sm:px-5" data-screen={s.id}>
                   <div className="flex flex-wrap items-center gap-2">
@@ -95,7 +96,7 @@ export default async function ScreensPage({ params }: { params: Promise<{ site: 
                   ) : (
                     <p className="text-[13px] text-muted-foreground">{t("noAddress")}</p>
                   )}
-                  {s.isDefault && site.url && <p className="text-xs text-muted-foreground">{t("defaultHelp", { url: `${site.url}/screen` })}</p>}
+                  {s.isDefault && base && <p className="text-xs text-muted-foreground">{t("defaultHelp", { url: `${base}/screen` })}</p>}
                 </li>
               );
             })}
