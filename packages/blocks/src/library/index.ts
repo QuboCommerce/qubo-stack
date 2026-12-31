@@ -20,6 +20,7 @@ export * from "./elements";
 export * from "./actions";
 export * from "./cluster";
 export * from "./consent";
+export * from "./install";
 export * from "./layout";
 export * from "./nudge";
 export * from "./tabs";
