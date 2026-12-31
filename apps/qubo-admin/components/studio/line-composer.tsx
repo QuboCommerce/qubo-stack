@@ -334,21 +334,23 @@ function measureText(el: HTMLElement): TextBox {
   return { width, style, wrap: el.style.textWrap === "wrap" || !el.classList.contains("qb-heading") ? "wrap" : "balance" };
 }
 
-/** Width and font of the text as the canvas shows it, measured again whenever the canvas changes size. */
+/**
+ * Width and font of the text as the canvas shows it. Looked up again on a timer:
+ * another breakpoint can replace the element, or the whole frame, while the dialog is open.
+ */
 function useCanvasText(nodeId: string, text: string): TextBox | null {
   const [box, setBox] = useState<TextBox | null>(null);
   useEffect(() => {
-    const el = findText(nodeId, text);
-    if (!el) return setBox(null);
     const measure = () => {
+      const el = findText(nodeId, text);
+      if (!el) return;
       const next = measureText(el);
-      setBox((b) => (JSON.stringify(b) === JSON.stringify(next) ? b : next));
+      if (next.width > 0) setBox((b) => (JSON.stringify(b) === JSON.stringify(next) ? b : next));
     };
+    setBox(null);
     measure();
-    const view = el.ownerDocument.defaultView!;
-    view.addEventListener("resize", measure);
-    void el.ownerDocument.fonts.ready.then(measure);
-    return () => view.removeEventListener("resize", measure);
+    const timer = setInterval(measure, 250);
+    return () => clearInterval(timer);
   }, [nodeId, text]);
   return box;
 }

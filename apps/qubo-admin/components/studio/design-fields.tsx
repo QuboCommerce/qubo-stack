@@ -5,7 +5,7 @@ import { decorRanges, DecorMark, getPath, hashText, isResponsive, presetEmptyOpt
 import { formatOklch, resolveRoleColor, type Gradient, type Mode, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { AlertTriangle, Highlighter, Loader2 } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { localeTextsAction, type LocaleText } from "@/app/studio-actions";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BreakpointSteps, useCanvasBreakpoint } from "./breakpoint-steps";
 import { DurationField, EasingField } from "./theme/design-controls";
 import { ThemeScope } from "./theme/preview";
+import { CanvasTheme } from "./tune-field";
 
 const usePuck = createUsePuck();
 const NONE = "__none";
@@ -92,41 +93,49 @@ function MissingLabel({ value }: { value: string }) {
   return <>{t("missing", { value })}</>;
 }
 
+/** Puck keeps the fields of the selected element, so a preset added since then is only in the live theme. */
+const useLiveTheme = (built: Theme | undefined) => useContext(CanvasTheme) ?? built;
+
+type PresetDef = Parameters<NonNullable<FieldAdapters["preset"]>>[0];
+
 export const presetFieldAdapter: NonNullable<FieldAdapters["preset"]> = (def, ctx) =>
   ({
     type: "custom",
     label: def.meta.label,
-    render: ({ value, onChange, readOnly, id }) => {
-      const items = presetList(def.preset, ctx.theme);
-      const current = typeof value === "string" ? value : "";
-      const leading = presetEmptyOptions(def.empty);
-      const missing = current && !items.some((i) => i.id === current) && !leading.some((o) => o.value === current);
-      return (
-        <FieldLabel label={def.meta.label} el="div" readOnly={readOnly}>
-          <Select value={current || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)} disabled={readOnly}>
-            <SelectTrigger id={id} size="sm" className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent position="popper" className="max-h-80">
-              {leading.map((o) => (
-                <SelectItem key={o.value || NONE} value={o.value || NONE} className="text-xs">{o.label}</SelectItem>
-              ))}
-              {missing && <SelectItem value={current} className="text-xs text-destructive"><MissingLabel value={current} /></SelectItem>}
-              {items.map((p) => (
-                <SelectItem key={p.id} value={p.id} className="text-xs">
-                  <span className="flex items-center gap-2">
-                    {def.preset === "gradient" && ctx.theme && (
-                      <span className="size-4 shrink-0 rounded-sm ring-1 ring-border" style={{ background: gradientPreview(ctx.theme, p as Gradient) }} />
-                    )}
-                    {p.name}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {def.meta.description && <p className="mt-1 text-xs text-muted-foreground">{def.meta.description}</p>}
-        </FieldLabel>
-      );
-    },
+    render: ({ value, onChange, readOnly, id }) => <PresetField def={def} built={ctx.theme} value={value} onChange={onChange} readOnly={readOnly} id={id} />,
   }) satisfies Field;
+
+function PresetField({ def, built, value, onChange, readOnly, id }: { def: PresetDef; built: Theme | undefined; value: unknown; onChange: (v: string) => void; readOnly?: boolean; id?: string }) {
+  const theme = useLiveTheme(built);
+  const items = presetList(def.preset, theme);
+  const current = typeof value === "string" ? value : "";
+  const leading = presetEmptyOptions(def.empty);
+  const missing = current && !items.some((i) => i.id === current) && !leading.some((o) => o.value === current);
+  return (
+    <FieldLabel label={def.meta.label} el="div" readOnly={readOnly}>
+      <Select value={current || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)} disabled={readOnly}>
+        <SelectTrigger id={id} size="sm" className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
+        <SelectContent position="popper" className="max-h-80">
+          {leading.map((o) => (
+            <SelectItem key={o.value || NONE} value={o.value || NONE} className="text-xs">{o.label}</SelectItem>
+          ))}
+          {missing && <SelectItem value={current} className="text-xs text-destructive"><MissingLabel value={current} /></SelectItem>}
+          {items.map((p) => (
+            <SelectItem key={p.id} value={p.id} className="text-xs">
+              <span className="flex items-center gap-2">
+                {def.preset === "gradient" && theme && (
+                  <span className="size-4 shrink-0 rounded-sm ring-1 ring-border" style={{ background: gradientPreview(theme, p as Gradient) }} />
+                )}
+                {p.name}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {def.meta.description && <p className="mt-1 text-xs text-muted-foreground">{def.meta.description}</p>}
+    </FieldLabel>
+  );
+}
 
 // ------------------------------------------------------------------- decor ---
 
@@ -205,7 +214,7 @@ function DecorField({
   label,
   of,
   name,
-  theme,
+  theme: built,
   site,
   value,
   onChange,
@@ -221,6 +230,7 @@ function DecorField({
   readOnly?: boolean;
 }) {
   const t = useTranslations("studio.designFields");
+  const theme = useLiveTheme(built);
   const [open, setOpen] = useState(false);
   const path = textPathFor(name, of);
   const nodeId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? "");
