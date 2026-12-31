@@ -61,7 +61,7 @@ export function ConsentPreview({ theme, settings, locales }: { theme: Theme; set
 
   return (
     <div className="space-y-3" data-form-ignore>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-3 xs:px-0">
         <ToggleGroup type="single" size="sm" variant="outline" value={view} onValueChange={(v) => v && setView(v as typeof view)} aria-label={t("show")}>
           {views.map((v) => (
             <ToggleGroupItem key={v} value={v}>

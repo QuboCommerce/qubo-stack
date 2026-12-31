@@ -115,7 +115,7 @@ export function ConsentBanner({ consent, metadata, scheme, open }: { consent: Co
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <div className="qb-consent-copy">{policyLink}</div>
+        {policyLink ? <div className="qb-consent-copy">{policyLink}</div> : null}
         <ul className="qb-consent-list">
           {(["necessary", "functional", "analytics", "marketing"] as const).map((c) => (
             // A category the site does not use shows up only when this page has content waiting for it.
