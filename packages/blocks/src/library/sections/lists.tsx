@@ -115,9 +115,9 @@ export const StatsBand = defineSection({
   ),
 });
 
-const Stars = ({ rating }: { rating: number }) =>
+export const Stars = ({ rating, label }: { rating: number; label?: string }) =>
   rating > 0 ? (
-    <div className="qb-rating" aria-label={`${rating} out of 5`}>
+    <div className="qb-rating" role="img" aria-label={label ?? `${rating} out of 5`}>
       {Array.from({ length: 5 }, (_, i) => (
         <IconGlyph key={i} name="star" size="1em" fill={i < rating ? "currentColor" : "none"} />
       ))}

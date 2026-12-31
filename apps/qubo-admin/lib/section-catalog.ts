@@ -7,7 +7,7 @@ import type { BlockDefinition, BlockRegistry, Capability } from "@qubo/blocks";
 export const sectionGroups = [
   { id: "intro", label: "Intro & banners", blocks: ["Hero", "Slideshow", "AnnouncementBar", "Marquee"] },
   { id: "content", label: "Text & media", blocks: ["RichText", "SplitMedia", "FeatureGrid", "CardGrid", "Gallery", "Process"] },
-  { id: "trust", label: "Trust & proof", blocks: ["Testimonials", "LogoCloud", "StatsBand", "Team", "Faq"] },
+  { id: "trust", label: "Trust & proof", blocks: ["Testimonials", "Reviews", "LogoCloud", "StatsBand", "Team", "Faq"] },
   { id: "convert", label: "Contact & conversion", blocks: ["CtaBand", "ContactForm", "Newsletter", "PricingTable", "Map"] },
   { id: "shop", label: "Shop", blocks: ["ProductGrid"] },
   { id: "blog", label: "Blog", blocks: ["PostList", "ArticleHeader", "ArticleBody", "ArticleGallery", "RelatedPosts"] },

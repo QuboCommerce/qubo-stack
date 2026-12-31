@@ -12,3 +12,4 @@ export * from "./actions";
 export * from "./toast";
 export * from "./consent";
 export * from "./nudges";
+export * from "./reviews";

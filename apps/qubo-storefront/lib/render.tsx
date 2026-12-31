@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { DocumentFonts, NodeStyles, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
+import { DocumentFonts, NodeStyles, pageKind, pageKinds, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
 import type { CollectionHeaderData, PostListData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
 import { QuboRender } from "@qubo/blocks/render";
 import { runtimeTheme } from "@qubo/blocks/runtime";
@@ -8,6 +8,7 @@ import type { CategoryNode, CollectionSummary, PostDetail, ProductDetail, Produc
 import { localeLinks, logicalPath, requestPath, type Storefront } from "./site";
 import { tidyName } from "./names";
 import { postCards, toArticle } from "./posts";
+import { reviewsData } from "./reviews";
 export { tidyName };
 import { homeLabel, plainText, siteHead, siteTitle } from "./seo";
 import { adminOrigin } from "./hosts";
@@ -53,9 +54,15 @@ function toDetail(p: ProductDetail): ProductDetailData {
 
 const empty: RenderDocument = { root: { props: {} }, content: [] };
 
+/** The documents one page is made of. An app screen leaves the site's header and footer out. */
+function pageParts(sf: Storefront, body: RenderDocument) {
+  const kind = pageKinds[pageKind(body.root?.props?.kind)];
+  return { header: kind.header ? sf.header : null, page: body, footer: kind.footer ? sf.footer : null, overlay: sf.overlay };
+}
+
 /** Header + body + footer + overlay as one document, so the theme root and styles are emitted once. */
-function compose(sf: Storefront, body: RenderDocument): DocumentData {
-  const parts = [sf.header ?? empty, body, sf.footer ?? empty, sf.overlay ?? empty];
+function compose(body: RenderDocument, pieces: ReturnType<typeof pageParts>): DocumentData {
+  const parts = Object.values(pieces).map((p) => p ?? empty);
   return {
     root: body.root ?? { props: {} },
     content: parts.flatMap((p) => p.content ?? []),
@@ -144,7 +151,7 @@ async function siteTree(sf: Storefront, labels: { pages: string; collections: st
   const [sitemap, categories] = await Promise.all([sf.client.getSitemap(), catalog ? sf.client.getCategories() : Promise.resolve([])]);
   const pages: SiteTreeItem[] = [
     { title: homeLabel(sf.locale), href: at(sf, "/") },
-    ...sitemap.pages.map((p) => ({ title: p.locales[sf.locale]?.title ?? p.title, href: at(sf, `/${p.locales[sf.locale]?.slug ?? p.slug}`) })),
+    ...sitemap.pages.filter((p) => pageKinds[pageKind(p.kind)].index).map((p) => ({ title: p.locales[sf.locale]?.title ?? p.title, href: at(sf, `/${p.locales[sf.locale]?.slug ?? p.slug}`) })),
   ];
   const children = (parentId: string | null): SiteTreeItem[] =>
     categories
@@ -249,6 +256,11 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
       );
       return;
     }
+    if (node.type === "Reviews") {
+      const { id, sources } = node.props as { id: string; sources?: { google?: boolean } };
+      jobs.push(reviewsData(sf, Boolean(sources?.google)).then((d): [string, unknown] => [id, d]));
+      return;
+    }
     if (node.type !== "ProductGrid") return;
     const props = node.props as { id: string; source?: string; collection?: string; products?: string; limit?: number };
     const limit = Math.min(Math.max(Number(props.limit) || 8, 1), 48);
@@ -322,7 +334,8 @@ async function pageLinks(sf: Storefront): Promise<Record<string, string> | undef
 }
 
 export async function RenderView({ sf, body, view = {}, documentId }: { sf: Storefront; body: RenderDocument; view?: ViewContext; documentId?: string }) {
-  const data = compose(sf, body);
+  const parts = pageParts(sf, body);
+  const data = compose(body, parts);
   const [blockData, links, path] = await Promise.all([loadBlockData(sf, data, view), pageLinks(sf), logicalPath()]);
   const page = pageSettings(body.root?.props);
   const metadata: RenderMetadata = {
@@ -351,11 +364,10 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
   return (
     <>
       <QuboRender registry={registry} data={data} metadata={metadata} />
-      {sf.theme ? <DocumentFonts theme={sf.theme} data={[sf.header as DocumentData | null, body as DocumentData, sf.footer as DocumentData | null, sf.overlay as DocumentData | null]} registry={registry} /> : null}
-      <NodeStyles name="header" data={sf.header as DocumentData | null} registry={registry} />
-      <NodeStyles name="page" data={body as DocumentData} registry={registry} />
-      <NodeStyles name="footer" data={sf.footer as DocumentData | null} registry={registry} />
-      <NodeStyles name="overlay" data={sf.overlay as DocumentData | null} registry={registry} />
+      {sf.theme ? <DocumentFonts theme={sf.theme} data={Object.values(parts) as (DocumentData | null)[]} registry={registry} /> : null}
+      {Object.entries(parts).map(([name, part]) => (
+        <NodeStyles key={name} name={name} data={part as DocumentData | null} registry={registry} />
+      ))}
       <FormEnhancer />
       <SiteRuntime theme={runtimeTheme(sf.theme, page)} />
       <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />
@@ -408,6 +420,6 @@ export async function viewMetadata(
     metadataBase: new URL(sf.origin),
     alternates: { canonical: path, languages },
     openGraph: { siteName: sf.site.name, title, description, url: path, locale: sf.locale.replace("-", "_"), type: "website", images: og },
-    robots: sf.noindex ? { index: false, follow: false } : undefined,
+    robots: sf.noindex ? { index: false, follow: false } : pageKinds[pageKind(opts.body?.root?.props?.kind)].index ? undefined : { index: false, follow: true },
   };
 }

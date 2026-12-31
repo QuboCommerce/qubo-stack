@@ -390,6 +390,20 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-feature[data-look="outline"] { border: var(--qb-border-width, 1px) solid var(--qb-border); padding: var(--qb-gap-md); border-radius: var(--qb-radius-lg); }
 .qb-feature-media { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--qb-radius-md); }
 .qb-testimonial[data-look="card"] { background: var(--qb-surface); color: var(--qb-on-surface); padding: var(--qb-gap-md); border-radius: var(--qb-radius-lg); height: 100%; }
+.qb-review .qb-avatar { display: grid; place-items: center; background: color-mix(in oklab, currentColor 10%, transparent); color: inherit; font-weight: 600; }
+.qb-review-by { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.qb-review-source { display: inline-flex; align-items: center; gap: 0.4em; margin-inline-start: auto; flex: none; font-size: var(--qb-step-n1); }
+.qb-review-text { white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+.qb-reviews { min-width: 0; }
+.qb-reviews[data-live] .qb-rail { scrollbar-width: none; }
+.qb-reviews .qb-rail:focus-visible { outline: 2px solid var(--qb-primary); outline-offset: 4px; }
+/* The buttons keep their room while they wait for the script, so nothing jumps. */
+.qb-reviews-nav { display: flex; justify-content: flex-end; gap: var(--qb-gap-xs); margin-top: var(--qb-gap-sm); visibility: hidden; }
+.qb-reviews[data-live] .qb-reviews-nav { visibility: visible; }
+.qb-reviews[data-fits] .qb-reviews-nav { display: none; }
+.qb-reviews-nav button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: var(--qb-border-width, 1px) solid var(--qb-border); border-radius: 9999px; background: none; color: inherit; cursor: pointer; }
+@media (hover: hover) { .qb-reviews-nav button:hover { background: var(--qb-surface); color: var(--qb-on-surface); } }
+[dir="rtl"] .qb-reviews-nav svg { transform: scaleX(-1); }
 
 .qb-faq { display: grid; gap: var(--qb-gap-lg); }
 @media (min-width: 1024px) { .qb-faq[data-layout="side"] { grid-template-columns: 2fr 3fr; align-items: start; } }

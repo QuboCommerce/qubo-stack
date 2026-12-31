@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { Storefront } from "./site";
 import { builtInThemes } from "@qubo/stylekit";
-import { articleLd, breadcrumbLd, categoryCrumbs, localBusinessLd, plainText, productLd, siteHead, siteLd } from "./seo";
+import { articleLd, breadcrumbLd, categoryCrumbs, localBusinessLd, plainText, productLd, ratingLd, siteHead, siteLd } from "./seo";
 
 const sf = {
   origin: "https://example.test",
@@ -44,6 +44,14 @@ describe("seo", () => {
     const ld = breadcrumbLd(sf, crumbs);
     expect(ld.itemListElement[0]).toEqual({ "@type": "ListItem", position: 1, name: "Accueil", item: "https://example.test/" });
     expect(ld.itemListElement).toHaveLength(3);
+  });
+
+  it("adds a Google rating to the business or the organisation, and only when there is one", () => {
+    expect(ratingLd(sf, null)).toBeNull();
+    expect(ratingLd(sf, { rating: null, count: 0 })).toBeNull();
+    expect(ratingLd(sf, { rating: 4.9, count: 87 })).toMatchObject({ "@id": "https://example.test/#organization", aggregateRating: { ratingValue: 4.9, reviewCount: 87, bestRating: 5 } });
+    const located = { ...sf, business: { ...sf.business, address: { line1: "Rue Haute 1", line2: null, postalCode: "1000", city: "Bruxelles", country: "BE" } } } as unknown as Storefront;
+    expect(ratingLd(located, { rating: 4.9, count: 87 })).toMatchObject({ "@type": "Store", "@id": "https://example.test/#business" });
   });
 
   it("describes a located business with its type, hours, price range and profiles", () => {

@@ -152,6 +152,19 @@ export function localBusinessLd(sf: Storefront) {
   });
 }
 
+/** The rating of the place on Google, added to the business (or the organisation while it has no address). Null without a rating. */
+export function ratingLd(sf: Storefront, google: { rating: number | null; count: number } | null) {
+  if (!google?.rating || !google.count) return null;
+  const located = Boolean(sf.business.address);
+  return {
+    "@context": "https://schema.org",
+    "@type": located ? sf.business.type || "LocalBusiness" : "Organization",
+    "@id": located ? `${sf.origin}/#business` : organizationId(sf),
+    name: sf.site.name,
+    aggregateRating: { "@type": "AggregateRating", ratingValue: google.rating, reviewCount: google.count, bestRating: 5 },
+  };
+}
+
 /** Site-wide graph for the layout: organisation, website and (when located) the business. */
 export function siteLd(sf: Storefront) {
   return [organizationLd(sf), webSiteLd(sf), localBusinessLd(sf)].filter((n): n is NonNullable<typeof n> => Boolean(n));

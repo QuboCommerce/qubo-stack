@@ -9,6 +9,7 @@ import { composableSections } from "./sections/composable";
 import { listSections } from "./sections/lists";
 import { dataSections, formSections, siteSections } from "./sections/more";
 import { blogSections } from "./sections/blog";
+import { reviewSections } from "./sections/reviews";
 import { siteChromeSections } from "./sections/site";
 import { commerceSections } from "./sections/commerce";
 import { accountSections } from "./sections/account";
@@ -26,6 +27,8 @@ export * from "./sections/composable";
 export * from "./sections/lists";
 export * from "./sections/more";
 export * from "./sections/blog";
+export * from "./sections/reviews";
+export * from "./review-list";
 export * from "./sections/site";
 export * from "./sections/commerce";
 export * from "./sections/account";
@@ -41,6 +44,7 @@ export { kitCss, sectionKits, themeHasKit, type SectionKit } from "./kits";
 export const library = [
   ...composableSections,
   ...listSections,
+  ...reviewSections,
   ...formSections,
   ...siteChromeSections,
   ...siteSections,
