@@ -70,7 +70,7 @@ function setGate(gate: HTMLElement, open: boolean) {
 }
 
 /** Runs once the first-visit intro has left the page; right away when there is none. */
-function afterIntro(doc: Document, run: () => void): () => void {
+export function afterIntro(doc: Document, run: () => void): () => void {
   const html = doc.documentElement;
   if (!doc.querySelector(".qb-intro-screen") || html.hasAttribute("data-qb-intro-seen")) {
     run();

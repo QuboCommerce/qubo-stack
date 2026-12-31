@@ -2,6 +2,7 @@ import { createRegistry } from "../core";
 import { actionBlocks } from "./actions";
 import { elementBlocks } from "./elements";
 import { layoutBlocks } from "./layout";
+import { nudgeBlocks } from "./nudge";
 import { tabsBlocks } from "./tabs";
 import { composableSections } from "./sections/composable";
 import { listSections } from "./sections/lists";
@@ -17,6 +18,7 @@ export * from "./elements";
 export * from "./actions";
 export * from "./consent";
 export * from "./layout";
+export * from "./nudge";
 export * from "./tabs";
 export * from "./sections/composable";
 export * from "./sections/lists";
@@ -51,6 +53,7 @@ export const library = [
   ...tabsBlocks,
   ...elementBlocks,
   ...actionBlocks,
+  ...nudgeBlocks,
 ];
 
 export const registry = createRegistry(library);

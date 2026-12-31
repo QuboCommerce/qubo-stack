@@ -1091,6 +1091,63 @@ a[data-qb-action] { cursor: pointer; }
 /* A post without a gallery, or without related posts, leaves no empty band behind. */
 .qb-section:is([data-block="ArticleHeader"], [data-block="ArticleBody"], [data-block="ArticleGallery"], [data-block="RelatedPosts"]):has(> .qb-container:empty) { display: none; }
 
+/* ---- nudges: toast, banner, card, modal, sheet --------------------------- */
+.qb-nudge {
+  position: fixed; z-index: 60; inset: auto; box-sizing: border-box; margin: 0; border: 1px solid var(--qb-border); border-radius: var(--qb-radius-lg); padding: var(--qb-gap-md); height: fit-content;
+  max-width: none; max-height: calc(100dvh - 2rem - var(--qb-nudge-clear)); overflow: auto; overscroll-behavior: contain; background-color: var(--qb-background); color: var(--qb-text); font-family: var(--qb-font-body);
+  box-shadow: 0 20px 60px -20px color-mix(in oklab, var(--qb-text) 45%, transparent); --qb-nudge-clear: 0px; --qb-nudge-from: 1rem;
+}
+.qb-nudge:focus { outline: none; }
+.qb-nudge[data-edge="top"] { --qb-nudge-from: -1rem; --qb-nudge-clear: var(--qb-header-h, 0px); }
+.qb-nudge[open] { animation: qb-nudge-in var(--qb-duration-base, 300ms) var(--qb-ease, ease) backwards; transition: translate 200ms var(--qb-ease, ease); }
+.qb-nudge[data-dragging] { transition: none; user-select: none; }
+.qb-nudge[data-leaving], .qb-nudge[data-leaving]::backdrop { animation: qb-nudge-out var(--qb-duration-fast, 200ms) var(--qb-ease, ease) forwards; }
+.qb-nudge::backdrop { background: rgb(0 0 0 / 0.5); animation: qb-nudge-fade var(--qb-duration-base, 300ms) var(--qb-ease, ease) backwards; }
+@keyframes qb-nudge-in { from { opacity: 0; translate: 0 var(--qb-nudge-from); } }
+@keyframes qb-nudge-fade { from { opacity: 0; } }
+@keyframes qb-nudge-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .qb-nudge.qb-nudge, .qb-nudge.qb-nudge::backdrop { animation: none; transition: none; } }
+/* Toast and card float; their side is a corner on wide screens and the middle on phones. */
+.qb-nudge:is([data-form="toast"], [data-form="card"]) { inset-inline: 1rem; margin-inline: auto; bottom: calc(1rem + var(--qb-nudge-clear) + env(safe-area-inset-bottom, 0px)); }
+.qb-nudge:is([data-form="toast"], [data-form="card"])[data-edge="top"] { bottom: auto; top: calc(1rem + var(--qb-nudge-clear) + env(safe-area-inset-top, 0px)); }
+.qb-nudge[data-form="toast"] { width: fit-content; max-width: min(40rem, calc(100vw - 2rem)); padding: var(--qb-gap-xs) var(--qb-gap-sm); }
+.qb-nudge[data-form="card"] { width: min(24rem, calc(100vw - 2rem)); }
+.qb-nudge[data-form="banner"] { inset-inline: 0; bottom: 0; width: 100%; border-width: 1px 0 0; border-radius: 0; padding: var(--qb-gap-xs) var(--qb-gutter, 1rem) calc(var(--qb-gap-xs) + env(safe-area-inset-bottom, 0px)); }
+.qb-nudge[data-form="banner"][data-edge="top"] { bottom: auto; top: var(--qb-nudge-clear); border-width: 0 0 1px; padding-block: calc(var(--qb-gap-xs) + env(safe-area-inset-top, 0px)) var(--qb-gap-xs); }
+.qb-nudge[data-form="modal"] { inset: 0; margin: auto; width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: var(--qb-gap-lg) var(--qb-gap-md); }
+.qb-nudge[data-form="sheet"] { inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-height: 85dvh; border-width: 1px 0 0; border-radius: var(--qb-radius-xl) var(--qb-radius-xl) 0 0; padding-bottom: calc(var(--qb-gap-md) + env(safe-area-inset-bottom, 0px)); --qb-nudge-from: 100%; }
+.qb-nudge[data-form="sheet"][data-edge="top"] { bottom: auto; top: 0; border-width: 0 0 1px; border-radius: 0 0 var(--qb-radius-xl) var(--qb-radius-xl); padding-block: calc(var(--qb-gap-md) + env(safe-area-inset-top, 0px)) var(--qb-gap-md); --qb-nudge-from: -100%; }
+@media (min-width: 768px) {
+  .qb-nudge[data-form="sheet"] { width: min(36rem, 100%); border-inline-width: 1px; }
+  .qb-nudge[data-side="start"]:not([data-form="modal"], [data-form="banner"]) { margin-inline: 0 auto; }
+  .qb-nudge[data-side="end"]:not([data-form="modal"], [data-form="banner"]) { margin-inline: auto 0; }
+}
+/* The chat and back to top buttons keep their corner. */
+@media (max-width: 767px) { :root:has(.qb-chat, .qb-scroll-top) .qb-nudge:is([data-form="toast"], [data-form="card"])[data-edge="bottom"] { --qb-nudge-clear: 4.25rem; } }
+@media (min-width: 768px) {
+  :root:has(.qb-chat:not([data-position="left"]), .qb-scroll-top[data-position="bottom-end"]) .qb-nudge:is([data-form="toast"], [data-form="card"])[data-edge="bottom"][data-side="end"],
+  :root:has(.qb-chat[data-position="left"], .qb-scroll-top[data-position="bottom-start"]) .qb-nudge:is([data-form="toast"], [data-form="card"])[data-edge="bottom"][data-side="start"] { --qb-nudge-clear: 4.25rem; }
+}
+.qb-nudge-content { gap: var(--qb-gap-sm); }
+.qb-nudge:is([data-form="toast"], [data-form="banner"]) > .qb-nudge-content { flex-flow: row wrap; align-items: center; gap: var(--qb-gap-2xs) var(--qb-gap-sm); padding-inline-end: 2.5rem; }
+.qb-nudge[data-form="banner"] > .qb-nudge-content { justify-content: center; }
+.qb-nudge:is([data-form="toast"], [data-form="banner"]) > .qb-nudge-content > * { width: auto; max-width: 100%; }
+.qb-nudge-close {
+  position: absolute; z-index: 1; top: 0.35rem; inset-inline-end: 0.35rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--qb-radius-full); background: none; color: inherit; cursor: pointer;
+}
+.qb-nudge:is([data-form="card"], [data-form="modal"], [data-form="sheet"]) > .qb-nudge-content > :first-child { padding-inline-end: 2rem; }
+.qb-nudge-close:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
+.qb-nudge-close:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: -2px; }
+/* Swipe only: on a touch screen the button is there for screen readers and keyboards alone. */
+@media (hover: none) and (pointer: coarse) {
+  .qb-nudge[data-dismiss="swipe"] > .qb-nudge-close:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .qb-nudge[data-dismiss="swipe"]:is([data-form="toast"], [data-form="banner"]) > .qb-nudge-content { padding-inline-end: 0; }
+}
+/* The editor shows every nudge open and in line, so several can be edited without covering each other. */
+:root[data-qb-canvas] .qb-nudge.qb-nudge { position: relative; inset: auto; margin-block: var(--qb-gap-sm); max-height: none; animation: none; }
+/* A section that only holds nudges takes no room in the page. */
+:root:not([data-qb-canvas]) .qb-section:has(> .qb-container > * > .qb-nudge):not(:has(> .qb-container > * > :not(.qb-nudge, .qb-scroll-top))) { display: contents; }
+
 /* ---- per-breakpoint values ---------------------------------------------- */
 ${responsivePropertyCss}
 .qb-r-gutter.qb-r-gutter > .qb-container { padding-inline: var(--qb-gutter); }

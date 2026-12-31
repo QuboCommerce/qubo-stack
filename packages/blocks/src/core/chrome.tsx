@@ -73,6 +73,8 @@ export const sectionChromeFields = {
       mobile: f.toggle({ label: "Hide on mobile" }),
       tablet: f.toggle({ label: "Hide on tablet" }),
       desktop: f.toggle({ label: "Hide on desktop" }),
+      standalone: f.toggle({ label: "Hide in the installed app" }),
+      browser: f.toggle({ label: "Hide in the browser (installed app only)" }),
     },
     { label: "Visibility", group: "advanced" },
   ),
@@ -196,6 +198,8 @@ export function SectionChrome({
       data-hide-mobile={v.hideOn?.mobile || undefined}
       data-hide-tablet={v.hideOn?.tablet || undefined}
       data-hide-desktop={v.hideOn?.desktop || undefined}
+      data-hide-standalone={v.hideOn?.standalone || undefined}
+      data-hide-browser={v.hideOn?.browser || undefined}
       style={style}
     >
       {bg ? (

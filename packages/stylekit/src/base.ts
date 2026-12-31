@@ -186,6 +186,9 @@ ${["display", "heading", "body", "accent", "mono"]
 @media (max-width: 767px) { [data-hide-mobile="true"] { display: none !important; } }
 @media (min-width: 768px) and (max-width: 1023px) { [data-hide-tablet="true"] { display: none !important; } }
 @media (min-width: 1024px) { [data-hide-desktop="true"] { display: none !important; } }
+/* The installed app or the browser around it. The Studio is always a browser, so there both stay visible. */
+@media (display-mode: standalone) { :root:not([data-${p}-canvas]) [data-hide-standalone="true"] { display: none !important; } }
+@media not all and (display-mode: standalone) { :root:not([data-${p}-canvas]) [data-hide-browser="true"] { display: none !important; } }
 
 /* ---- page frame: sections as cards on a canvas. The var() fallbacks repeat the defaults of FrameSchema. */
 /* With viewport-fit=cover the page reaches under the notch; this keeps its content where it was. */

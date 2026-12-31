@@ -9,6 +9,7 @@ import { startTabs } from "./tabs";
 import { startNav } from "./nav";
 import { startActions } from "./actions";
 import { startConsent } from "./consent";
+import { startNudges } from "./nudges";
 import { createTransition, type TransitionRun, type TransitionTheme } from "./transition";
 import { pageTransitionId, type PageSettings } from "../page-settings";
 
@@ -209,6 +210,7 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
     doc.documentElement.removeAttribute("data-qb-arriving");
     doc.getElementById("qb-arrival")?.remove();
   }
+  stops.push(startNudges(doc));
 
   return () => stops.forEach((s) => s());
 }
