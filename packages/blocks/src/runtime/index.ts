@@ -9,3 +9,4 @@ export * from "./chapters";
 export * from "./tabs";
 export * from "./actions";
 export * from "./toast";
+export * from "./consent";

@@ -5,6 +5,7 @@ import { SurfaceLayers, type RenderMetadata } from "./core";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
+import { ConsentBanner } from "./library/consent";
 
 const cssCache = new WeakMap<Theme, string>();
 
@@ -126,6 +127,7 @@ export function ThemeRoot({
   page,
   intro = false,
   rememberMode = false,
+  metadata,
 }: {
   theme: Theme | undefined;
   scheme?: string;
@@ -139,8 +141,17 @@ export function ThemeRoot({
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice (storefront). */
   rememberMode?: boolean;
+  /** Carries the site's cookie banner, when it has one. */
+  metadata?: RenderMetadata;
 }) {
-  if (!theme) return <>{children}</>;
+  const banner = metadata?.consent ? <ConsentBanner consent={metadata.consent} metadata={metadata} scheme={theme?.defaultScheme} /> : null;
+  if (!theme)
+    return (
+      <>
+        {banner}
+        {children}
+      </>
+    );
   const dual = theme.modeStrategy === "dual";
   const effectiveMode = dual ? (mode ?? theme.defaultMode ?? "system") : theme.modeStrategy;
   return (
@@ -162,6 +173,7 @@ export function ThemeRoot({
       {/* Later @view-transition rules win: this page opts out of the theme's crossfade. */}
       {pageBlocksNative(theme, page) ? <style>{"@view-transition { navigation: none; }"}</style> : null}
       <SurfaceLayers theme={theme} surface={theme.frame.canvasSurface} />
+      {banner}
       {children}
       <PageEffect theme={theme} page={page} />
     </div>
@@ -172,7 +184,7 @@ type RootProps = { children: ReactNode; puck?: { metadata?: RenderMetadata } } &
 
 export const themedRoot = {
   render: ({ children, puck, ...props }: RootProps) => (
-    <ThemeRoot theme={puck?.metadata?.theme} mode={puck?.metadata?.mode} page={pageSettings(props)} intro={puck?.metadata?.intro} rememberMode={puck?.metadata?.rememberMode}>
+    <ThemeRoot theme={puck?.metadata?.theme} mode={puck?.metadata?.mode} page={pageSettings(props)} intro={puck?.metadata?.intro} rememberMode={puck?.metadata?.rememberMode} metadata={puck?.metadata}>
       {children}
     </ThemeRoot>
   ),

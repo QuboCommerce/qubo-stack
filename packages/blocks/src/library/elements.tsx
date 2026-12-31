@@ -1,12 +1,13 @@
 import { fontRoles } from "@qubo/stylekit";
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive, textOf } from "../core";
+import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
 import { documentWords } from "./document-words";
 import { IconGlyph, iconNames } from "./icons";
 import { breaksHelp, typeFields, typeStyle } from "./type";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
 import { VideoControls, VideoLoader, videoSources } from "./video-player";
+import { consentGate } from "./consent";
 
 const align = () => f.select(alignOptions, { label: "Alignment", default: "inherit", group: "layout" });
 
@@ -730,33 +731,38 @@ export const QuoteBlock = defineBlock({
 });
 
 /** Only these hosts may be embedded; anything else renders nothing. */
-export const embedProviders: { name: string; match: RegExp; toSrc: (url: URL) => string | null }[] = [
+export const embedProviders: { name: string; match: RegExp; consent: ConsentChoice; toSrc: (url: URL) => string | null }[] = [
   {
     name: "YouTube",
     match: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/,
+    consent: "marketing",
     toSrc: (u) => {
       const id = u.hostname.includes("youtu.be") ? u.pathname.slice(1) : u.searchParams.get("v") ?? u.pathname.split("/").pop();
       return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
     },
   },
-  { name: "Vimeo", match: /(^|\.)vimeo\.com$/, toSrc: (u) => `https://player.vimeo.com/video/${u.pathname.split("/").filter(Boolean).pop()}` },
-  { name: "Google Maps", match: /(^|\.)google\.[a-z.]+$/, toSrc: (u) => (u.pathname.startsWith("/maps") ? u.toString() : null) },
-  { name: "Spotify", match: /(^|\.)spotify\.com$/, toSrc: (u) => `https://open.spotify.com/embed${u.pathname.replace(/^\/embed/, "")}` },
-  { name: "Calendly", match: /(^|\.)calendly\.com$/, toSrc: (u) => u.toString() },
-  { name: "Typeform", match: /(^|\.)typeform\.com$/, toSrc: (u) => u.toString() },
-  { name: "Salonized", match: /(^|\.)salonized\.com$/, toSrc: (u) => u.toString() },
+  { name: "Vimeo", match: /(^|\.)vimeo\.com$/, consent: "marketing", toSrc: (u) => `https://player.vimeo.com/video/${u.pathname.split("/").filter(Boolean).pop()}` },
+  { name: "Google Maps", match: /(^|\.)google\.[a-z.]+$/, consent: "functional", toSrc: (u) => (u.pathname.startsWith("/maps") ? u.toString() : null) },
+  { name: "Spotify", match: /(^|\.)spotify\.com$/, consent: "marketing", toSrc: (u) => `https://open.spotify.com/embed${u.pathname.replace(/^\/embed/, "")}` },
+  { name: "Calendly", match: /(^|\.)calendly\.com$/, consent: "functional", toSrc: (u) => u.toString() },
+  { name: "Typeform", match: /(^|\.)typeform\.com$/, consent: "functional", toSrc: (u) => u.toString() },
+  { name: "Salonized", match: /(^|\.)salonized\.com$/, consent: "functional", toSrc: (u) => u.toString() },
 ];
 
-export function embedSrc(raw: string): string | null {
+/** The frame of an allowed address, who serves it and what a visitor agrees to by loading it. */
+export function embedOf(raw: string): { src: string; provider: string; consent: ConsentChoice } | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:") return null;
     const provider = embedProviders.find((p) => p.match.test(url.hostname));
-    return provider ? provider.toSrc(url) : null;
+    const src = provider?.toSrc(url);
+    return provider && src ? { src, provider: provider.name, consent: provider.consent } : null;
   } catch {
     return null;
   }
 }
+
+export const embedSrc = (raw: string): string | null => embedOf(raw)?.src ?? null;
 
 export const Embed = defineBlock({
   name: "Embed",
@@ -771,18 +777,23 @@ export const Embed = defineBlock({
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
   },
   render: ({ url, title, aspect, radius }, ctx) => {
-    const src = embedSrc(url);
-    if (!src) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
-    return (
-      <iframe
-        {...nodeRoot(ctx)}
-        className="qb-embed"
-        src={src}
-        title={title}
-        loading="lazy"
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-        style={{ aspectRatio: aspect, borderRadius: `var(--qb-radius-${radius})` }}
-      />
+    const embed = embedOf(url);
+    if (!embed) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
+    const style = { aspectRatio: aspect, borderRadius: `var(--qb-radius-${radius})` };
+    return consentGate(
+      ctx,
+      { category: embed.consent, root: nodeRoot(ctx), link: { href: url, label: embed.provider }, style },
+      ({ root, load }) => (
+        <iframe
+          {...root}
+          className="qb-embed"
+          {...load(embed.src)}
+          title={title}
+          loading="lazy"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          style={style}
+        />
+      ),
     );
   },
 });

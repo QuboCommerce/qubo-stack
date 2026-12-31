@@ -14,6 +14,7 @@ import { ChapterMasthead, chapterSections } from "./kits/chapters";
 
 export * from "./elements";
 export * from "./actions";
+export * from "./consent";
 export * from "./layout";
 export * from "./tabs";
 export * from "./sections/composable";

@@ -36,6 +36,35 @@ export type BusinessFacts = {
   socialProfiles: string[];
 };
 
+/** What a visitor can agree to or refuse. */
+export type ConsentChoice = "functional" | "analytics" | "marketing";
+type ConsentLabels = Record<"necessary" | ConsentChoice, string>;
+
+/** Cookie banner of the site, in the language being rendered (Settings > Privacy). */
+export type ConsentInfo = {
+  /** Changes with the categories in use; a stored choice for another version is asked again. */
+  version: string;
+  categories: ConsentChoice[];
+  style: "bar" | "card" | "modal";
+  position: "bottom-start" | "bottom" | "bottom-end" | "top";
+  policyLink: LinkValue | null;
+  texts: {
+    title: string;
+    body: string;
+    acceptAll: string;
+    rejectAll: string;
+    customise: string;
+    save: string;
+    categoryLabels: ConsentLabels;
+    categoryHelp: ConsentLabels;
+    placeholderTitle: string;
+    placeholderBody: string;
+    placeholderButton: string;
+  };
+  /** Google Analytics id for this host; loads once the visitor agrees to `analytics`. */
+  ga4?: string | null;
+};
+
 /**
  * Everything a block may need at render time, passed as Puck `metadata` so it
  * works identically in the editor canvas and in RSC. Plain data only.
@@ -58,6 +87,8 @@ export type RenderMetadata = {
   data?: Record<string, unknown>;
   /** The site's AI assistant, when it answers in the live chat. */
   assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
+  /** The site's cookie banner. Absent (no banner, or the editor): gated content renders as is. */
+  consent?: ConsentInfo;
   /** Render the theme's first-visit intro. Set by the storefront only. */
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice before first paint (dual themes). Storefront only. */

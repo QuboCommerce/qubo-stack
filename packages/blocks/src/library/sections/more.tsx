@@ -5,7 +5,8 @@ import { catalogWords } from "../catalog-words";
 import { IconGlyph } from "../icons";
 import { cx, gap } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
-import { embedSrc } from "../elements";
+import { embedOf } from "../elements";
+import { consentGate } from "../consent";
 
 /**
  * Forms post to the platform form endpoint (`/api/forms/:key`), which stores a
@@ -187,7 +188,7 @@ export const MapSection = defineSection({
   },
   render: ({ header: h, address, embedUrl, height, showDetails, directionsLabel }, ctx) => {
     const q = encodeURIComponent(address.replace(/\n/g, ", "));
-    const src = (embedUrl && embedSrc(embedUrl)) || `https://maps.google.com/maps?q=${q}&output=embed`;
+    const embed = (embedUrl && embedOf(embedUrl)) || { src: `https://maps.google.com/maps?q=${q}&output=embed`, consent: "functional" as const };
     return (
       <div className="qb-map" data-details={showDetails || undefined}>
         {showDetails ? (
@@ -207,7 +208,13 @@ export const MapSection = defineSection({
             ) : null}
           </div>
         ) : null}
-        <iframe className="qb-map-frame" data-size={height} src={src} title={address} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        {consentGate(
+          ctx,
+          { category: embed.consent, className: "qb-map-frame", size: height, link: { href: `https://www.google.com/maps/search/?api=1&query=${q}`, label: "Google Maps" } },
+          ({ load }) => (
+            <iframe className="qb-map-frame" data-size={height} {...load(embed.src)} title={address} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          ),
+        )}
       </div>
     );
   },
