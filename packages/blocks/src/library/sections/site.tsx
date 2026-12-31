@@ -466,7 +466,7 @@ export const SiteHeader = defineSection({
         </div>
         <div
           id={menuId}
-          popover="auto"
+          popover={ctx.isEditing ? undefined : "auto"}
           className="qb-site-menu-panel"
           data-menu={panel}
           data-side={panel === "drop" ? "top" : side}

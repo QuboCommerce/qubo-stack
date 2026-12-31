@@ -130,10 +130,31 @@ function startBar(nav: HTMLElement, win: Window): () => void {
   };
 }
 
+/** Studio: menus left open, by id, so a re-render does not close them. */
+const openInCanvas = new Set<string>();
+
+function setCanvasMenu(panel: HTMLElement, open: boolean) {
+  panel.toggleAttribute("data-canvas-open", open);
+  if (open) openInCanvas.add(panel.id);
+  else openInCanvas.delete(panel.id);
+}
+
+/** Studio: the menu button and the close button work without the popover (see the CSS for why it is not one). */
+function startCanvasMenus(doc: Document): () => void {
+  for (const panel of doc.querySelectorAll<HTMLElement>(".qb-site-menu-panel:not([popover])")) if (openInCanvas.has(panel.id)) setCanvasMenu(panel, true);
+  const onClick = (e: MouseEvent) => {
+    const button = (e.target as Element | null)?.closest?.(".qb-site-header [popovertarget]");
+    const panel = button && doc.getElementById(button.getAttribute("popovertarget") ?? "");
+    if (panel) setCanvasMenu(panel, !panel.hasAttribute("data-canvas-open"));
+  };
+  doc.addEventListener("click", onClick, true);
+  return () => doc.removeEventListener("click", onClick, true);
+}
+
 /** Studio: a block picked in the outline may sit in the closed header menu. */
 export function revealMenu(doc: Document, nodeId: string) {
-  const panel = doc.querySelector(`[data-puck-component="${CSS.escape(nodeId)}"]`)?.closest<PopoverEl>(".qb-site-menu-panel[popover]");
-  if (panel && !isOpen(panel)) panel.showPopover?.();
+  const panel = doc.querySelector(`[data-puck-component="${CSS.escape(nodeId)}"]`)?.closest<HTMLElement>(".qb-site-menu-panel");
+  if (panel) setCanvasMenu(panel, true);
 }
 
 /** `canvas`: the Studio, where the header stays put. `still`: the visitor or the theme asked for no motion. */
@@ -186,6 +207,7 @@ export function startNav(doc: Document, opts: { canvas?: boolean; still?: boolea
     offs.push(() => ro.disconnect());
   }
 
+  if (opts.canvas) offs.push(startCanvasMenus(doc));
   if (!opts.canvas && !opts.still) {
     for (const h of doc.querySelectorAll<HTMLElement>(".qb-site-header[data-hide-on-scroll]")) offs.push(startHide(h, win));
     for (const bar of doc.querySelectorAll<HTMLElement>(".qb-site-nav-bar")) if (bar.parentElement) offs.push(startBar(bar.parentElement, win));

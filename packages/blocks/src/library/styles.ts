@@ -756,6 +756,12 @@ ${stepRules("sheet-w", { base: "min(26rem, 88vw)" }, (w) => `.qb-site-menu-panel
 @starting-style { .qb-site-menu-panel:popover-open::backdrop { background: rgb(0 0 0 / 0); } }
 html:has(.qb-site-menu-panel:popover-open:is([data-menu="sheet"], [data-menu="fullscreen"])) { overflow: hidden; }
 
+/* Studio: no popover there, because the top layer would cover the selection frame. The runtime sets data-canvas-open. */
+.qb-site-menu-panel:not([popover], [data-canvas-open]) { display: none; }
+.qb-site-menu-panel.qb-site-menu-panel[data-canvas-open][data-exit] { display: flex; transform: none; opacity: 1; clip-path: none; }
+:root[data-qb-canvas] .qb-site-menu-foot:empty { display: block; }
+:root[data-qb-canvas] .qb-site-header [popovertarget] { pointer-events: auto; }
+
 /* leave = the closed state, enter = the starting style */
 .qb-site-menu-panel[data-exit="slide"]:not(:popover-open) { transform: translate(calc(var(--qb-nav-dx) * 100%), calc(var(--qb-nav-dy) * 100%)); }
 .qb-site-menu-panel[data-exit="fade"]:not(:popover-open) { opacity: 0; }

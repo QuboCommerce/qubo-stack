@@ -506,6 +506,13 @@ describe("SiteHeader navigation patterns", () => {
     expect(at({}, {})).not.toContain("data-tone");
   });
 
+  it("keeps the menu out of the top layer in the editor, where it would cover the selection frame", () => {
+    const { component, defaults } = header;
+    const out = renderToString(component({ ...defaults, id: "SiteHeader-t", puck: { isEditing: true, metadata: { theme: hmFroidTheme } } }) as never);
+    expect(out).toContain('class="qb-site-menu-panel"');
+    expect(out).not.toContain("popover=");
+  });
+
   it("styles the side sheet only, and keeps px and rem sheets narrower than the screen", () => {
     const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: "custom", radiusPx: 32, blur: 12, itemEntrance: "stagger" };
     const out = html({ menu: "sheet", sheet });
