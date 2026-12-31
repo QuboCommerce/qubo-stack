@@ -6,5 +6,6 @@ export * from "./media";
 export * from "./video";
 export * from "./canvas";
 export * from "./chapters";
+export * from "./tabs";
 export * from "./actions";
 export * from "./toast";

@@ -34,6 +34,21 @@ export const Section = defineSection({
   migrate: { 2: toResponsive("align", "gap", "minHeight") },
   presets: [
     {
+      id: "legal-document",
+      label: "Legal document",
+      description: "Terms, privacy or cookie policy: a narrow column with numbered articles.",
+      props: {
+        section: { width: "narrow" },
+        content: [
+          node("Heading", { text: "Terms and conditions", level: "h1", size: "5" }),
+          node("Text", {
+            numbered: true,
+            body: "<p>Last updated on 1 January.</p><h2>Who we are</h2><p>Your company name, address and company number.</p><h2>Orders and payment</h2><h3>Prices</h3><p>What your prices include.</p><h3>Payment</h3><p>When and how customers pay.</p><h2>Contact</h2><p>Where customers can ask a question or file a complaint.</p>",
+          }),
+        ],
+      },
+    },
+    {
       id: "not-found",
       label: "404 — page not found",
       description: "Body for the system 404 page.",

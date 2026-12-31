@@ -3,12 +3,13 @@ import { markCanvasActions } from "./actions";
 import { startMedia } from "./media";
 import { startVideos } from "./video";
 import { startNav } from "./nav";
+import { startTabs } from "./tabs";
 
 /**
  * The site runtime for the studio canvas. The canvas re-renders on every edit,
  * so instead of one pass it follows the DOM: effects start and stop as their
  * elements come and go (a running snowfall is not restarted by an unrelated
- * edit), and header menus and ambient videos are re-bound after changes
+ * edit), and header menus, tabs and ambient videos are re-bound after changes
  * settle. Page transitions are not bound to clicks (links do not navigate in
  * the editor); the studio plays them on demand with `previewTransition`.
  * Scheduled page effects show all year here, so they can be designed.
@@ -39,7 +40,7 @@ export function startCanvasRuntime(doc: Document): () => void {
 
   const rebind = () => {
     binds.forEach((stop) => stop());
-    binds = [startNav(doc), startMedia(doc), startVideos(doc)];
+    binds = [startNav(doc), startMedia(doc), startVideos(doc), startTabs(doc, { canvas: true })];
   };
 
   const refresh = () => {

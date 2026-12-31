@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Puck, createUsePuck, useGetPuck, type Config, type Data } from "@puckeditor/core";
 import { instantiate, pageOverlay, pageSettings, registry, type Capability, type DocumentData, type SiteType } from "@qubo/blocks";
-import { previewTransition, startCanvasRuntime } from "@qubo/blocks/runtime";
+import { previewTransition, revealTab, startCanvasRuntime } from "@qubo/blocks/runtime";
 import { createEditorConfig } from "@qubo/blocks/editor";
 import { breakpointNames, breakpoints, type Breakpoint, type Theme } from "@qubo/stylekit";
 import type { ViewIndex } from "@qubo/studio";
@@ -306,6 +306,10 @@ function StudioLayout({
   const history = usePuck((s) => s.history);
   const selected = usePuck((s) => s.selectedItem);
   useReportPresence({ documentId: doc.id, blockId: selected ? String(selected.props.id) : undefined });
+  const selectedId = selected ? String(selected.props.id) : null;
+  useEffect(() => {
+    if (canvasDoc && selectedId) revealTab(canvasDoc, selectedId);
+  }, [canvasDoc, selectedId]);
   const componentLabel = usePuck((s) => (s.selectedItem ? s.config.components[s.selectedItem.type]?.label ?? s.selectedItem.type : null));
 
   // ------------------------------------------------ lease + live canvas ---

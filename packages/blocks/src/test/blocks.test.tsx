@@ -635,3 +635,33 @@ describe("chat assistant", () => {
     expect(html()).not.toMatch(/qb-chat-(assistant|ai|person)|AI assistant/);
   });
 });
+
+describe("tabs", () => {
+  const tab = (label: string, anchor: string, body: string) => ({ label, anchor, content: [{ type: "Text", props: { id: `t-${body}`, body: `<p>${body}</p>` } }] });
+  const render = (...tabs: ReturnType<typeof tab>[]) =>
+    renderToString(<QuboRender data={doc({ type: "Tabs", props: { ...instantiate(registry, "Tabs").props, id: "legal", tabs } } as SlotNode)} registry={registry} metadata={{ locale: "nl-BE" }} />);
+
+  it("sends every panel readable in order, each under its own heading", () => {
+    const html = render(tab("Terms", "terms", "one"), tab("Privacy", "", "two"));
+    expect(html).not.toContain("hidden");
+    const order = ["<h2", "Terms", "<p>one", "<h2", "Privacy", "<p>two"];
+    let at = html.indexOf('role="tabpanel"');
+    for (const part of order) expect((at = html.indexOf(part, at + 1))).toBeGreaterThan(-1);
+    expect(html).toContain('aria-label="Tabbladen"');
+  });
+
+  it("names panels by their anchor, and never twice", () => {
+    const html = render(tab("Terms", "terms", "one"), tab("Copy", "terms", "two"));
+    const ids = [...html.matchAll(/role="tabpanel" id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(["terms", "legal-2"]);
+    expect([...html.matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1])).toEqual(ids);
+  });
+});
+
+describe("numbered text", () => {
+  it("names the articles in the language of the page, and leaves other text alone", () => {
+    const html = (numbered: boolean) => renderToString(<QuboRender data={doc({ type: "Text", props: { id: "t", body: "<h2>Scope</h2>", numbered } } as SlotNode)} registry={registry} metadata={{ locale: "nl-BE" }} />);
+    expect(html(true)).toMatch(/class="qb-prose[^"]*qb-numbered[^"]*"[^>]*--qb-article:&quot;Artikel&quot;/);
+    expect(html(false)).not.toMatch(/numbered|article/);
+  });
+});

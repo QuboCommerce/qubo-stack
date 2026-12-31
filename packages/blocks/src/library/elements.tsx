@@ -1,6 +1,7 @@
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
 import { Decorated, defineBlock, f, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive } from "../core";
+import { documentWords } from "./document-words";
 import { IconGlyph, iconNames } from "./icons";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
 import { VideoControls, VideoLoader, videoSources } from "./video-player";
@@ -76,6 +77,8 @@ export const Heading = defineBlock({
   },
 });
 
+const measures = { prose: undefined, wide: "90ch", full: "none" };
+
 export const Text = defineBlock({
   name: "Text",
   label: "Text",
@@ -97,22 +100,24 @@ export const Text = defineBlock({
     ),
     tone: f.select(["default", "muted"], { label: "Tone", default: "default", group: "style" }),
     align: f.responsive(align()),
-    measure: f.select(["prose", "full"], { label: "Line length", default: "prose", group: "layout" }),
+    measure: f.select(["prose", "wide", "full"], { label: "Line length", default: "prose", group: "layout" }),
+    numbered: f.toggle({ label: "Number the headings", description: "For legal documents: heading 2 becomes \"Article 1\", heading 3 \"1.1\".", group: "style" }),
   },
   version: 2,
   migrate: { 2: toResponsive("size", "align") },
-  render: ({ body, size, tone, align: a, measure }, ctx) => {
+  render: ({ body, size, tone, align: a, measure, numbered }, ctx) => {
     const responsive = responsiveStyle({
       size: mapResponsive(size, typeSize),
       text: mapResponsive(a, textAlign),
-      ...(measure === "prose" ? { mx: mapResponsive(a, (v) => (v === "center" ? "auto" : undefined)) } : {}),
+      ...(measure !== "full" ? { mx: mapResponsive(a, (v) => (v === "center" ? "auto" : undefined)) } : {}),
     });
+    const word = numbered ? ({ "--qb-article": JSON.stringify(documentWords(ctx.metadata).article) } as CSSProperties) : undefined;
     return (
       <Richtext
         root={nodeRoot(ctx)}
         value={body}
-        className={cx(tone === "muted" && "qb-muted", responsive.className)}
-        style={{ ...responsive.style, maxWidth: measure === "full" ? "none" : undefined }}
+        className={cx(tone === "muted" && "qb-muted", numbered && "qb-numbered", responsive.className)}
+        style={{ ...responsive.style, ...word, maxWidth: measures[measure] }}
       />
     );
   },
