@@ -532,3 +532,67 @@ describe("type precision", () => {
     expect(compileTheme(theme).css).toContain("--qb-font-heading-style: italic;");
   });
 });
+
+describe("button styles", () => {
+  const css = (buttons: ThemeInput["buttons"], extra: Partial<ThemeInput> = {}) => compileTheme(defineTheme({ ...minimal, buttons, ...extra })).css;
+  const rule = (out: string, selector: string) => out.split("\n\n").filter((r) => r.startsWith(`[data-theme="mini"] ${selector} {`)).join("\n");
+  const shine = { effect: "shine", shine: { color: { role: "accent" }, size: 0.08, duration: 4000 } } as const;
+
+  it("adds nothing to a theme whose buttons use none of the new options", () => {
+    const out = css([{ id: "default", name: "Default" }, { id: "pill", name: "Pill", radius: "full", hover: "press" }]);
+    expect(out).not.toContain(".qb-button");
+    expect(out).not.toMatch(/--qb-btn-(gradient|line|shine|text-shadow|active)/);
+  });
+
+  it("paints on the button, so role colours follow the section and not the page", () => {
+    const out = css([{ id: "default", name: "Default", fill: "gradient", gradient: { from: { role: "primary" }, to: { role: "accent", alpha: 0.5 }, angle: 90 } }]);
+    expect(rule(out, ".qb-button")).toContain("--qb-btn-gradient: linear-gradient(90deg, var(--qb-primary), oklch(from var(--qb-accent) l c h / 0.5));");
+    expect(out.slice(0, out.indexOf("\n}"))).not.toContain("--qb-btn-gradient");
+  });
+
+  it("clears what the default style sets on a style that does not have it", () => {
+    const out = css([{ id: "default", name: "Default", ...shine, borderColor: { role: "border" } }, { id: "plain", name: "Plain" }]);
+    expect(rule(out, ".qb-button")).toContain("--qb-btn-line: var(--qb-border);");
+    const plain = rule(out, '[data-button-style="plain"]');
+    expect(plain).toContain("--qb-btn-line: initial;");
+    expect(plain).toContain("--qb-btn-shine: initial;");
+  });
+
+  it("runs the shine for its duration and stops it when the theme has no motion", () => {
+    const own = rule(css([{ id: "default", name: "Default", ...shine }]), ".qb-button");
+    expect(own).toContain("--qb-btn-shine-size: 0.08em;");
+    expect(own).toContain("--qb-btn-shine-duration: 4000ms;");
+    expect(rule(css([{ id: "default", name: "Default", ...shine }], { motion: { profile: "none" } }), ".qb-button")).toContain("--qb-btn-shine-duration: 0ms;");
+  });
+
+  it("uses its own hover shadow, text shadow and press", () => {
+    const shape = {
+      shadows: [{ id: "low", name: "Low", color: "ink" }, { id: "high", name: "High", color: "ink" }],
+      textShadows: [{ id: "soft", name: "Soft", x: 2, y: 1, blur: 1, color: { role: "text", alpha: 0.2 } }],
+    } as const;
+    const own = (o: object) => css([{ id: "default", name: "Default" }, { id: "x", name: "X", shadow: "low", hover: "lift", ...o }], { shape: shape as unknown as ThemeInput["shape"] });
+    const x = rule(own({ hoverShadow: "high", textShadow: "soft", press: true }), '[data-button-style="x"]');
+    expect(x).toContain("--qb-btn-hover-shadow: var(--qb-shadow-high);");
+    expect(x).toContain("--qb-btn-text-shadow: 2px 1px 1px oklch(from var(--qb-text) l c h / 0.2);");
+    expect(x).toContain("--qb-btn-active-transform: translateY(-2px) scale(0.95);");
+    expect(rule(own({}), '[data-button-style="x"]')).toContain("--qb-btn-hover-shadow: var(--qb-shadow-low);");
+  });
+
+  it("lets a shadow take a section colour", () => {
+    const shape = { shadows: [{ id: "glow", name: "Glow", x: 6, y: 8, blur: 24, paint: { role: "accent", alpha: 0.9 } }] };
+    const out = css([{ id: "default", name: "Default", shadow: "glow" }], { shape });
+    const value = "--qb-shadow-glow: 6px 8px 24px 0px oklch(from var(--qb-accent) l c h / 0.9);";
+    expect(rule(out, "[data-scheme]")).toContain(value);
+    expect(rule(out, ".qb-button")).toContain("--qb-btn-shadow: var(--qb-shadow-glow);");
+    expect(diagnoseTheme(defineTheme({ ...minimal, shape })).findings.map((f) => f.check)).not.toContain("shadow.unknown-token");
+  });
+
+  it("accepts padding between two steps", () => {
+    expect(css([{ id: "default", name: "Default", paddingX: 8, paddingY: 4.8 }])).toContain("--qb-btn-py: calc(var(--qb-space-1) * 4.8);");
+  });
+
+  it("reports a shadow the theme does not have", () => {
+    const theme = defineTheme({ ...minimal, buttons: [{ id: "default", name: "Default", hoverShadow: "gone", textShadow: "gone" }] });
+    expect(diagnoseTheme(theme).findings.filter((f) => f.check === "buttons.shadow")).toHaveLength(2);
+  });
+});

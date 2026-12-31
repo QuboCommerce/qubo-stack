@@ -108,6 +108,40 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-button[data-emphasis="outline"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-text); --${p}-btn-border: currentColor; border-width: max(1px, var(--${p}-btn-border-width)); }
 .${p}-button[data-emphasis="ghost"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
 .${p}-button[data-emphasis="link"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-link); padding-inline: 0; box-shadow: none; text-decoration: underline; text-underline-offset: 0.25em; }
+.${p}-button[data-emphasis="soft"] { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / 0.18); --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
+.${p}-button[data-emphasis="soft"]:hover { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / 0.28); }
+.${p}-button { text-shadow: var(--${p}-btn-text-shadow, inherit); }
+.${p}-button:where(:not([data-emphasis="ghost"], [data-emphasis="link"])) { border-color: var(--${p}-btn-line, var(--${p}-btn-border, transparent)); }
+.${p}-button:where([data-emphasis="primary"], :not([data-emphasis])) {
+  --${p}-btn-fill: var(--${p}-btn-gradient, var(--${p}-btn-bg, var(--${p}-primary)));
+  background: var(--${p}-btn-fill) border-box;
+}
+/*
+ * Shine: a cone of light under a plate that leaves the edge free. The light is a square three
+ * button heights wide; its centre slides from one end of the button to the other while it turns.
+ * Paint containment clips it to the button's corners and gives the two layers their own stack.
+ */
+.${p}-button:where([data-emphasis="primary"], [data-emphasis="secondary"], :not([data-emphasis])) { contain: var(--${p}-btn-shine-contain, none); }
+.${p}-button:where([data-emphasis="primary"], [data-emphasis="secondary"], :not([data-emphasis]))::before {
+  content: var(--${p}-btn-shine, none);
+  position: absolute; z-index: -2; top: -100%; left: 0; height: 300%; aspect-ratio: 1; translate: -33.333% 0;
+  background: conic-gradient(from 225deg, transparent, var(--${p}-btn-shine-color, transparent) 90deg, transparent 90deg);
+  filter: blur(2px); pointer-events: none;
+  animation:
+    ${p}-shine-slide var(--${p}-btn-shine-duration, 0ms) ease-in-out infinite alternate,
+    ${p}-shine-turn calc(var(--${p}-btn-shine-duration, 0ms) * 2) linear infinite;
+}
+.${p}-button:where([data-emphasis="primary"], [data-emphasis="secondary"], :not([data-emphasis]))::after {
+  content: var(--${p}-btn-shine, none);
+  position: absolute; z-index: -1; inset: 0; padding: var(--${p}-btn-shine-size, 0); border-radius: inherit; pointer-events: none;
+  background: var(--${p}-btn-fill, var(--${p}-btn-bg)) content-box;
+  box-shadow: inset 0 -8px 10px color-mix(in srgb, var(--${p}-btn-shine-color, transparent) 12%, transparent);
+  transition: box-shadow var(--${p}-duration-base) var(--${p}-ease);
+}
+.${p}-button:hover::after { box-shadow: inset 0 -6px 10px color-mix(in srgb, var(--${p}-btn-shine-color, transparent) 25%, transparent); }
+.${p}-button:active::after { box-shadow: inset 0 -10px 10px color-mix(in srgb, var(--${p}-btn-shine-color, transparent) 25%, transparent); }
+@keyframes ${p}-shine-slide { to { left: 100%; translate: -66.667% 0; } }
+@keyframes ${p}-shine-turn { 15%, 35% { rotate: 90deg; } 65%, 85% { rotate: 270deg; } 100% { rotate: 360deg; } }
 
 /* ---- section chrome ---------------------------------------------------- */
 .${p}-section {
@@ -330,6 +364,8 @@ html[data-qb-intro-seen] .${p}-intro-screen:not([data-contained]) { display: non
   .${p}-intro-screen { display: none; }
   [data-entrance] { animation: none !important; }
   .${p}-button { transition: none; }
+  .${p}-button::before { animation: none; }
+  .${p}-button::after { transition: none; }
   [data-decor-animate] > .${p}-decor-mark, [data-decor-animate] { animation: none !important; }
   [data-effect-kind="aurora"]::before, [data-effect-kind="aurora"]::after { animation: none; }
   [data-art-motion] { animation: none !important; }

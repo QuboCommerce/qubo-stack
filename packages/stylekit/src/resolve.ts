@@ -122,7 +122,7 @@ export function usedBy(theme: Theme, tokenId: string): TokenUsage {
     }
   }
   for (const shadow of theme.shape.shadows) {
-    if (normalizeRef(shadow.color).token === tokenId) {
+    if (!shadow.paint && normalizeRef(shadow.color).token === tokenId) {
       out.push({ schemeId: `shadow:${shadow.id}`, mode: "light", role: "border" });
     }
   }

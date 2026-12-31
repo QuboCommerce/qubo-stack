@@ -249,6 +249,8 @@ export const ShadowSchema = z.object({
   spread: z.number().default(0),
   /** Palette token; `mix.alpha` controls strength. */
   color: RoleRefSchema.default({ token: "ink", mix: { alpha: 0.12 } }),
+  /** Scheme colour used instead of `color`, so the shadow follows the section it is in. */
+  paint: PaintSchema.nullable().default(null),
   /** Inner shadow: a 1px inset highlight is what sells a metal surface. */
   inset: z.boolean().default(false),
 });
@@ -329,21 +331,48 @@ export const ButtonStyleSchema = z.object({
   id: slug,
   name: z.string(),
   radius: z.enum(radiusSteps).default("md"),
+  /** Fill of the primary emphasis: the primary colour, or a gradient. */
+  fill: z.enum(["solid", "gradient"]).default("solid"),
+  gradient: z
+    .object({
+      from: PaintSchema.default({ role: "primary", alpha: 1 }),
+      to: PaintSchema.default({ role: "accent", alpha: 1 }),
+      angle: z.number().min(0).max(360).default(180),
+    })
+    .default({ from: { role: "primary", alpha: 1 }, to: { role: "accent", alpha: 1 }, angle: 180 }),
   borderWidth: z.number().min(0).max(6).default(0),
+  /** Null follows the emphasis. Ghost and link never show a border. */
+  borderColor: PaintSchema.nullable().default(null),
   /** Shadow preset id from `shape.shadows`, or none. */
   shadow: z.string().nullable().default(null),
+  /** Shadow preset id while hovered; null leaves it to `hover`. */
+  hoverShadow: z.string().nullable().default(null),
+  /** Preset id from `shape.textShadows`, or none. */
+  textShadow: z.string().nullable().default(null),
   fontRole: z.enum(fontRoles).default("body"),
   weight: z.number().int().min(100).max(1000).default(600),
   uppercase: z.boolean().default(false),
   tracking: z.number().default(0),
-  /** Padding in space-scale steps. */
-  paddingX: z.number().int().min(1).max(12).default(5),
-  paddingY: z.number().int().min(1).max(8).default(3),
+  /** Padding in space-scale steps; decimals fall between two steps. */
+  paddingX: z.number().min(1).max(12).default(5),
+  paddingY: z.number().min(1).max(8).default(3),
   hover: z.enum(["none", "darken", "lift", "press", "glow"]).default("darken"),
+  /** Shrinks a little while held down. */
+  press: z.boolean().default(false),
+  /** `shine`: a highlight that travels round the edge of filled buttons. */
+  effect: z.enum(["none", "shine"]).default("none"),
+  shine: z
+    .object({
+      color: PaintSchema.default({ role: "onPrimary", alpha: 1 }),
+      /** Width of the lit edge in em. */
+      size: z.number().min(0.02).max(0.2).default(0.05),
+      duration: z.number().int().min(500).max(20000).default(3000),
+    })
+    .default({ color: { role: "onPrimary", alpha: 1 }, size: 0.05, duration: 3000 }),
 });
 export type ButtonStyle = z.infer<typeof ButtonStyleSchema>;
 
-export const buttonEmphases = ["primary", "secondary", "outline", "ghost", "link"] as const;
+export const buttonEmphases = ["primary", "secondary", "soft", "outline", "ghost", "link"] as const;
 export type ButtonEmphasis = (typeof buttonEmphases)[number];
 
 // ----------------------------------------------------------------- motion ---
