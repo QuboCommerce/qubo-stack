@@ -19,13 +19,16 @@ const at = <T>(steps: Steps<T>, bp: Breakpoint): T =>
 /** These cards touch the window and each other; the theme's page frame keeps a gutter and a gap. */
 export const flush = { base: { ml: 0, mr: 0, mt: 0 } };
 
+/** Text blocks avoid a short last line; the live site lets it happen. */
+export const plainWrap = ".qb-prose { text-wrap: wrap; }";
+
 /** The content column inside a full-width section: a side padding that becomes a fixed width. */
 export const inset = (side: number, width: number, from: Breakpoint = "lg"): TuneSteps => ({
   base: { ml: side, mr: side },
   [from]: { width: px(width), ml: "auto", mr: "auto" },
 });
 
-/** Live line heights, one per size. The theme sets every heading at 1.2, the difference goes into the margins. */
+/** Live line heights, one per size. The theme sets titles at 1.2 and the text font at 1.5; the difference goes into the margins. */
 const sizes: Record<Step, { size: number; line: number }> = {
   1: { size: 18, line: 28 },
   2: { size: 20, line: 28 },
@@ -55,7 +58,7 @@ export function title(text: string, { level = "h2", size, mb, lines, breaks: lin
       .filter((bp) => bp === "base" || size[bp] || gap[bp] !== undefined || count[bp] || tune?.[bp])
       .map((bp) => {
         const { size: font, line } = sizes[at(size, bp)];
-        const diff = line - font * 1.2;
+        const diff = line - font * (fields.font === "body" ? 1.5 : 1.2);
         const round = (n: number) => Math.round(n * 100) / 100;
         return [bp, { mt: round(diff / 2), mb: round(diff * (at(count, bp) - 0.5) + at(gap, bp)), ...tune?.[bp] }];
       }),
@@ -97,6 +100,8 @@ type Cta = {
   extra?: number;
 };
 
+const stacked = (b: Block): Block => ({ ...b, props: { ...b.props, stackOnMobile: true } });
+
 export function ctaSection(c: Cta): Block {
   const extra = c.extra ?? 0;
   return section(
@@ -106,14 +111,14 @@ export function ctaSection(c: Cta): Block {
       gap: "none",
       section: { scheme: "cream", shape: "card", width: "full", corners: { top: false, bottom: false }, anchorId: "cta", ...c.section },
       tune: flush,
-      css: actionsCss,
+      css: `${actionsCss}${plainWrap}`,
     },
     [
       block("Stack", { gap: "none", align: "top", tune: { base: { ml: 24, mr: 24 }, md: { mt: extra, mb: extra } } }, [
         title(c.title, { weight: "500", align: "center", mb: c.titleGap, ...c.titleFields }),
         copyText(c.text, { align: "center", tone: "80", mb: 32, ...c.textFields }),
         bigButtons([{ label: c.buttons[0], page: "booking" }, { label: c.buttons[1], page: "pricing" }]),
-        arrowLinks(c.links.map((l) => ({ label: l.label, page: l.slug })), { base: { mt: 24 } }),
+        stacked(arrowLinks(c.links.map((l) => ({ label: l.label, page: l.slug })), { base: { mt: 24 } })),
       ]),
     ],
   );
