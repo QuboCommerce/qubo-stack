@@ -2,7 +2,6 @@
 "@qubo/ai": patch
 "@qubo/blocks": patch
 "@qubo/storage": patch
-"@qubo/studio": patch
 "@qubo/stylekit": patch
 "qubo-admin": patch
 "qubo-storefront": patch
