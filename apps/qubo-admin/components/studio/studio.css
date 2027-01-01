@@ -25,3 +25,27 @@ body:has(.studio) {
   height: 100%;
   border: 0;
 }
+
+/* The settings panel spaces its own rows, so Puck's field wrapper adds nothing. */
+[data-studio-fields] [class*="PuckFields-field"] {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+/* One line per block: its words are cut with an ellipsis, and its buttons take room only when shown. */
+.studio-outline [class*="LayerTreeRoot"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.studio-outline [class*="Layer-clickable"],
+.studio-outline [class*="Layer-title"],
+.studio-outline [class*="Layer-name"] {
+  min-width: 0;
+}
+
+.studio-outline [class*="LayerActions_"]:not([class*="LayerActions--visible"]) {
+  display: none;
+}

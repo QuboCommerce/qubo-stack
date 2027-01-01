@@ -302,7 +302,7 @@ export function ThemePanel({
         {page.id === "gradients" && <SurfacesPage theme={theme} update={update} mode={mode} site={{ slug: site, id: siteId }} />}
         {page.id === "decor" && <DecorPage theme={theme} update={update} mode={mode} />}
         {page.id === "effects" && <EffectsPage theme={theme} update={update} mode={mode} />}
-        {page.id === "transitions" && <TransitionsPage theme={theme} update={update} mode={mode} />}
+        {page.id === "transitions" && <TransitionsPage theme={theme} update={update} mode={mode} site={{ slug: site, id: siteId }} />}
         {page.id === "doctor" && <DoctorPage theme={theme} report={report} nav={nav} mode={mode} />}
       </div>
 

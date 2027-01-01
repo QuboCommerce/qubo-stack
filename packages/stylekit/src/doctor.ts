@@ -129,6 +129,7 @@ export function diagnoseTheme(theme: Theme): DoctorReport {
   }
 
   for (const shadow of theme.shape.shadows) {
+    if (shadow.paint) continue;
     const { token } = normalizeRef(shadow.color);
     if (!tokenIds.has(token)) {
       findings.push({
@@ -252,6 +253,16 @@ export function diagnoseTheme(theme: Theme): DoctorReport {
   }
   if (!theme.buttons.some((b) => b.id === theme.defaultButton)) {
     findings.push({ check: "theme.default-button", severity: "error", message: `Default button style "${theme.defaultButton}" doesn't exist.` });
+  }
+  for (const b of theme.buttons) {
+    const missing = (id: string | null, list: { id: string }[]) => id && !list.some((s) => s.id === id);
+    for (const [id, list, what] of [
+      [b.shadow, theme.shape.shadows, "shadow"],
+      [b.hoverShadow, theme.shape.shadows, "hover shadow"],
+      [b.textShadow, theme.shape.textShadows, "text shadow"],
+    ] as const) {
+      if (missing(id, [...list])) findings.push({ check: "buttons.shadow", severity: "warning", message: `Button style "${b.name}" uses missing ${what} "${id}".` });
+    }
   }
   const fontIds = new Set(theme.typeset.fonts.map((f) => f.id));
   for (const [role, setting] of Object.entries(theme.typeset.roles)) {

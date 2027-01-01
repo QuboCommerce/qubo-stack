@@ -3,6 +3,8 @@
     "viewPicker": {
       "unpublished": "Unpublished changes",
       "systemPage": "System page",
+      "app": "App",
+      "screen": "Screen",
       "trigger": "Editing {label}. Change view",
       "search": "Search templates and pages…",
       "empty": "No matching view.",
@@ -118,11 +120,39 @@
       "checkFields": "Check the fields.",
       "enterServer": "Enter the server address, e.g. http://localhost:11434/v1.",
       "pasteKey": "Paste your {provider} API key.",
-      "saveFirst": "Save your settings first.",
+      "keyShape": "This doesn't look like an API key: it contains spaces or unusual characters, or is too long.",
+      "keyForAddress": "The saved key belongs to the previous server address. Enter the key for this address, or remove the saved one.",
       "emptyAnswer": "(empty answer)",
       "instructionsTooLong": "Keep instructions under 4,000 characters.",
       "invalidConversation": "Invalid conversation.",
-      "noCustomerMessage": "There's no customer message to read yet."
+      "noCustomerMessage": "There's no customer message to read yet.",
+      "errorDetail": "Details: {detail}",
+      "errors": {
+        "not_entitled": "AI is part of the Starter plan and up.",
+        "not_configured": "No AI provider is set up yet. Add one in Settings, AI.",
+        "disabled": "This AI feature is turned off in Settings, AI.",
+        "budget": "This month's AI token budget is used up.",
+        "unsupported": "The chosen model can't do this. Pick another model in Settings, AI.",
+        "no_key": "There is no API key saved. Paste one in Settings, AI.",
+        "key_unreadable": "The saved API key can't be read anymore because this server's secret changed. Paste the key again.",
+        "address_missing": "This provider needs a server address.",
+        "address_invalid": "The server address must be a full address that starts with http:// or https://.",
+        "address_private": "This instance only allows AI servers on the public internet.",
+        "key": "Invalid API key. Check that you copied all of it and that it belongs to this provider, or create another one.",
+        "access": "The key works, but the provider refuses access. Check the key's permissions and whether the provider serves your region.",
+        "model": "The provider doesn't know this model, or your account can't use it. Check the model name.",
+        "address": "There is no chat API at this address. Check the server address; it usually ends in /v1.",
+        "credit": "Your account at the provider has no credit left or has reached its spending limit. Top it up on the provider's website.",
+        "rate_limit": "The provider is receiving too many requests from your account. Wait a minute and try again.",
+        "too_long": "This request is too long for the chosen model.",
+        "outage": "The provider has a problem at the moment. Try again in a few minutes.",
+        "provider": "The provider refused the request.",
+        "network": "This server couldn't reach the provider.",
+        "timeout": "The provider took too long to answer. Try again, or pick a faster model.",
+        "bad_output": "The model gave an answer Qubo can't use. Try again, or pick another model.",
+        "not_found": "This conversation or site no longer exists.",
+        "nothing_to_answer": "There is nothing to reply to yet."
+      }
     },
     "editor": {
       "leaseRequest": "{name} wants to edit {view}",
@@ -169,7 +199,9 @@
         "md": "Tablet · 768",
         "lg": "Small laptop · 1024",
         "xl": "Laptop · 1280",
-        "2xl": "Desktop · 1536"
+        "2xl": "Desktop · 1536",
+        "tv": "TV · 1920 × 1080",
+        "tvPortrait": "Upright TV · 1080 × 1920"
       },
       "playTransition": "Play page transition",
       "playTransitionNamed": "Play page transition: {name}",
@@ -286,7 +318,9 @@
           "scale": "Zoom",
           "blur": "Unblur",
           "mask": "Reveal",
-          "slide": "Slide in"
+          "slide": "Slide in",
+          "slide-start": "Slide from the start",
+          "slide-end": "Slide from the end"
         },
         "easing": "Easing",
         "custom": "Custom",
@@ -320,6 +354,7 @@
         "emphasis": {
           "primary": "Primary",
           "secondary": "Secondary",
+          "soft": "Soft",
           "outline": "Outline",
           "ghost": "Ghost",
           "link": "Link"
@@ -435,6 +470,15 @@
         "border": "Border",
         "paddingSides": "Padding · sides",
         "paddingHeight": "Padding · height",
+        "minHeight": "Least height",
+        "minHeightHint": "Applies to the normal button size. A button block can still pick its own size.",
+        "minHeights": {
+          "md": "Automatic",
+          "xl": "48 px",
+          "2xl": "56 px"
+        },
+        "softAlpha": "Soft strength",
+        "softAlphaHint": "How strong the background is on buttons set to Soft.",
         "letterSpacing": "Letter spacing",
         "allCaps": "All caps",
         "makeDefault": "Make default",
@@ -453,7 +497,33 @@
         "inset": "Inset (edge)",
         "insetShadow": "Inset shadow",
         "usedByButton": "Used by a button style",
-        "deleteShadow": "Delete shadow"
+        "deleteShadow": "Delete shadow",
+        "fill": "Fill",
+        "fills": {
+          "solid": "Solid",
+          "gradient": "Gradient"
+        },
+        "from": "From",
+        "to": "To",
+        "angle": "Angle",
+        "gradientHint": "Used by the primary button. The other emphases keep their own colour.",
+        "ownBorderColour": "Own border colour",
+        "borderColour": "Border colour",
+        "effect": "Effect",
+        "effects": {
+          "none": "None",
+          "shine": "Shine"
+        },
+        "shineColour": "Shine colour",
+        "shineSize": "Shine width",
+        "shineDuration": "Time per crossing",
+        "shineHint": "A light runs round the edge of primary and secondary buttons. It stands still for visitors who prefer less motion.",
+        "press": "Shrink while pressed",
+        "hoverShadow": "Shadow on hover",
+        "followHover": "From the hover effect",
+        "textShadow": "Text shadow",
+        "sectionColour": "Colour follows the section",
+        "offsetSide": "Offset · sideways"
       },
       "typography": {
         "fontsTitle": "Fonts",
@@ -548,6 +618,10 @@
         "stepInherits": "from smaller",
         "stepFluid": "smooth",
         "stepReset": "Remove the size of step {step}",
+        "size": "Size",
+        "auto": "Auto",
+        "stepLineHeight": "Line height of step {step}",
+        "stepLineHeightHint": "A multiple of the size. Empty keeps the line height of the text style. Needs an exact size for the step.",
         "textShadows": {
           "title": "Text shadows",
           "description": "Soft shadows behind letters, for text on photos and surfaces. Pick one on a heading or text.",
@@ -622,7 +696,8 @@
           "box": "Box",
           "circle": "Circle",
           "marker": "Marker",
-          "gradient": "Gradient text"
+          "gradient": "Gradient text",
+          "italic": "Italic"
         },
         "new": "New highlight",
         "replay": "Replay",
@@ -835,6 +910,8 @@
             "stretch": "Stretch to the edges"
           },
           "position": "Position",
+          "minHeight": "Least height in px",
+          "minHeightHint": "Keeps the artwork from shrinking on short sections. 0 follows the section.",
           "flip": "Mirror",
           "flips": {
             "none": "No",
@@ -975,7 +1052,53 @@
             "visit": "Every page load",
             "load": "On arrival and reload"
           },
-          "grow": "Grow"
+          "grow": "Grow",
+          "timer": "Timer",
+          "media": "Opening video or picture",
+          "mediaHint": "Shown full screen before the cover. The second format is used by browsers that cannot play the first.",
+          "slots": {
+            "video": "Video",
+            "videoAlt": "Video, second format",
+            "videoMobile": "Video for phones",
+            "videoMobileAlt": "Video for phones, second format",
+            "poster": "Picture while the video loads"
+          },
+          "links": "Quick links",
+          "linksHint": "Shown over the opening in two rows.",
+          "linkNumber": "Link {number}",
+          "linkLabel": "Text",
+          "linkTarget": "Goes to",
+          "linkAdd": "Add link",
+          "linkUp": "Move {name} up",
+          "linkRemove": "Remove {name}",
+          "endOn": "The opening ends on",
+          "endOnHint": "Whichever comes first.",
+          "ends": {
+            "timer": "Timer",
+            "interaction": "Scroll or tap",
+            "media-end": "End of video"
+          },
+          "cover": "Cover",
+          "coverHint": "How long the cover takes to fade in while the brand grows.",
+          "brandFrom": "Brand size at the start",
+          "brandTo": "Brand size at the end",
+          "brandExit": "Brand leaves",
+          "brandExits": {
+            "none": "With the cover",
+            "fly-up": "Flies up",
+            "fade": "Fades"
+          },
+          "brandExitMs": "Brand exit",
+          "contentEnter": "Page comes in",
+          "contentEnters": {
+            "none": "Already there",
+            "rise": "Rises"
+          },
+          "pages": "Pages",
+          "pagesOptions": {
+            "home": "Home only",
+            "all": "Every page"
+          }
         }
       },
       "schemes": {
@@ -1297,6 +1420,52 @@
         "hint": "Applies to this block only. Write declarations and nested rules; & is the block itself.",
         "rejected": "Not applied: {reason}"
       }
+    },
+    "panel": {
+      "tabs": {
+        "content": "Content",
+        "layout": "Layout",
+        "style": "Style",
+        "advanced": "Advanced"
+      },
+      "search": "Search settings",
+      "clearSearch": "Clear search",
+      "changedOnly": "Show changed settings only",
+      "noResults": "No setting matches.",
+      "nothingChanged": "Nothing was changed on this block.",
+      "fixedLines": "{count, plural, one {“{field}” is edited in this panel because it has fixed line breaks.} other {# texts are edited in this panel because they have fixed line breaks.}}",
+      "builder": "builder",
+      "changed": "Changed",
+      "off": "{label} off",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "inherit": "Inherit",
+      "none": "None",
+      "themeDefault": "Theme default",
+      "typeStep": "Step {step}",
+      "noIcon": "No icon",
+      "searchIcons": "Search icons",
+      "addItem": "Add: {item}",
+      "itemActions": "{item}: actions",
+      "moveItem": "Move {item}",
+      "moveHint": "Drag to sort, or use the up and down arrows",
+      "duplicate": "Duplicate",
+      "duplicateItem": "Duplicate {item}",
+      "delete": "Delete",
+      "deleteItem": "Delete {item}",
+      "emptySlot": "Empty. Drop blocks here on the canvas.",
+      "hiddenHere": "Hidden at this width"
+    },
+    "textLink": {
+      "add": "Add a link",
+      "edit": "Edit the link",
+      "target": "Link to",
+      "page": "Page of this site",
+      "url": "Web address",
+      "searchPages": "Search pages",
+      "noPages": "No page matches.",
+      "newTab": "Open in a new tab",
+      "apply": "Apply",
+      "remove": "Remove link"
     }
   }
 }

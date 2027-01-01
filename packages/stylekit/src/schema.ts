@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { breakpointNames, type Breakpoint } from "./breakpoints";
+import { LinkSchema } from "./link";
 
 /**
  * StyleKit theme model, v1.
@@ -184,14 +185,15 @@ export const FontRoleSettingSchema = z.object({
 });
 
 /** Type scale steps; 0 is body text. */
-export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
+export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 export type TypeStep = (typeof typeSteps)[number];
 const typeStepKeys = typeSteps.map(String) as [`${TypeStep}`, ...`${TypeStep}`[]];
 
 /**
  * `fluid` (Utopia-style): each step interpolates min→max viewport.
  * `steps`: each step has an exact size in px from a breakpoint up; a step
- * without one keeps its fluid size.
+ * without one keeps its fluid size. A step may carry its own line height, used
+ * by blocks set in that step that do not choose one themselves.
  */
 export const TypeScaleSchema = z.object({
   baseMin: z.number().min(10).max(28).default(16),
@@ -201,7 +203,7 @@ export const TypeScaleSchema = z.object({
   viewportMin: z.number().default(360),
   viewportMax: z.number().default(1280),
   mode: z.enum(["fluid", "steps"]).default("fluid"),
-  steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400))).default({}),
+  steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400)).extend({ lineHeight: z.number().min(0.8).max(2.4).optional() })).default({}),
 });
 export type TypeScale = z.infer<typeof TypeScaleSchema>;
 
@@ -227,8 +229,10 @@ export const spaceSteps = {
   sm: 4,
   md: 6,
   lg: 8,
+  "lg-xl": 10,
   xl: 12,
   "2xl": 16,
+  "2xl-3xl": 20,
   "3xl": 24,
   "4xl": 32,
 } as const;
@@ -249,6 +253,8 @@ export const ShadowSchema = z.object({
   spread: z.number().default(0),
   /** Palette token; `mix.alpha` controls strength. */
   color: RoleRefSchema.default({ token: "ink", mix: { alpha: 0.12 } }),
+  /** Scheme colour used instead of `color`, so the shadow follows the section it is in. */
+  paint: PaintSchema.nullable().default(null),
   /** Inner shadow: a 1px inset highlight is what sells a metal surface. */
   inset: z.boolean().default(false),
 });
@@ -282,8 +288,8 @@ export type RadiusStep = (typeof radiusSteps)[number];
 /** A step of a theme scale, or an exact number of px where the scale has no match. */
 const stepOrPx = <T extends z.ZodType>(step: T, max: number) =>
   z.union([z.strictObject({ step }), z.strictObject({ px: z.number().min(0).max(max) })]);
-const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceStep, ...SpaceStep[]]), 400);
-const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
+export const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceStep, ...SpaceStep[]]), 400);
+export const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
 export type SpaceStepOrPx = z.infer<typeof SpaceStepOrPx>;
 export type RadiusStepOrPx = z.infer<typeof RadiusStepOrPx>;
 
@@ -320,6 +326,9 @@ export type Frame = z.infer<typeof FrameSchema>;
 
 // ---------------------------------------------------------------- buttons ---
 
+export const buttonStyleSizes = ["md", "xl", "2xl"] as const;
+export type ButtonStyleSize = (typeof buttonStyleSizes)[number];
+
 /**
  * A named visual recipe. Colours come from the scheme the button sits in
  * (primary/secondary/…), so the same "Chunky 3D" style looks right on a cream
@@ -329,26 +338,57 @@ export const ButtonStyleSchema = z.object({
   id: slug,
   name: z.string(),
   radius: z.enum(radiusSteps).default("md"),
+  /** Fill of the primary emphasis: the primary colour, or a gradient. */
+  fill: z.enum(["solid", "gradient"]).default("solid"),
+  gradient: z
+    .object({
+      from: PaintSchema.default({ role: "primary", alpha: 1 }),
+      to: PaintSchema.default({ role: "accent", alpha: 1 }),
+      angle: z.number().min(0).max(360).default(180),
+    })
+    .default({ from: { role: "primary", alpha: 1 }, to: { role: "accent", alpha: 1 }, angle: 180 }),
   borderWidth: z.number().min(0).max(6).default(0),
+  /** Null follows the emphasis. Soft, ghost and link never show a border. */
+  borderColor: PaintSchema.nullable().default(null),
   /** Shadow preset id from `shape.shadows`, or none. */
   shadow: z.string().nullable().default(null),
+  /** Shadow preset id while hovered; null leaves it to `hover`. */
+  hoverShadow: z.string().nullable().default(null),
+  /** Preset id from `shape.textShadows`, or none. */
+  textShadow: z.string().nullable().default(null),
   fontRole: z.enum(fontRoles).default("body"),
   weight: z.number().int().min(100).max(1000).default(600),
   uppercase: z.boolean().default(false),
   tracking: z.number().default(0),
-  /** Padding in space-scale steps. */
-  paddingX: z.number().int().min(1).max(12).default(5),
-  paddingY: z.number().int().min(1).max(8).default(3),
+  /** Padding in space-scale steps; decimals fall between two steps. */
+  paddingX: z.number().min(1).max(12).default(5),
+  paddingY: z.number().min(1).max(8).default(3),
+  /** Lowest height: `md` follows the padding, `xl` is 48 px and `2xl` is 56 px. */
+  size: z.enum(buttonStyleSizes).default("md"),
+  /** Strength of the primary colour behind a soft button. */
+  softAlpha: z.number().min(0).max(1).default(0.18),
   hover: z.enum(["none", "darken", "lift", "press", "glow"]).default("darken"),
+  /** Shrinks a little while held down. */
+  press: z.boolean().default(false),
+  /** `shine`: a highlight that travels round the edge of filled buttons. */
+  effect: z.enum(["none", "shine"]).default("none"),
+  shine: z
+    .object({
+      color: PaintSchema.default({ role: "onPrimary", alpha: 1 }),
+      /** Width of the lit edge in em. */
+      size: z.number().min(0.02).max(0.2).default(0.05),
+      duration: z.number().int().min(500).max(20000).default(3000),
+    })
+    .default({ color: { role: "onPrimary", alpha: 1 }, size: 0.05, duration: 3000 }),
 });
 export type ButtonStyle = z.infer<typeof ButtonStyleSchema>;
 
-export const buttonEmphases = ["primary", "secondary", "outline", "ghost", "link"] as const;
+export const buttonEmphases = ["primary", "secondary", "soft", "outline", "ghost", "link"] as const;
 export type ButtonEmphasis = (typeof buttonEmphases)[number];
 
 // ----------------------------------------------------------------- motion ---
 
-export const entrancePresets = ["none", "fade", "rise", "scale", "blur", "mask", "slide"] as const;
+export const entrancePresets = ["none", "fade", "rise", "scale", "blur", "mask", "slide", "slide-start", "slide-end"] as const;
 export type EntrancePreset = (typeof entrancePresets)[number];
 
 /** Named curves offered next to a free cubic-bezier input. */
@@ -405,16 +445,55 @@ export const builtInTransitions: z.input<typeof TransitionSchema>[] = [
 export const navMoves = ["slide", "fade", "scale", "circle"] as const;
 export type NavMove = (typeof navMoves)[number];
 
+/** Same shape as a block media value, so the studio media picker fills it. */
+export const BrandAssetSchema = z.object({
+  assetId: z.string().optional(),
+  url: z.string().optional(),
+  alt: z.string().default(""),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+export type BrandAsset = z.infer<typeof BrandAssetSchema>;
+
 /**
  * First-visit intro: the brand on a full-screen cover that leaves on its own.
- * Rendered by the storefront inside the theme root, CSS only; skipped under
- * reduced motion and when `profile` is "none".
+ * Rendered by the storefront inside the theme root; skipped under reduced
+ * motion and when `profile` is "none". The plain cover is CSS only. Media,
+ * links, another way to end or a brand exit make it staged (`introStaged`):
+ * opening, cover, brand exit, reveal, run by `@qubo/blocks` `runtime/intro.ts`.
  */
 export const introExits = ["fade", "lift", "doors"] as const;
 export type IntroExit = (typeof introExits)[number];
 /** `auto` shows the logo on light schemes and the inverse logo on dark ones. */
 export const introIcons = ["auto", "logo", "logoInverse", "mark"] as const;
 export const introFrequencies = ["session", "visit", "load"] as const;
+/** What ends the opening stage of a staged intro. `timer` is `hold`, `interaction` a scroll, swipe, key or tap. */
+export const introEnds = ["timer", "interaction", "media-end"] as const;
+export type IntroEnd = (typeof introEnds)[number];
+export const introBrandExits = ["none", "fly-up", "fade"] as const;
+/** How the page comes in under the leaving cover. */
+export const introContentEnters = ["none", "rise"] as const;
+export const introPages = ["home", "all"] as const;
+export const INTRO_MAX_LINKS = 8;
+
+const introAsset = BrandAssetSchema.nullable().default(null);
+const introMedia = z.object({
+  video: introAsset,
+  /** The same video in a second format (WebM next to MP4). */
+  videoAlt: introAsset,
+  /** Phones only, under 640px. */
+  videoMobile: introAsset,
+  videoMobileAlt: introAsset,
+  poster: introAsset,
+});
+const introStages = z.object({
+  /** The cover fades in over the media while the brand scales from `brandFrom` to `brandTo`. */
+  coverMs: ms(5000, 800),
+  brandFrom: z.number().min(0.25).max(4).default(1),
+  brandTo: z.number().min(0.25).max(4).default(1),
+  brandExit: z.enum(introBrandExits).default("none"),
+  brandExitMs: ms(5000, 600),
+});
 
 export const IntroSchema = z.object({
   enabled: z.boolean().default(false),
@@ -430,8 +509,8 @@ export const IntroSchema = z.object({
   /** A hairline in the accent colour draws through the centre before the exit. */
   seam: z.boolean().default(false),
   exit: z.enum(introExits).default("fade"),
-  /** Time the brand stays on screen before the exit starts. */
-  hold: ms(5000, 900),
+  /** Time the brand stays on screen before the exit starts. In a staged intro, how long the `timer` end waits. */
+  hold: ms(60000, 900),
   duration: ms(3000, 600),
   /** Empty = the theme easing. */
   easing: z.string().default(""),
@@ -440,8 +519,30 @@ export const IntroSchema = z.object({
    * `load` on arrival and on reload but not after a link inside the site or back/forward.
    */
   frequency: z.enum(introFrequencies).default("session"),
+  media: introMedia.default(() => introMedia.parse({})),
+  /** Quick links over the opening stage, in two rows. */
+  links: z.array(z.object({ label: z.string().default(""), link: LinkSchema.default({ kind: "url", value: "" }) })).max(INTRO_MAX_LINKS).default([]),
+  endOn: z.array(z.enum(introEnds)).default(["timer"]),
+  stages: introStages.default(() => introStages.parse({})),
+  contentEnter: z.enum(introContentEnters).default("none"),
+  pages: z.enum(introPages).default("all"),
 });
 export type Intro = z.infer<typeof IntroSchema>;
+
+/** Whether the intro runs in stages. False keeps the plain CSS cover. */
+export function introStaged(i: Intro): boolean {
+  const { video, videoAlt, videoMobile, videoMobileAlt, poster } = i.media;
+  return Boolean(
+    [video, videoAlt, videoMobile, videoMobileAlt, poster].some((a) => a?.url || a?.assetId) ||
+      i.links.length ||
+      i.endOn.length !== 1 ||
+      i.endOn[0] !== "timer" ||
+      i.stages.brandExit !== "none" ||
+      i.stages.brandFrom !== 1 ||
+      i.stages.brandTo !== 1 ||
+      i.contentEnter !== "none",
+  );
+}
 
 export const MotionSchema = z.object({
   profile: z.enum(["none", "subtle", "lively"]).default("subtle"),
@@ -470,16 +571,6 @@ export const MotionSchema = z.object({
 export type Motion = z.infer<typeof MotionSchema>;
 
 // ------------------------------------------------------------------ brand ---
-
-/** Same shape as a block media value, so the studio media picker fills it. */
-export const BrandAssetSchema = z.object({
-  assetId: z.string().optional(),
-  url: z.string().optional(),
-  alt: z.string().default(""),
-  width: z.number().int().positive().optional(),
-  height: z.number().int().positive().optional(),
-});
-export type BrandAsset = z.infer<typeof BrandAssetSchema>;
 
 /**
  * A brand icon as SVG path data. Rendered as a CSS mask filled with
@@ -586,6 +677,8 @@ export const SurfaceLayerSchema = z.discriminatedUnion("kind", [
     fit: z.enum(["cover", "stretch", "contain"]).default("cover"),
     position: z.enum(surfaceAnchors).default("center"),
     flip: z.enum(["none", "x", "y", "both"]).default("none"),
+    /** Lowest height in px, so the art is not squeezed on a low section. It grows from the edge the position names. */
+    minHeight: responsiveSchema(z.number().int().min(0).max(2000)).optional(),
     ...layerBase,
     /** Show the art in the top or bottom half only. */
     clipTo: z.enum(["full", "top", "bottom"]).default("full"),
@@ -651,6 +744,11 @@ export const builtInSurfaces: SurfaceInput[] = [
     name: "Spotlight",
     layers: [{ kind: "radial", at: { x: 50, y: 35 }, stops: [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }], attach: "page" }],
   },
+  {
+    id: "spotlight-center",
+    name: "Spotlight, centred",
+    layers: [{ kind: "radial", at: { x: 50, y: 50 }, stops: [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }] }],
+  },
 ];
 
 export const SurfacesSchema = z.object({
@@ -662,7 +760,7 @@ export type Surfaces = z.infer<typeof SurfacesSchema>;
 // ------------------------------------------------------------------ decor ---
 
 /** Ways to mark words inside a heading; applied to character ranges per locale. */
-export const decorKinds = ["color", "underline", "squiggle", "stroke", "box", "circle", "marker", "gradient"] as const;
+export const decorKinds = ["color", "underline", "squiggle", "stroke", "box", "circle", "marker", "gradient", "italic"] as const;
 export type DecorKind = (typeof decorKinds)[number];
 
 export const DecorSchema = z.object({
@@ -688,6 +786,7 @@ export const builtInDecor: z.input<typeof DecorSchema>[] = [
   { id: "marker", name: "Marker", kind: "marker", color: { role: "accent", alpha: 0.35 } },
   { id: "underline", name: "Underline", kind: "underline", thickness: 4 },
   { id: "gradient", name: "Gradient fill", kind: "gradient", color: { role: "primary", alpha: 1 } },
+  { id: "italic", name: "Italic", kind: "italic", animate: false },
 ];
 
 // ---------------------------------------------------------------- effects ---

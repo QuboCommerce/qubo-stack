@@ -1,5 +1,6 @@
+import { breakpointNames } from "@qubo/stylekit";
 import type { Capability } from "./context";
-import { deepMerge, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
+import { mergeProps, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
 import {
   getPath,
   instantiate,
@@ -17,6 +18,7 @@ import {
   type ValidationIssue,
 } from "./document";
 import { defaultsOf, f, fillDefaults, isTranslatable, type AnyFieldDef, type Audience, type FieldMap, type SlotContent, type SlotNode } from "./fields";
+import { isBare } from "./responsive";
 import { pageFields, pageRootSchema } from "./page-fields";
 
 /**
@@ -223,7 +225,7 @@ function audienceIssues(data: DocumentData, registry: BlockRegistry, previous: r
   };
   for (const def of registry.list()) {
     learn(def.name, builderValues(def, def.defaults));
-    for (const preset of def.presets) learn(def.name, builderValues(def, deepMerge(def.defaults as Record<string, unknown>, preset.props)));
+    for (const preset of def.presets) learn(def.name, builderValues(def, mergeProps(def.fields, def.defaults as Record<string, unknown>, preset.props)));
   }
   for (const doc of previous) {
     walkNodes(doc, registry, ({ node }) => {
@@ -298,11 +300,19 @@ function checkPatch(fields: FieldMap, patch: Record<string, unknown>, ctx: Apply
     const path = at ? `${at}.${key}` : key;
     const denyPath = denyAt ? `${denyAt}.${key}` : key;
     const def = own(fields, key);
-    if (writesDenied(ctx.deny ?? [], denyPath, value)) ctx.report("deny", path, `"${path}" cannot be changed here`);
+    // A bare value writes every width, so it also writes a denied one.
+    const everyWidth = def?.kind === "responsive" && isBare(value);
+    if (writesDenied(ctx.deny ?? [], denyPath, everyWidth ? null : value)) ctx.report("deny", path, `"${path}" cannot be changed here`);
     else if (!def) ctx.report("command", path, `Unknown field "${path}"`);
     else if (isBuilder(def) && ctx.audience === "merchant") ctx.report("audience", path, `${def.meta.label}: only a site builder can change this`);
     else if (def.kind === "group" && isObject(value)) checkPatch(def.fields, value, ctx, path, denyPath);
-    else if (def.kind === "list" && Array.isArray(value)) {
+    else if (def.kind === "responsive" && isObject(value)) {
+      const steps = everyWidth ? { [path]: value } : Object.fromEntries(Object.entries(value).map(([bp, step]) => [`${path}.${bp}`, step]));
+      for (const [at, step] of Object.entries(steps)) {
+        if (!everyWidth && !breakpointNames.some((bp) => at === `${path}.${bp}`)) ctx.report("command", at, `Unknown width "${at}"; use ${breakpointNames.join(", ")}`);
+        else if (def.inner.kind === "group" && isObject(step)) checkPatch(def.inner.fields, step, { ...ctx, deny: [] }, at);
+      }
+    } else if (def.kind === "list" && Array.isArray(value)) {
       value.forEach((item, i) => isObject(item) && checkPatch(def.item, item, ctx, `${path}.${i}`, denyPath));
     } else if (def.kind === "slot") {
       if (!ctx.slots) ctx.report("command", path, `"${path}" holds blocks; use add, move and remove to change them`);
@@ -364,7 +374,7 @@ function run(data: DocumentData, registry: BlockRegistry, command: Command, opts
   if (command.op === "root") {
     if (!isObject(command.props)) fail("command", "props", "Page settings must be an object");
     else checkPatch(rootFields, command.props, patchContext(false));
-    return failed ? stay : { data: { ...data, root: { ...data.root, props: deepMerge(data.root?.props ?? {}, command.props) } } };
+    return failed ? stay : { data: { ...data, root: { ...data.root, props: mergeProps(rootFields, data.root?.props ?? {}, command.props) } } };
   }
 
   if (command.op === "add") {
@@ -396,7 +406,7 @@ function run(data: DocumentData, registry: BlockRegistry, command: Command, opts
   if (command.op === "set") {
     if (!isObject(command.props)) fail("command", "props", "Props must be an object");
     else checkPatch(fields, command.props, patchContext(false));
-    return failed ? stay : { data: editNode(data, registry, command.id, (props) => fillDefaults(fields, deepMerge(props, structuredClone(command.props)))) };
+    return failed ? stay : { data: editNode(data, registry, command.id, (props) => fillDefaults(fields, mergeProps(fields, props, structuredClone(command.props)))) };
   }
 
   if (command.op === "unset") {

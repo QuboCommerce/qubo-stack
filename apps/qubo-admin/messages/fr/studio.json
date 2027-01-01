@@ -3,6 +3,8 @@
     "viewPicker": {
       "unpublished": "Modifications non publiées",
       "systemPage": "Page système",
+      "app": "App",
+      "screen": "Écran",
       "trigger": "Modification de {label}. Changer de vue",
       "search": "Rechercher un modèle ou une page…",
       "empty": "Aucune vue correspondante.",
@@ -118,11 +120,39 @@
       "checkFields": "Vérifiez les champs.",
       "enterServer": "Saisissez l'adresse du serveur, par exemple http://localhost:11434/v1.",
       "pasteKey": "Collez votre clé API {provider}.",
-      "saveFirst": "Enregistrez d'abord vos réglages.",
+      "keyShape": "Ceci ne ressemble pas à une clé API : elle contient des espaces ou des caractères inhabituels, ou elle est trop longue.",
+      "keyForAddress": "La clé enregistrée appartient à l'adresse de serveur précédente. Saisissez la clé de cette adresse ou supprimez celle enregistrée.",
       "emptyAnswer": "(réponse vide)",
       "instructionsTooLong": "Les instructions ne doivent pas dépasser 4 000 caractères.",
       "invalidConversation": "Conversation invalide.",
-      "noCustomerMessage": "Il n'y a pas encore de message client à lire."
+      "noCustomerMessage": "Il n'y a pas encore de message client à lire.",
+      "errorDetail": "Détails : {detail}",
+      "errors": {
+        "not_entitled": "L'IA est incluse à partir de l'offre Starter.",
+        "not_configured": "Aucun fournisseur d'IA n'est encore configuré. Ajoutez-en un dans Paramètres, IA.",
+        "disabled": "Cette fonction d'IA est désactivée dans Paramètres, IA.",
+        "budget": "Le budget de jetons d'IA de ce mois-ci est épuisé.",
+        "unsupported": "Le modèle choisi ne peut pas faire cela. Choisissez un autre modèle dans Paramètres, IA.",
+        "no_key": "Aucune clé API n'est enregistrée. Collez-en une dans Paramètres, IA.",
+        "key_unreadable": "La clé API enregistrée n'est plus lisible, car le secret de ce serveur a changé. Collez à nouveau la clé.",
+        "address_missing": "Ce fournisseur nécessite une adresse de serveur.",
+        "address_invalid": "L'adresse du serveur doit être complète et commencer par http:// ou https://.",
+        "address_private": "Cette instance n'autorise que les serveurs d'IA accessibles sur l'Internet public.",
+        "key": "Clé API non valide. Vérifiez que vous l'avez copiée en entier et qu'elle appartient à ce fournisseur, ou créez-en une autre.",
+        "access": "La clé fonctionne, mais le fournisseur refuse l'accès. Vérifiez les autorisations de la clé et si le fournisseur dessert votre région.",
+        "model": "Le fournisseur ne connaît pas ce modèle, ou votre compte ne peut pas l'utiliser. Vérifiez le nom du modèle.",
+        "address": "Aucune API de chat ne répond à cette adresse. Vérifiez l'adresse du serveur ; elle se termine généralement par /v1.",
+        "credit": "Votre compte chez le fournisseur n'a plus de crédit ou a atteint sa limite de dépenses. Rechargez-le sur le site du fournisseur.",
+        "rate_limit": "Le fournisseur reçoit trop de requêtes de votre compte. Attendez une minute, puis réessayez.",
+        "too_long": "Cette requête est trop longue pour le modèle choisi.",
+        "outage": "Le fournisseur rencontre un problème en ce moment. Réessayez dans quelques minutes.",
+        "provider": "Le fournisseur a refusé la requête.",
+        "network": "Ce serveur n'a pas pu joindre le fournisseur.",
+        "timeout": "Le fournisseur a mis trop de temps à répondre. Réessayez ou choisissez un modèle plus rapide.",
+        "bad_output": "Le modèle a donné une réponse que Qubo ne peut pas utiliser. Réessayez ou choisissez un autre modèle.",
+        "not_found": "Cette conversation ou ce site n'existe plus.",
+        "nothing_to_answer": "Il n'y a encore rien à quoi répondre."
+      }
     },
     "editor": {
       "leaseRequest": "{name} souhaite modifier {view}",
@@ -169,7 +199,9 @@
         "md": "Tablette · 768",
         "lg": "Petit portable · 1024",
         "xl": "Portable · 1280",
-        "2xl": "Ordinateur · 1536"
+        "2xl": "Ordinateur · 1536",
+        "tv": "Téléviseur · 1920 × 1080",
+        "tvPortrait": "Téléviseur vertical · 1080 × 1920"
       },
       "playTransition": "Lire la transition de page",
       "playTransitionNamed": "Lire la transition de page : {name}",
@@ -286,7 +318,9 @@
           "scale": "Zoom",
           "blur": "Netteté progressive",
           "mask": "Révélation",
-          "slide": "Glissement"
+          "slide": "Glissement",
+          "slide-start": "Glissement depuis le début",
+          "slide-end": "Glissement depuis la fin"
         },
         "easing": "Courbe d'accélération",
         "custom": "Personnalisée",
@@ -320,6 +354,7 @@
         "emphasis": {
           "primary": "Principal",
           "secondary": "Secondaire",
+          "soft": "Doux",
           "outline": "Contour",
           "ghost": "Discret",
           "link": "Lien"
@@ -435,6 +470,15 @@
         "border": "Bordure",
         "paddingSides": "Marge intérieure · côtés",
         "paddingHeight": "Marge intérieure · hauteur",
+        "minHeight": "Hauteur minimale",
+        "minHeightHint": "S’applique à la taille normale des boutons. Un bloc bouton peut toujours choisir la sienne.",
+        "minHeights": {
+          "md": "Automatique",
+          "xl": "48 px",
+          "2xl": "56 px"
+        },
+        "softAlpha": "Intensité du style doux",
+        "softAlphaHint": "L’intensité du fond des boutons réglés sur Doux.",
         "letterSpacing": "Espacement des lettres",
         "allCaps": "Majuscules",
         "makeDefault": "Définir par défaut",
@@ -453,7 +497,33 @@
         "inset": "Intérieure (bord)",
         "insetShadow": "Ombre intérieure",
         "usedByButton": "Utilisée par un style de bouton",
-        "deleteShadow": "Supprimer l'ombre"
+        "deleteShadow": "Supprimer l'ombre",
+        "fill": "Remplissage",
+        "fills": {
+          "solid": "Uni",
+          "gradient": "Dégradé"
+        },
+        "from": "De",
+        "to": "Vers",
+        "angle": "Angle",
+        "gradientHint": "Utilisé par le bouton principal. Les autres variantes gardent leur couleur.",
+        "ownBorderColour": "Couleur de bordure propre",
+        "borderColour": "Couleur de la bordure",
+        "effect": "Effet",
+        "effects": {
+          "none": "Aucun",
+          "shine": "Reflet"
+        },
+        "shineColour": "Couleur du reflet",
+        "shineSize": "Largeur du reflet",
+        "shineDuration": "Durée d'une traversée",
+        "shineHint": "Une lumière parcourt le bord des boutons principaux et secondaires. Elle reste immobile pour les visiteurs qui préfèrent moins d'animations.",
+        "press": "Rétrécir à l'appui",
+        "hoverShadow": "Ombre au survol",
+        "followHover": "Selon l'effet de survol",
+        "textShadow": "Ombre du texte",
+        "sectionColour": "Couleur selon la section",
+        "offsetSide": "Décalage · horizontal"
       },
       "typography": {
         "fontsTitle": "Polices",
@@ -548,6 +618,10 @@
         "stepInherits": "de la largeur inférieure",
         "stepFluid": "progressif",
         "stepReset": "Retirer la taille du niveau {step}",
+        "size": "Taille",
+        "auto": "Auto",
+        "stepLineHeight": "Interligne du niveau {step}",
+        "stepLineHeightHint": "Un multiple de la taille. Vide, l’interligne du style de texte s’applique. Le niveau doit avoir une taille exacte.",
         "textShadows": {
           "title": "Ombres de texte",
           "description": "Des ombres douces derrière les lettres, pour le texte posé sur des photos ou des surfaces. Choisissez-en une sur un titre ou un texte.",
@@ -622,7 +696,8 @@
           "box": "Cadre",
           "circle": "Cercle",
           "marker": "Surligneur",
-          "gradient": "Texte en dégradé"
+          "gradient": "Texte en dégradé",
+          "italic": "Italique"
         },
         "new": "Nouvelle mise en valeur",
         "replay": "Rejouer",
@@ -835,6 +910,8 @@
             "stretch": "Étirer jusqu'aux bords"
           },
           "position": "Position",
+          "minHeight": "Hauteur minimale en px",
+          "minHeightHint": "Empêche l’illustration de rétrécir dans les sections courtes. 0 suit la section.",
           "flip": "Miroir",
           "flips": {
             "none": "Non",
@@ -975,7 +1052,53 @@
             "visit": "À chaque page",
             "load": "À l'arrivée et au rechargement"
           },
-          "grow": "Agrandir"
+          "grow": "Agrandir",
+          "timer": "Minuteur",
+          "media": "Vidéo ou image d'ouverture",
+          "mediaHint": "Affichée en plein écran avant l'écran de marque. Le second format sert aux navigateurs qui ne lisent pas le premier.",
+          "slots": {
+            "video": "Vidéo",
+            "videoAlt": "Vidéo, second format",
+            "videoMobile": "Vidéo pour téléphone",
+            "videoMobileAlt": "Vidéo pour téléphone, second format",
+            "poster": "Image pendant le chargement"
+          },
+          "links": "Liens rapides",
+          "linksHint": "Affichés sur l'ouverture, en deux rangées.",
+          "linkNumber": "Lien {number}",
+          "linkLabel": "Texte",
+          "linkTarget": "Destination",
+          "linkAdd": "Ajouter un lien",
+          "linkUp": "Monter {name}",
+          "linkRemove": "Supprimer {name}",
+          "endOn": "L'ouverture se termine",
+          "endOnHint": "Au premier de ces événements.",
+          "ends": {
+            "timer": "Minuteur",
+            "interaction": "Défilement, appui",
+            "media-end": "Fin de la vidéo"
+          },
+          "cover": "Écran de marque",
+          "coverHint": "Durée du fondu pendant que la marque grandit.",
+          "brandFrom": "Taille de la marque au début",
+          "brandTo": "Taille de la marque à la fin",
+          "brandExit": "Départ de la marque",
+          "brandExits": {
+            "none": "Avec l'écran",
+            "fly-up": "S'envole",
+            "fade": "Fondu"
+          },
+          "brandExitMs": "Durée du départ",
+          "contentEnter": "Arrivée de la page",
+          "contentEnters": {
+            "none": "Déjà en place",
+            "rise": "Monte"
+          },
+          "pages": "Pages",
+          "pagesOptions": {
+            "home": "Accueil seulement",
+            "all": "Toutes les pages"
+          }
         }
       },
       "schemes": {
@@ -1297,6 +1420,52 @@
         "hint": "S'applique à ce bloc uniquement. Écrivez des déclarations et des règles imbriquées ; & désigne le bloc lui-même.",
         "rejected": "Non appliqué : {reason}"
       }
+    },
+    "panel": {
+      "tabs": {
+        "content": "Contenu",
+        "layout": "Mise en page",
+        "style": "Style",
+        "advanced": "Avancé"
+      },
+      "search": "Rechercher un réglage",
+      "clearSearch": "Effacer la recherche",
+      "changedOnly": "Afficher seulement les réglages modifiés",
+      "noResults": "Aucun réglage ne correspond.",
+      "nothingChanged": "Rien n’a été modifié sur ce bloc.",
+      "fixedLines": "{count, plural, one {« {field} » se modifie dans ce panneau, car ses retours à la ligne sont fixés.} other {# textes se modifient dans ce panneau, car leurs retours à la ligne sont fixés.}}",
+      "builder": "intégrateur",
+      "changed": "Modifié",
+      "off": "{label} désactivé",
+      "items": "{count, plural, one {# élément} other {# éléments}}",
+      "inherit": "Hériter",
+      "none": "Aucun",
+      "themeDefault": "Réglage du thème",
+      "typeStep": "Taille {step}",
+      "noIcon": "Aucune icône",
+      "searchIcons": "Rechercher une icône",
+      "addItem": "Ajouter : {item}",
+      "itemActions": "{item} : actions",
+      "moveItem": "Déplacer {item}",
+      "moveHint": "Faites glisser pour trier, ou utilisez les flèches haut et bas",
+      "duplicate": "Dupliquer",
+      "duplicateItem": "Dupliquer {item}",
+      "delete": "Supprimer",
+      "deleteItem": "Supprimer {item}",
+      "emptySlot": "Vide. Déposez des blocs ici depuis le canevas.",
+      "hiddenHere": "Masqué à cette largeur"
+    },
+    "textLink": {
+      "add": "Ajouter un lien",
+      "edit": "Modifier le lien",
+      "target": "Lien vers",
+      "page": "Page de ce site",
+      "url": "Adresse web",
+      "searchPages": "Rechercher une page",
+      "noPages": "Aucune page ne correspond.",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "apply": "Appliquer",
+      "remove": "Retirer le lien"
     }
   }
 }

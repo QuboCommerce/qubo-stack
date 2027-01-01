@@ -1,7 +1,7 @@
 "use client";
 
-import { AutoField, createUsePuck, FieldLabel, type Field } from "@puckeditor/core";
-import { decorRanges, DecorMark, getPath, hashText, isResponsive, presetEmptyOptions, presetList, ThemeStyles, valueAt, type DecorRange, type DecorValue, type FieldAdapters, type Responsive } from "@qubo/blocks";
+import { createUsePuck } from "@puckeditor/core";
+import { decorRanges, DecorMark, getPath, hashText, presetEmptyOptions, presetList, ThemeStyles, type DecorRange, type DecorValue, type PresetDef } from "@qubo/blocks";
 import { formatOklch, resolveRoleColor, type Gradient, type Mode, type Theme } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { AlertTriangle, Highlighter, Loader2 } from "lucide-react";
@@ -11,66 +11,12 @@ import { localeTextsAction, type LocaleText } from "@/app/studio-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BreakpointSteps, useCanvasBreakpoint } from "./breakpoint-steps";
-import { DurationField, EasingField } from "./theme/design-controls";
 import { ThemeScope } from "./theme/preview";
 import { CanvasTheme } from "./tune-field";
 
 const usePuck = createUsePuck();
 const NONE = "__none";
 export const themeMode = (theme: Theme | undefined): Mode => (theme?.modeStrategy === "dark" ? "dark" : "light");
-
-// ------------------------------------------------------- duration, easing ---
-
-export const durationFieldAdapter: NonNullable<FieldAdapters["duration"]> = (def) =>
-  ({
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly }) => (
-      <div className={cn(readOnly && "pointer-events-none opacity-60")}>
-        <DurationField label={def.meta.label} value={typeof value === "number" ? value : def.default} min={def.min} max={def.max} hint={def.meta.description} onChange={onChange} />
-      </div>
-    ),
-  }) satisfies Field;
-
-export const easingFieldAdapter: NonNullable<FieldAdapters["easing"]> = (def) =>
-  ({
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly }) => (
-      <div className={cn(readOnly && "pointer-events-none opacity-60")}>
-        <EasingField label={def.meta.label} value={typeof value === "string" ? value : ""} onChange={onChange} />
-      </div>
-    ),
-  }) satisfies Field;
-
-// -------------------------------------------------------------- responsive ---
-
-export const responsiveFieldAdapter: NonNullable<FieldAdapters["responsive"]> = (def, _ctx, editorField) => {
-  const inner = editorField(def.inner);
-  const field = { ...inner, label: def.meta.label } as Field;
-  return {
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly, id }) => (
-      <ResponsiveField id={id} field={field} label={def.meta.label} value={isResponsive(value) ? value : { base: value ?? def.default.base }} onChange={onChange} readOnly={readOnly} />
-    ),
-  } satisfies Field;
-};
-
-function ResponsiveField({ id, field, label, value, onChange, readOnly }: { id: string; field: Field; label: string; value: Responsive<unknown>; onChange: (v: unknown) => void; readOnly?: boolean }) {
-  const { breakpoint } = useCanvasBreakpoint();
-  const editor = (
-    <AutoField key={breakpoint} id={`${id}-${breakpoint}`} field={field} value={valueAt(value, breakpoint)} onChange={(v: unknown) => onChange({ ...value, [breakpoint]: v })} readOnly={readOnly} />
-  );
-  return (
-    <div data-responsive-field={label}>
-      {/* AutoField leaves the label out; custom fields draw their own. */}
-      {field.type === "custom" ? editor : <FieldLabel label={label} el="div" readOnly={readOnly}>{editor}</FieldLabel>}
-      <BreakpointSteps label={label} value={value} onChange={onChange} readOnly={readOnly} />
-    </div>
-  );
-}
 
 // ------------------------------------------------------------------ preset ---
 
@@ -93,26 +39,13 @@ function MissingLabel({ value }: { value: string }) {
   return <>{t("missing", { value })}</>;
 }
 
-/** Puck keeps the fields of the selected element, so a preset added since then is only in the live theme. */
-const useLiveTheme = (built: Theme | undefined) => useContext(CanvasTheme) ?? built;
-
-type PresetDef = Parameters<NonNullable<FieldAdapters["preset"]>>[0];
-
-export const presetFieldAdapter: NonNullable<FieldAdapters["preset"]> = (def, ctx) =>
-  ({
-    type: "custom",
-    label: def.meta.label,
-    render: ({ value, onChange, readOnly, id }) => <PresetField def={def} built={ctx.theme} value={value} onChange={onChange} readOnly={readOnly} id={id} />,
-  }) satisfies Field;
-
-function PresetField({ def, built, value, onChange, readOnly, id }: { def: PresetDef; built: Theme | undefined; value: unknown; onChange: (v: string) => void; readOnly?: boolean; id?: string }) {
-  const theme = useLiveTheme(built);
+export function PresetField({ def, value, onChange, readOnly, id }: { def: PresetDef; value: unknown; onChange: (v: string) => void; readOnly?: boolean; id?: string }) {
+  const theme = useContext(CanvasTheme) ?? undefined;
   const items = presetList(def.preset, theme);
   const current = typeof value === "string" ? value : "";
   const leading = presetEmptyOptions(def.empty);
   const missing = current && !items.some((i) => i.id === current) && !leading.some((o) => o.value === current);
   return (
-    <FieldLabel label={def.meta.label} el="div" readOnly={readOnly}>
       <Select value={current || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)} disabled={readOnly}>
         <SelectTrigger id={id} size="sm" className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
         <SelectContent position="popper" className="max-h-80">
@@ -132,8 +65,6 @@ function PresetField({ def, built, value, onChange, readOnly, id }: { def: Prese
           ))}
         </SelectContent>
       </Select>
-      {def.meta.description && <p className="mt-1 text-xs text-muted-foreground">{def.meta.description}</p>}
-    </FieldLabel>
   );
 }
 
@@ -199,38 +130,10 @@ export function textPathFor(name: string, of: string): string {
   return [...parts, of].join(".");
 }
 
-export function decorFieldAdapter(site: { slug: string; documentId: string }): NonNullable<FieldAdapters["decor"]> {
-  return (def, ctx) =>
-    ({
-      type: "custom",
-      label: def.meta.label,
-      render: ({ value, onChange, readOnly, name }) => (
-        <DecorField label={def.meta.label} of={def.of} name={name} theme={ctx.theme} site={site} value={normalizeDecor(value)} onChange={onChange} readOnly={readOnly} />
-      ),
-    }) satisfies Field;
-}
-
-function DecorField({
-  label,
-  of,
-  name,
-  theme: built,
-  site,
-  value,
-  onChange,
-  readOnly,
-}: {
-  label: string;
-  of: string;
-  name: string;
-  theme: Theme | undefined;
-  site: { slug: string; documentId: string };
-  value: DecorValue;
-  onChange: (v: DecorValue) => void;
-  readOnly?: boolean;
-}) {
+export function DecorField({ of, name, site, value: stored, onChange, readOnly }: { of: string; name: string; site: { slug: string; documentId: string }; value: unknown; onChange: (v: DecorValue) => void; readOnly?: boolean }) {
   const t = useTranslations("studio.designFields");
-  const theme = useLiveTheme(built);
+  const theme = useContext(CanvasTheme) ?? undefined;
+  const value = normalizeDecor(stored);
   const [open, setOpen] = useState(false);
   const path = textPathFor(name, of);
   const nodeId = usePuck((s) => (s.selectedItem?.props as { id?: string } | undefined)?.id ?? "");
@@ -244,7 +147,7 @@ function DecorField({
   const otherLanguages = value.ranges.filter((r) => r.hash !== hashText(text)).length;
 
   return (
-    <FieldLabel label={label} el="div" readOnly={readOnly}>
+    <>
       <div className="space-y-2">
         <Select value={value.preset || NONE} onValueChange={(v) => onChange({ ...value, preset: v === NONE ? "" : v })} disabled={readOnly}>
           <SelectTrigger size="sm" className="h-8 w-full text-xs" aria-label={t("highlightStyle")}><SelectValue /></SelectTrigger>
@@ -282,7 +185,7 @@ function DecorField({
           }}
         />
       )}
-    </FieldLabel>
+    </>
   );
 }
 

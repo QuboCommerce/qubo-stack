@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { CategoryNode, ProductDetail } from "@qubo/storefront";
+import type { CategoryNode, PostDetail, ProductDetail } from "@qubo/storefront";
 import { activeModes, resolveRoleColor, toHex } from "@qubo/stylekit";
+import { appIconUrl } from "./app";
 import { tidyName } from "./names";
 import type { Storefront } from "./site";
 
@@ -62,12 +63,22 @@ function primaryHex(sf: Storefront) {
 }
 
 /** Head tags every page of a site shares, whatever its content. */
-export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "referrer"> {
+export function siteHead(sf: Storefront): Pick<Metadata, "icons" | "referrer" | "applicationName" | "appleWebApp" | "other"> {
   const brand = sf.theme?.brand;
   const mark = brand?.mark?.url;
   const icon = brand?.favicon?.url || mark;
+  const app = sf.app;
+  const touch = appIconUrl(sf, "apple-180") || mark || icon;
   return {
-    icons: icon ? { icon, apple: mark || icon, other: isSvg(mark) ? [{ rel: "mask-icon", url: mark, color: primaryHex(sf) }] : undefined } : undefined,
+    ...(app
+      ? {
+          applicationName: app.name,
+          appleWebApp: { capable: app.display !== "browser", title: app.shortName, statusBarStyle: app.statusBar },
+          // iOS before 17.4 only knows this name; Next writes the newer one.
+          ...(app.display === "browser" ? {} : { other: { "apple-mobile-web-app-capable": "yes" } }),
+        }
+      : {}),
+    icons: icon || touch ? { icon, apple: touch, other: isSvg(mark) ? [{ rel: "mask-icon", url: mark, color: primaryHex(sf) }] : undefined } : undefined,
     referrer: "strict-origin-when-cross-origin",
   };
 }
@@ -152,6 +163,19 @@ export function localBusinessLd(sf: Storefront) {
   });
 }
 
+/** The rating of the place on Google, added to the business (or the organisation while it has no address). Null without a rating. */
+export function ratingLd(sf: Storefront, google: { rating: number | null; count: number } | null) {
+  if (!google?.rating || !google.count) return null;
+  const located = Boolean(sf.business.address);
+  return {
+    "@context": "https://schema.org",
+    "@type": located ? sf.business.type || "LocalBusiness" : "Organization",
+    "@id": located ? `${sf.origin}/#business` : organizationId(sf),
+    name: sf.site.name,
+    aggregateRating: { "@type": "AggregateRating", ratingValue: google.rating, reviewCount: google.count, bestRating: 5 },
+  };
+}
+
 /** Site-wide graph for the layout: organisation, website and (when located) the business. */
 export function siteLd(sf: Storefront) {
   return [organizationLd(sf), webSiteLd(sf), localBusinessLd(sf)].filter((n): n is NonNullable<typeof n> => Boolean(n));
@@ -177,6 +201,27 @@ export function categoryCrumbs(categories: CategoryNode[], slug: string): Crumb[
     node = node.parentId ? byId.get(node.parentId) : undefined;
   }
   return chain;
+}
+
+export function articleLd(sf: Storefront, post: PostDetail) {
+  const url = `${sf.origin}${sf.basePath}/blog/${encodeURIComponent(post.slug)}`;
+  return compact({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: post.title,
+    description: plainText(post.metaDescription || post.excerpt || post.bodyHtml, 300),
+    image: absolute(sf, post.cover?.url),
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
+    author: { "@id": organizationId(sf) },
+    publisher: { "@id": organizationId(sf) },
+    mainEntityOfPage: url,
+    url,
+    inLanguage: post.locale,
+    articleSection: post.categories[0]?.name,
+    keywords: post.tags.length ? post.tags.join(", ") : undefined,
+  });
 }
 
 export function productLd(sf: Storefront, product: ProductDetail) {

@@ -1,12 +1,12 @@
 import { baseCss, compileTheme, ThemeSchema, type CompileOptions } from "@qubo/stylekit";
 import { document, page, sectionGroup, site, template, translation } from "@qubo/db/schema";
-import type { DocumentData } from "@qubo/blocks";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { pageSettings, type DocumentData } from "@qubo/blocks";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { db, type Scope } from "./db";
 import { createDocument, getDocument } from "./documents";
 import { NotFoundError, StudioError, ValidationError } from "./errors";
 import { getLiveTheme } from "./themes";
-import type { ResourceKind } from "./views";
+import { assertPageSlugFree, type ResourceKind } from "./views";
 
 const HANDLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG = /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/;
@@ -107,6 +107,7 @@ export async function createPage(
   const title = input.title.trim();
   if (!title) throw new ValidationError([{ path: "title", message: "Give the page a title." }]);
   const slug = normaliseSlug(input.slug || title);
+  assertPageSlugFree(slug);
   const locale = await primaryLocale(scope.siteId);
   const [tpl] = await db
     .select({ documentId: template.documentId })
@@ -149,6 +150,7 @@ export async function updatePage(
   if (!row) throw new NotFoundError("Page");
   const slug = input.slug != null ? normaliseSlug(input.slug) : row.slug;
   if (slug !== row.slug) {
+    assertPageSlugFree(slug);
     const taken = await db
       .select({ id: page.id })
       .from(page)
@@ -184,7 +186,13 @@ export async function deletePage(scope: Scope, id: string) {
 }
 
 export async function listPages(scope: Scope) {
-  return db.select().from(page).where(eq(page.siteId, scope.siteId)).orderBy(asc(page.title));
+  const rows = await db
+    .select({ page, root: sql<unknown>`${document.draftData} -> 'root' -> 'props'` })
+    .from(page)
+    .leftJoin(document, eq(document.id, page.documentId))
+    .where(eq(page.siteId, scope.siteId))
+    .orderBy(asc(page.title));
+  return rows.map((r) => ({ ...r.page, kind: pageSettings(r.root).kind ?? "page" }));
 }
 
 export async function listSectionGroups(scope: Scope) {

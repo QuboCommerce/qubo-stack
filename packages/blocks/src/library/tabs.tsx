@@ -1,5 +1,6 @@
-import { defineBlock, f, nodeRoot, type SlotNode } from "../core";
+import { defineBlock, f, nodeRoot, stepVars, type SlotNode } from "../core";
 import { documentWords } from "./document-words";
+import { IconGlyph } from "./icons";
 
 const text = (body: string): SlotNode => ({ type: "Text", props: { body } });
 
@@ -24,6 +25,8 @@ export const Tabs = defineBlock({
     tabs: f.list(
       {
         label: f.text({ label: "Label", default: "Tab", maxLength: 60, inline: false }),
+        shortLabel: f.text({ label: "Short label for phones", maxLength: 30, inline: false }),
+        icon: f.icon({ label: "Icon" }),
         anchor: f.anchorId({ label: "Anchor", description: "Opens this tab from a link, for example #privacy." }),
         content: f.slot({ label: "Content", default: [text("<p>Tab content.</p>")] }),
       },
@@ -39,7 +42,8 @@ export const Tabs = defineBlock({
         ],
       },
     ),
-    style: f.select(["pills", "underline", "segmented"], { label: "Style", default: "underline", group: "style" }),
+    style: f.select(["pills", "underline", "segmented", "tiles"], { label: "Style", default: "underline", group: "style" }),
+    columns: f.responsive(f.number({ label: "Tiles per row", min: 1, max: 6 }), { label: "Tiles per row", description: "Only for the tiles style.", group: "layout", default: { base: 2, md: 3, lg: 3 } }),
     align: f.select(["start", "center", "end"], { label: "Tab alignment", default: "start", group: "layout" }),
     mobile: f.select(
       [
@@ -49,7 +53,7 @@ export const Tabs = defineBlock({
       { label: "On phones", default: "scroll", group: "layout" },
     ),
   },
-  render: ({ tabs, style, align, mobile }, ctx) => {
+  render: ({ tabs, style, columns, align, mobile }, ctx) => {
     const id = ctx.id || "tabs";
     const ids = panelIds(tabs.map((t) => t.anchor), id);
     const name = documentWords(ctx.metadata).tabs;
@@ -57,10 +61,18 @@ export const Tabs = defineBlock({
     return (
       <div {...nodeRoot(ctx)} className="qb-tabs" data-style={style} data-align={align} data-mobile={mobile}>
         <div className="qb-tabs-bar">
-          <div role="tablist" aria-label={name}>
-            {tabs.map((_, i) => (
+          <div role="tablist" aria-label={name} style={style === "tiles" ? stepVars("cols", columns) : undefined}>
+            {tabs.map(({ icon, shortLabel }, i) => (
               <button key={i} type="button" role="tab" id={`${id}-tab-${i + 1}`} aria-controls={ids[i]} aria-selected={i === 0}>
-                {label(i)}
+                {icon ? <IconGlyph name={icon} size="1.5em" /> : null}
+                {shortLabel ? (
+                  <>
+                    <span className="qb-tabs-short">{shortLabel}</span>
+                    <span className="qb-tabs-full">{label(i)}</span>
+                  </>
+                ) : (
+                  label(i)
+                )}
               </button>
             ))}
           </div>

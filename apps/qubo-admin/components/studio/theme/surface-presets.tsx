@@ -1,6 +1,6 @@
 "use client";
 
-import { SurfaceLayers } from "@qubo/blocks";
+import { SurfaceLayers, valueAt, type Responsive } from "@qubo/blocks";
 import {
   blendModes,
   MAX_SURFACE_LAYERS,
@@ -21,8 +21,10 @@ import { useTranslations } from "next-intl";
 import { QuickPick } from "@/components/media/quick-pick";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { BreakpointSteps, useCanvasBreakpoint } from "../breakpoint-steps";
 import { Field, Group, SliderField, uniqueSlug } from "./controls";
 import { AddButton, duplicateIn, NameInput, PaintField, PresetRows, type ThemeUpdate } from "./design-controls";
 import { ThemeScope } from "./preview";
@@ -284,6 +286,9 @@ function RadialFields({ theme, mode, layer: l, onChange }: { theme: Theme; mode:
 function ArtFields({ layer: l, onChange, onPick }: { layer: LayerOf<"art">; onChange: (l: SurfaceLayer, key?: string) => void; onPick: (slot: MediaSlot) => void }) {
   const t = useTranslations("studio.theme.surfaces.presets");
   const to = useTranslations("studio.theme.surfaces.presets.anchors");
+  const { breakpoint } = useCanvasBreakpoint();
+  const minHeight = l.minHeight ?? { base: 0 };
+  const setMinHeight = (v: Responsive<number>) => onChange({ ...l, minHeight: Object.values(v).some(Boolean) ? v : undefined }, "min-height");
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
@@ -310,6 +315,12 @@ function ArtFields({ layer: l, onChange, onPick }: { layer: LayerOf<"art">; onCh
       <p className="text-xs text-muted-foreground">{t("mediaHint")}</p>
       <Choice label={t("fit")} value={l.fit} options={(["cover", "contain", "stretch"] as const).map((f) => [f, t(`fits.${f}`)])} onChange={(fit) => onChange({ ...l, fit })} />
       {l.fit !== "stretch" && <Choice label={t("position")} value={l.position} options={surfaceAnchors.map((a) => [a, to(a)])} onChange={(position) => onChange({ ...l, position })} />}
+      <div>
+        <Field label={t("minHeight")} hint={t("minHeightHint")}>
+          <Input type="number" min={0} max={2000} step={10} className="h-8 text-xs" aria-label={t("minHeight")} value={valueAt(minHeight, breakpoint)} onChange={(e) => setMinHeight({ ...minHeight, [breakpoint]: Math.min(2000, Math.max(0, Math.round(Number(e.target.value)) || 0)) })} />
+        </Field>
+        <BreakpointSteps label={t("minHeight")} value={minHeight} onChange={setMinHeight} />
+      </div>
       <Choice label={t("flip")} value={l.flip} options={(["none", "x", "y", "both"] as const).map((f) => [f, t(`flips.${f}`)])} onChange={(flip) => onChange({ ...l, flip })} />
       <Choice label={t("clip")} value={l.clipTo} options={(["full", "top", "bottom"] as const).map((c) => [c, t(`clips.${c}`)])} onChange={(clipTo) => onChange({ ...l, clipTo })} />
     </>

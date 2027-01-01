@@ -9,7 +9,7 @@ import {
   tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Font, FontRole, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, SpaceStep, SpaceStepOrPx, SurfaceLayer, TextShadow, Theme, TypeStep } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Font, FontRole, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, Shadow, SpaceStep, SpaceStepOrPx, SurfaceLayer, TextShadow, Theme, TypeStep } from "./schema";
 import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps, typeSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
@@ -110,6 +110,7 @@ function layerDeclarations(theme: Theme, l: SurfaceLayer): string[] {
       `background: ${cssUrl(src)} ${l.position.replace("-", " ")} / ${l.fit === "stretch" ? "100% 100%" : l.fit} no-repeat;`,
       ...(artFlip[l.flip] ? [`transform: ${artFlip[l.flip]};`] : []),
     );
+    if (l.minHeight && l.position.startsWith("bottom")) d.push("top: auto;", "height: 100%;");
     if (l.clipTo !== "full") {
       // The clip is flipped along with the art, so it starts from the other side.
       const top = (l.clipTo === "top") !== (l.flip === "y" || l.flip === "both");
@@ -125,10 +126,12 @@ function surfaceRules(theme: Theme): string[] {
   return theme.surfaces.presets.flatMap((s) =>
     s.layers.flatMap((l, i) => {
       const selector = `[data-theme="${theme.id}"] [data-surface="${s.id}"][data-layer="${i}"]`;
-      const wide = l.kind === "art" && l.media?.url && l.mediaWide?.url;
+      const art = l.kind === "art" && (l.media?.url || l.mediaWide?.url) ? l : undefined;
+      const wide = art?.media?.url && art.mediaWide?.url;
       return [
         block(selector, layerDeclarations(theme, l)),
         wide ? `@media (min-width: ${breakpoints.lg}px) { ${selector} { background-image: ${cssUrl(wide)}; } }` : "",
+        perBreakpoint((bp) => (art?.minHeight?.[bp] === undefined ? "" : `${selector} { min-height: ${art.minHeight[bp]}px; }`)),
       ];
     }),
   );
@@ -159,14 +162,22 @@ function effectDeclarations(e: Effect): string[] {
  * light plate white-keyed packshots multiply against on dark grounds.
  * `--qb-glow` is the centre of the soft light set behind cut-out packshots:
  * near white on light grounds, a raised tint of the ground on dark ones.
+ * `--qb-ink-light` / `--qb-ink-dark` are the scheme's light and dark text
+ * colours, for text that lies over a picture instead of the ground.
+ * `--qb-primary-ink-dark` is the dark one for a filled button, or the button's
+ * own text colour where the fill is too dark for it.
  */
 function toneDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
   const bg = resolveRoleColor(theme, scheme, mode, "background");
   const dark = bg ? bg.l < 0.55 : mode === "dark";
+  const fill = resolveRoleColor(theme, scheme, mode, "primary");
   return [
     `--${CSS_PREFIX}-tone: ${dark ? "dark" : "light"};`,
     `--${CSS_PREFIX}-on-light: ${dark ? "none" : "block"};`,
     `--${CSS_PREFIX}-on-dark: ${dark ? "block" : "none"};`,
+    `--${CSS_PREFIX}-ink-light: var(${roleVar(dark ? "heading" : "background")});`,
+    `--${CSS_PREFIX}-ink-dark: var(${roleVar(dark ? "background" : "heading")});`,
+    `--${CSS_PREFIX}-primary-ink-dark: var(${fill && fill.l > 0.7 ? `--${CSS_PREFIX}-ink-dark` : roleVar("onPrimary")});`,
     `--${CSS_PREFIX}-blend-plate: ${dark ? `color-mix(in oklch, var(${roleVar("heading")}) 86%, var(${roleVar("background")}))` : "transparent"};`,
     `--${CSS_PREFIX}-glow: ${dark ? `color-mix(in oklab, var(${roleVar("heading")}) 18%, var(${roleVar("background")}))` : `color-mix(in oklab, #fff 85%, var(${roleVar("background")}))`};`,
   ];
@@ -304,9 +315,14 @@ function fontFaces(theme: Theme, opts: CompileOptions): string[] {
   );
 }
 
+const shadowRef = (id: string | null) => (id ? `var(--${CSS_PREFIX}-shadow-${id})` : "none");
+const spaceRef = (steps: number) => (Number.isInteger(steps) ? `var(--${CSS_PREFIX}-space-${steps})` : `calc(var(--${CSS_PREFIX}-space-1) * ${steps})`);
+
+const buttonHeights = { md: "auto", xl: "48px", "2xl": "56px" } as const;
+
 function buttonDeclarations(theme: Theme, style: ButtonStyle): string[] {
   const radius = radiusValue(theme, style.radius);
-  const shadow = style.shadow ? `var(--${CSS_PREFIX}-shadow-${style.shadow})` : "none";
+  const shadow = shadowRef(style.shadow);
   const hover = {
     none: { transform: "none", filter: "none", shadow },
     darken: { transform: "none", filter: "brightness(0.92)", shadow },
@@ -324,11 +340,59 @@ function buttonDeclarations(theme: Theme, style: ButtonStyle): string[] {
     `${p}-weight: ${style.weight};`,
     `${p}-case: ${style.uppercase ? "uppercase" : "none"};`,
     `${p}-tracking: ${style.tracking}em;`,
-    `${p}-px: var(--${CSS_PREFIX}-space-${style.paddingX});`,
-    `${p}-py: var(--${CSS_PREFIX}-space-${style.paddingY});`,
+    `${p}-px: ${spaceRef(style.paddingX)};`,
+    `${p}-py: ${spaceRef(style.paddingY)};`,
+    `${p}-min-h: ${buttonHeights[style.size]};`,
+    `${p}-soft: ${style.softAlpha};`,
     `${p}-hover-transform: ${hover.transform};`,
     `${p}-hover-filter: ${hover.filter};`,
-    `${p}-hover-shadow: ${hover.shadow};`,
+    `${p}-hover-shadow: ${style.hoverShadow ? shadowRef(style.hoverShadow) : hover.shadow};`,
+  ];
+}
+
+/**
+ * Options that carry a scheme colour, or that only some themes use. They are
+ * set on the button and not on the theme root, where a role colour would
+ * freeze to the page's scheme. `initial` hands over to the fallback in the
+ * base CSS.
+ */
+function buttonPaints(theme: Theme, style: ButtonStyle): Record<string, string | undefined> {
+  const { gradient: g, shine } = style;
+  const text = theme.shape.textShadows.find((s) => s.id === style.textShadow);
+  const painted = (id: string | null) => theme.shape.shadows.some((s) => s.id === id && s.paint);
+  const lit = style.effect === "shine";
+  return {
+    gradient: style.fill === "gradient" ? `linear-gradient(${g.angle}deg, ${paintExpression(g.from)}, ${paintExpression(g.to)})` : undefined,
+    line: style.borderColor ? paintExpression(style.borderColor) : undefined,
+    "text-shadow": text && textShadowValue(text),
+    "active-transform": style.press ? `${style.hover === "lift" ? "translateY(-2px) " : style.hover === "press" ? "translate(2px, 2px) " : ""}scale(0.95)` : undefined,
+    shine: lit ? '""' : undefined,
+    "shine-contain": lit ? "paint" : undefined,
+    "shine-color": lit ? paintExpression(shine.color) : undefined,
+    "shine-size": lit ? `${shine.size}em` : undefined,
+    "shine-duration": lit ? `${theme.motion.profile === "none" ? 0 : shine.duration}ms` : undefined,
+    // Read again here: on the root these resolve to the page's scheme.
+    shadow: painted(style.shadow) ? shadowRef(style.shadow) : undefined,
+    "hover-shadow": painted(style.hoverShadow ?? style.shadow) && (style.hoverShadow || !["press", "glow"].includes(style.hover)) ? shadowRef(style.hoverShadow ?? style.shadow) : undefined,
+  };
+}
+
+function buttonRules(theme: Theme): string[] {
+  const t = `[data-theme="${theme.id}"]`;
+  const p = `--${CSS_PREFIX}-btn`;
+  const standard = theme.buttons.find((b) => b.id === theme.defaultButton) ?? theme.buttons[0]!;
+  const base = Object.entries(buttonPaints(theme, standard)).filter(([, v]) => v !== undefined);
+  const inherited = new Set(base.map(([k]) => k));
+  const own = (style: ButtonStyle) =>
+    Object.entries(buttonPaints(theme, style)).flatMap(([k, v]) => {
+      // The shadows of a style are always in its own block already.
+      if (k === "shadow" || k === "hover-shadow") return [];
+      return v !== undefined ? [`${p}-${k}: ${v};`] : inherited.has(k) ? [`${p}-${k}: initial;`] : [];
+    });
+  return [
+    block(`${t} .${CSS_PREFIX}-button`, base.map(([k, v]) => `${p}-${k}: ${v};`)),
+    ...theme.buttons.map((style) => block(`${t} [data-button-style="${style.id}"]`, [...buttonDeclarations(theme, style), ...own(style)])),
+    theme.buttons.some((b) => b.press) ? block(`${t} .${CSS_PREFIX}-button:active`, [`transform: var(${p}-active-transform, var(${p}-hover-transform));`]) : "",
   ];
 }
 
@@ -338,6 +402,9 @@ const radiusPx = (base: number, step: RadiusStep) => (step === "full" ? 9999 : r
 function radiusValue(theme: Theme, step: ButtonStyle["radius"]): string {
   return `var(--${CSS_PREFIX}-radius-${step})`;
 }
+
+const shadowDeclaration = (s: Shadow) =>
+  `--${CSS_PREFIX}-shadow-${s.id}: ${s.inset ? "inset " : ""}${s.x}px ${s.y}px ${s.blur}px ${s.spread}px ${s.paint ? paintExpression(s.paint) : refExpression(normalizeRef(s.color))};`;
 
 function rootDeclarations(theme: Theme): string[] {
   const d: string[] = [];
@@ -367,6 +434,7 @@ function rootDeclarations(theme: Theme): string[] {
     const fixed = s.mode === "steps" ? s.steps[`${step}`] : undefined;
     d.push(
       `${typeStepVar(step)}: ${fixed ? `${round(fixed.base / 16)}rem` : fluid(s.baseMin * s.ratioMin ** step, s.baseMax * s.ratioMax ** step, s.viewportMin, s.viewportMax)};`,
+      ...(fixed?.lineHeight ? [`${typeStepVar(step)}-leading: ${fixed.lineHeight};`] : []),
     );
   }
 
@@ -383,9 +451,7 @@ function rootDeclarations(theme: Theme): string[] {
     `--${CSS_PREFIX}-border-width: ${shape.borderWidth}px;`,
   );
   for (const sh of shape.shadows) {
-    d.push(
-      `--${CSS_PREFIX}-shadow-${sh.id}: ${sh.inset ? "inset " : ""}${sh.x}px ${sh.y}px ${sh.blur}px ${sh.spread}px ${refExpression(normalizeRef(sh.color))};`,
-    );
+    d.push(shadowDeclaration(sh));
   }
 
   const off = motion.profile === "none";
@@ -537,9 +603,8 @@ export function compileTheme(theme: Theme, opts: CompileOptions = {}): CompiledT
     if (system) parts.push(`@media (prefers-color-scheme: dark) {\n${system}\n}`);
   }
 
-  for (const style of theme.buttons) {
-    parts.push(block(`${t} [data-button-style="${style.id}"]`, buttonDeclarations(theme, style)));
-  }
+  parts.push(block(`${t} [data-scheme]`, theme.shape.shadows.filter((s) => s.paint).map(shadowDeclaration)));
+  parts.push(...buttonRules(theme));
 
   parts.push(...frameRules(theme));
 

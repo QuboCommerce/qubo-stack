@@ -7,7 +7,7 @@ import { AwsClient } from "aws4fetch";
 import { imageSize } from "image-size";
 
 export * from "./index";
-import { FILE_TYPES, mediaKeyFromPath, parseRange, RASTER_EXTS, serveHeaders, snapWidth, variantKey, type ByteRange, type VariantFormat } from "./index";
+import { APP_ICONS, appIconKey, appIconSource, FILE_TYPES, mediaKeyFromPath, parseRange, RASTER_EXTS, serveHeaders, snapWidth, variantKey, type AppIconName, type ByteRange, type VariantFormat } from "./index";
 
 /** `size` is the length of `body`: the range when one was asked for, otherwise the whole file. */
 export type StoredFile = { body: ReadableStream<Uint8Array>; size: number };
@@ -215,10 +215,8 @@ const warnOnce = (key: string, msg: string, e?: unknown) => {
 
 const inflight = new Map<string, Promise<Uint8Array<ArrayBuffer> | null>>();
 
-/** Resizes the original into `target` and stores it; null when it can't (no sharp, too big, undecodable). */
-async function makeVariant(source: string, target: string, width: number, fmt: VariantFormat): Promise<Uint8Array<ArrayBuffer> | null> {
-  const sharp = await loadSharp();
-  if (!sharp) return null;
+/** The original's bytes, or null when it is gone or too big to decode. */
+async function readImage(source: string): Promise<Uint8Array<ArrayBuffer> | null> {
   const file = await storage().get(source);
   if (!file) return null;
   if (file.size > MAX_RESIZE_BYTES) {
@@ -227,7 +225,14 @@ async function makeVariant(source: string, target: string, width: number, fmt: V
     return null;
   }
   const input = new Uint8Array(await new Response(file.body).arrayBuffer());
-  if (input.byteLength > MAX_RESIZE_BYTES) return null;
+  return input.byteLength > MAX_RESIZE_BYTES ? null : input;
+}
+
+/** Resizes the original into `target` and stores it; null when it can't (no sharp, too big, undecodable). */
+async function makeVariant(source: string, target: string, width: number, fmt: VariantFormat): Promise<Uint8Array<ArrayBuffer> | null> {
+  const sharp = await loadSharp();
+  const input = sharp && (await readImage(source));
+  if (!sharp || !input) return null;
   try {
     const bytes = await withSlot(async () => {
       const img = sharp(input).rotate().resize({ width, withoutEnlargement: true });
@@ -264,6 +269,76 @@ async function serveVariant(org: string, assetId: string, source: string, ext: s
   }
   const bytes = await job;
   return bytes ? new Response(bytes, { headers: headers(bytes.byteLength) }) : null;
+}
+
+/**
+ * How much of the square the picture's box takes. Android cuts a maskable icon to any shape
+ * around a middle circle of 80%: a cut-out's corners stay inside that circle, and an opaque
+ * square only loses corners of its own background.
+ */
+const ICON_FILL = {
+  any: { opaque: 1, cutout: 1 },
+  maskable: { opaque: 0.8, cutout: 0.56 },
+  apple: { opaque: 1, cutout: 0.72 },
+} as const;
+
+async function makeAppIcon(source: string, target: string, name: AppIconName, background: string): Promise<Uint8Array<ArrayBuffer> | null> {
+  const sharp = await loadSharp();
+  const input = sharp && (await readImage(source));
+  if (!sharp || !input) return null;
+  const { size, purpose } = APP_ICONS[name];
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
+  try {
+    const bytes = await withSlot(async () => {
+      let density = 72;
+      if (source.endsWith(".svg")) {
+        // An SVG is drawn at its own size first; ask for enough dots to never scale it up.
+        const { width = size, height = size } = await sharp(input).metadata();
+        density = Math.min(2400, Math.max(72, Math.ceil((72 * size) / Math.max(width, height, 1))));
+      }
+      const art = await sharp(input, { density }).rotate().resize({ width: size, height: size, fit: "inside" }).ensureAlpha().png().toBuffer({ resolveWithObject: true });
+      const { isOpaque } = await sharp(art.data).stats();
+      const square = Math.abs(art.info.width - art.info.height) <= size * 0.05;
+      const box = Math.round(size * ICON_FILL[purpose][isOpaque && square ? "opaque" : "cutout"]);
+      const fitted = await sharp(art.data).resize({ width: box, height: box, fit: "contain", background: clear }).toBuffer();
+      const canvas = sharp({ create: { width: size, height: size, channels: 4, background: purpose === "any" ? clear : background } }).composite([{ input: fitted, gravity: "centre" }]);
+      return (purpose === "any" ? canvas : canvas.flatten({ background })).png({ compressionLevel: 9 }).toBuffer();
+    });
+    const out = new Uint8Array(bytes.buffer as ArrayBuffer, bytes.byteOffset, bytes.byteLength);
+    await storage()
+      .put(target, out, MIME.png)
+      .catch((e) => warnOnce(target, "[media] app icon not cached", e));
+    return out;
+  } catch (e) {
+    warnOnce(source, "[media] app icon failed", e);
+    return null;
+  }
+}
+
+/**
+ * A square PNG of a library image for an installed site, cached under `variants/`.
+ * `background` (hex) shows behind maskable and Apple icons. 404 when the image is no library picture.
+ */
+export async function serveAppIcon(url: string | null | undefined, name: AppIconName, background: string): Promise<Response> {
+  const source = appIconSource(url);
+  if (!source || !/^#[0-9a-f]{6}$/i.test(background)) return new Response("Not found", { status: 404 });
+  const headers = (size: number) => serveHeaders(MIME.png, size, { immutable: true });
+  try {
+    const key = appIconKey(source.org, source.assetId, name, background);
+    const hit = await storage().get(key);
+    if (hit) return new Response(hit.body, { headers: headers(hit.size) });
+    let job = inflight.get(key);
+    if (!job) {
+      job = makeAppIcon(source.key, key, name, background).finally(() => inflight.delete(key));
+      inflight.set(key, job);
+    }
+    const bytes = await job;
+    return bytes ? new Response(bytes, { headers: headers(bytes.byteLength) }) : new Response("Not found", { status: 404 });
+  } catch (e) {
+    if (e instanceof StorageNotConfigured) return new Response("Storage is not configured", { status: 503 });
+    console.error("[media] app icon failed", source.key, e);
+    return new Response("Unavailable", { status: 502 });
+  }
 }
 
 const listsTag = (header: string, etag: string) => header.trim() === "*" || header.split(",").some((t) => t.trim().replace(/^W\//, "") === etag);

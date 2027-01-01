@@ -77,6 +77,13 @@ in every enabled locale; click or drag words to toggle ranges; preset picker on 
 the current `highlight` string on Heading (versioned `migrate` converts the matched word to a
 range in the source locale).
 
+### 2.2a Buttons (theme)
+
+A button style has a `fill` (solid or a two-stop `gradient`, primary emphasis only), a
+`borderColor`, a `shadow` and `hoverShadow`, a `textShadow`, `press` and an `effect`. `shine`
+moves a light round the edge of primary and secondary buttons, with pseudo-elements only.
+Every colour is a role, resolved on the button so it follows the section's scheme.
+
 ### 2.2b Page frame (theme) + Section Chrome `shape`
 
 `theme.frame` says how sections sit on the page: `mode` ("bands" edge to edge, "cards" on a
@@ -131,6 +138,9 @@ cover a card on the canvas goes in that card's own surface.
   emphasized, exit, spring }` (cubic-bezier strings); `profile` and reduced-motion stay.
 - Reveal (replaces `entrance`): `{ preset: fade|rise|scale|blur|mask|wipe, stagger, duration?,
   delay?, once }`. Children of Grid/Columns/Stack stagger automatically.
+- Built so far for elements: `entrance` and `entranceDelay` on Stack, Container and Image, per
+  side on Columns and per item on Grid. They play once in time, and the runtime holds those off
+  screen or behind the intro. `slide-start` and `slide-end` mirror in right-to-left languages.
 - Hover: element modifier for Card/Image/Button: lift, zoom, tilt, underline-slide.
 - Transitions: `motion.transitions = { active: presetId | "none", presets: [{ id, kind:
   "translucent" | "icon" | "fullscreen" | "wipe", background: solid|gradient|role, icon: {
@@ -150,8 +160,22 @@ schedule?: { from: "12-01", to: "01-06" } }`. Section Chrome gets `effect: prese
 
 ### 2.6 Nav pattern (SiteHeader)
 `pattern: "bar" | "bar-mega" | "sidebar" | "sheet" | "fullscreen"`, plus `menu: drop|sheet|fullscreen`
-(small screens), `megaColumns`, `side: left|right|top|bottom` and `sticky`. Built (ds4): menu panels
+(small screens), `megaColumns`, `side: left|right|top|bottom` and `position: static|sticky|overlay`. Built (ds4): menu panels
 are native popovers, motion comes from `theme.motion.nav` in CSS, the site runtime adds polish only.
+Header: an overlay header floats over the first section and takes its ink from the page setting
+`headerTone`. A sticky or overlay header can hide on the way down and return on the way up. Both
+publish `--qb-header-h`. The underline of the active link slides between links by script and stands
+still without it. The side sheet has its own width, corners, surface and blur, and every menu has a
+footer slot. In the Studio canvas the menu is not a popover (`data-canvas-open`), because the top
+layer would cover the selection frame. `collapseAt` picks the width from which the full navigation
+shows (`library/header-css.ts`); a bar whose links do not fit still collapses by itself.
+
+### 2.6b Intro (theme.motion.intro)
+Two kinds, chosen by `introStaged`. The plain intro is a cover in CSS that also plays without a script.
+The staged intro has a video or picture, links, an end on scroll, key, tap or video end, a brand exit,
+or a page entrance. It runs in `runtime/intro.ts` through `media`, `cover`, `brand-exit` and
+`reveal`, written to `data-qb-intro-stage` on `<html>`. Without a script or with reduced motion it
+does not show and no video is downloaded. The header stays hidden until it ends.
 
 ### 2.7 Media modifiers (Image/Video)
 `mask: none|circle|blob|arch|rounded|custom-svg`, `aspect`, `hover`, `caption`, `parallax`.
@@ -165,6 +189,7 @@ Built (ds5): `mask: none|circle|arch|squircle|blob|slant|custom`, `hover: zoom|l
 Built: stored on the document root (`root.props`), empty means "follow the theme". A page's
 transition plays when a visitor leaves that page (the next page uncovers with the same
 preset). A page effect is always on; only the theme's own effect follows its date window.
+`headerTone` says whether the header writes in light or dark ink on this page.
 
 ### 2.9 Actions, toasts and the overlay
 A link can also be a WhatsApp chat (`arg` is the message), directions in the maps app, or an
@@ -180,9 +205,17 @@ canvas it stays visible, with a dashed outline. Short messages come from `showTo
 HTML is the panels below each other, each with its heading; `runtime/tabs.ts` makes them tabs and
 CSS swaps the bar for the headings, so search engines, print and pages without JavaScript get
 everything. A panel's id is its anchor, and `#anchor` (or the id of anything inside a panel) opens
-it. The Studio rebuilds slot content on every render, so the canvas remembers the open tab per
-node id and puts it back before the next paint. `Text` has `numbered` (h2 as article, h3 as
-clause, CSS counters, wording from `document-words.ts`) and `measure` for the line length.
+it. The Studio rebuilds slot content when a block or the editor config changes, so the canvas
+remembers the open tab per node id and puts it back before the next paint. `Text` has `numbered`
+(h2 as article, h3 as clause, CSS counters, wording from `document-words.ts`) and `measure` for
+the line length.
+
+### 2.10b Booking (section)
+
+`Booking` picks a provider and a mode; `library/booking.ts` turns the account into a frame, a
+script widget or a link. A new provider is one entry there, plus one in `runtime/booking.ts` when it
+brings a script. Colours of a script widget come from the theme (`--qb-primary` and the frame's
+background), so the section has no colour fields. Height is per breakpoint and takes px, vh or svh.
 
 ### 2.11 Consent (site setting) + gated third-party content
 
@@ -193,6 +226,73 @@ renders the banner closed from `metadata.consent`; `runtime/consent.ts` opens it
 the `qb_consent` cookie and answers the `open-consent` action. A block with third-party content wraps
 it in `consentGate(ctx, { category, root }, render)` from `library/consent.tsx`, which shows a
 placeholder until the visitor agrees and nothing extra when the site has no banner or in the editor.
+
+### 2.12 Nudges and installed-app visibility
+
+`Nudge` (`library/nudge.tsx`) holds any content and comes up by itself. One block, five forms: `toast`,
+`banner`, `card` leave the page usable, `modal` and `sheet` block it. It is normally placed in the
+`overlay` group, so it is on every page. Its rules (`when`, `who`, `frequency`) travel as JSON on a closed
+`<dialog>` and `runtime/nudges.ts` decides in the browser, so pages stay cacheable and a visitor without
+JavaScript never sees one.
+
+- One at a time, in the order they came up, after the intro, page transition, consent banner and any
+  open dialog.
+- A showing counts when it appears, not when it is closed. When a limit cannot be stored, it stays away.
+- `localStorage`: `qb-nudge:<id>` holds count and last time, `qb-visits` only exists on sites with a
+  nudge for new or returning visitors.
+- In the Studio nudges are open and in line, so several can be edited without covering each other.
+
+Every section can also be hidden in the browser or in the installed app (`hideOn.browser`,
+`hideOn.standalone`, CSS `display-mode`). The Studio ignores these two so the section stays editable.
+
+### 2.13 Image cluster
+
+`ImageCluster` (`library/cluster.tsx`) arranges one to four pictures as cards: single, pair, trio or a
+two by two square, by how many have a file. `clusterLayout` is a pure function that returns every place
+in card widths, so CSS scales the whole cluster with one length, `--qb-cluster-u`, and it shrinks to its
+container without a script.
+
+- Cards share one height. The size is the average card width, and Fine-tune `maxWidth` narrows it further.
+- Cards are laid out at the size they are drawn, never scaled up, so `sizes` picks the right variant.
+- A place is a set of `--qb-slot-*` variables. `runtime/cluster.ts` rotates by handing them to other
+  cards, on a timer that only runs on screen in a visible tab, or on a click.
+- Reduced motion, motion profile `none` and the Studio canvas keep the cluster as rendered.
+
+### 2.14 App (site setting) and page kinds
+
+`site_settings.app` (Settings > App, `@qubo/shared/app`) makes a site installable: name, icon, start
+page, shortcuts and the texts of the install window per language. It has no tokens of its own. The
+icon falls back to the brand mark, and the colour is the browser bar colour of the theme, or the page
+background when that is not set. The `install-app` action opens the browser's own prompt where there
+is one and otherwise `InstallSheet`, which shows the steps for the visitor's browser.
+
+A page has a `kind`. `page` is the default; `app` is a screen of the installed site, without header,
+footer or search listing, and with padding for the notch and the home bar. `pageKinds` in
+`page-settings.ts` says per kind what is left out, so a new kind is a new row there.
+
+### 2.15 Screens (table) and the `screen` page kind
+
+A screen is a TV in the venue: a row with a token, a page, an orientation and "default". A page of
+kind `screen` has no header, footer or overlay and is not in search. The storefront plays it in a
+frame of exactly 1920 x 1080 (or 1080 x 1920) that is scaled to fit, so breakpoints and `vw` behave
+the same on every TV. A portrait screen on a landscape TV gets bars at the sides, it is not turned.
+The Studio opens these pages at the TV size. What does not fit in the height is cut off on the TV.
+Not there yet: playlists, schedules, differences per screen, playing after a restart without network.
+
+### 2.16 Content blocks: accordion, table, callout, tiles, spotlight
+
+- `AccordionItems` (`library/accordion.tsx`) is the only accordion: the `Accordion` block and the `Faq`
+  section both render through it. It is `<details>` with a shared `name`, so one closes the other without
+  a script, and the height grows in CSS where the browser has `::details-content`. The canvas shows every
+  answer open so each can be edited.
+- `Table` cells are plain text. Rich text has no tables: Puck's Tiptap build ships no table extension. On
+  phones a table scrolls in its own box, or each row becomes a card with `data-label` in front of each cell.
+- `Callout` takes its tone from the theme (`info` is the brand colour, `note` the text colour); only the
+  warning amber is a constant.
+- Tiles are a look, not a block: `Tabs` `style: tiles` keeps the tab list, `SocialLinks` `look: tiles` uses
+  the brand colours listed per platform in `library/actions.tsx`.
+- `Gallery` `layout: spotlight` links its thumbnails to the files and `runtime/gallery.ts` turns them into a
+  switch. The frame fits the tallest picture, so switching never moves the page.
 
 ## 3. Runtime decisions
 

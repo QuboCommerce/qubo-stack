@@ -33,8 +33,8 @@ export const LENS_ICONS: Record<MediaLens, LucideIcon> = {
   documents: FileText,
 };
 
-const ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,.mp4,.webm,.mov,.pdf,.txt,.md,.csv,.json";
-const ACCEPT_BY_KIND: Record<Kind, string> = { image: ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg", video: ".mp4,.webm,.mov", document: ".pdf,.txt,.md,.csv,.json" };
+const ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,.ico,.mp4,.webm,.mov,.pdf,.txt,.md,.csv,.json";
+const ACCEPT_BY_KIND: Record<Kind, string> = { image: ".jpg,.jpeg,.png,.gif,.webp,.avif,.svg,.ico", video: ".mp4,.webm,.mov", document: ".pdf,.txt,.md,.csv,.json" };
 /** Lenses an upload can't land in (they come from links), so a fresh upload shows up in Scratch. */
 const LINKED_LENSES = new Set<MediaLens>(["products", "pages", "design", "blog"]);
 

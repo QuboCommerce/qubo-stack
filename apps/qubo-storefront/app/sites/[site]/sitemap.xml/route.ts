@@ -1,3 +1,4 @@
+import { pageKind, pageKinds } from "@qubo/blocks";
 import { getStorefront, hostFromParam, localeHref } from "@/lib/site";
 
 // Host-resolved at request time; never prerender at build (no API there).
@@ -7,7 +8,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 /**
  * Per-host sitemap: home, published pages, (with `catalog`) collections +
- * products and (with `blog`) posts, on the canonical origin. Multilingual sites list every language's
+ * products and (with `blog`) the blog page and posts, on the canonical origin. Multilingual sites list every language's
  * URL, each with `xhtml:link` alternates for the others and an x-default.
  * A post exists in one language, so it is listed there only, without alternates.
  */
@@ -20,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ site: s
   // Logical entries; `paths` carries per-locale slugs for pages that have translated ones.
   const entries: { path: string; lastmod?: string; paths?: Record<string, string> }[] = [
     { path: "/" },
-    ...data.pages.map((p) => ({
+    ...data.pages.filter((p) => pageKinds[pageKind(p.kind)].index).map((p) => ({
       path: `/${p.slug}`,
       lastmod: p.updatedAt,
       paths: Object.fromEntries(Object.entries(p.locales).flatMap(([l, t]) => (t.slug ? [[l, `/${t.slug}`]] : []))),
@@ -36,6 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ site: s
           ...data.products.map((p) => ({ path: `/products/${p.slug}`, lastmod: p.updatedAt })),
         ]
       : []),
+    ...(sf.site.capabilities.includes("blog") ? [{ path: "/blog", lastmod: data.posts?.[0]?.updatedAt }] : []),
   ];
   const multilingual = sf.locales.length > 1;
   const abs = (path: string) => `${sf.origin}${path.split("/").map(encodeURIComponent).join("/")}`;

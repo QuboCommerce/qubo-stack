@@ -128,6 +128,8 @@
       },
       "published": "Published {time}",
       "draft": "Draft",
+      "app": "App",
+      "screen": "Screen",
       "viewPage": "View page",
       "homepage": "Homepage",
       "suggested": {
@@ -144,6 +146,10 @@
         "description": "Start from a suggested page, with its sections and URL already in place, or from a blank page. Everything can be edited in the Studio.",
         "blank": "Blank page",
         "blankDescription": "One rich text section to start from.",
+        "appScreen": "App screen",
+        "appScreenDescription": "For the installed site: fills the screen, without header or footer. Search engines do not list it.",
+        "tvScreen": "TV screen",
+        "tvScreenDescription": "For a TV in your venue: a fixed 1920 × 1080 canvas without header, footer or overlay. Assign it under Screens.",
         "needsModule": "Needs the {modules} module.",
         "switchOn": "Switch it on",
         "fields": {

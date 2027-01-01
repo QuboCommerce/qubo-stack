@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 import { db } from "@qubo/db/client";
-import { category, collection, page, post, product, redirect, siteDomain, translation } from "@qubo/db/schema";
-import { and, asc, desc, eq, inArray, isNotNull, like } from "drizzle-orm";
+import { category, collection, document, page, post, product, redirect, siteDomain, translation } from "@qubo/db/schema";
+import { and, asc, desc, eq, inArray, isNotNull, like, sql } from "drizzle-orm";
 import { tenancy } from "../plugins/tenancy";
 
 /**
@@ -38,8 +38,9 @@ export const seo = new Elysia({ prefix: "/render" })
         .where(and(eq(collection.siteId, site.id), eq(collection.isPublished, true)))
         .orderBy(asc(collection.position), asc(collection.name)),
       db
-        .select({ id: page.id, slug: page.slug, title: page.title, updatedAt: page.updatedAt, isHomepage: page.isHomepage })
+        .select({ id: page.id, slug: page.slug, title: page.title, updatedAt: page.updatedAt, isHomepage: page.isHomepage, kind: sql<string | null>`${document.publishedData} #>> '{root,props,kind}'` })
         .from(page)
+        .leftJoin(document, eq(document.id, page.documentId))
         .where(and(eq(page.siteId, site.id), eq(page.state, "PUBLISHED")))
         .orderBy(asc(page.title)),
       // Translated slugs and titles per locale (`page:<id>` rows), for hreflang and localized trees.
@@ -66,7 +67,7 @@ export const seo = new Elysia({ prefix: "/render" })
       products,
       categories,
       collections,
-      pages: pages.filter((p) => !p.isHomepage).map(({ id, slug, title, updatedAt }) => ({ slug, title, updatedAt, locales: perPage.get(id) ?? {} })),
+      pages: pages.filter((p) => !p.isHomepage).map(({ id, slug, title, updatedAt, kind }) => ({ slug, title, updatedAt, ...(kind && kind !== "page" ? { kind } : {}), locales: perPage.get(id) ?? {} })),
       posts,
     };
   })

@@ -84,7 +84,10 @@ export function DurationField({
   hint,
   onChange,
   disabled,
+  bare,
 }: {
+  /** Leaves the visible label to the surrounding row. */
+  bare?: boolean;
   label: string;
   value: number;
   min?: number;
@@ -103,9 +106,9 @@ export function DurationField({
     else setText(String(value));
   };
   return (
-    <div className={cn("space-y-2", disabled && "pointer-events-none opacity-50")}>
+    <div inert={disabled} className={cn("space-y-2", disabled && "pointer-events-none opacity-50")}>
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium">{label}</label>
+        {bare ? <Slider value={[value]} min={min} max={max} step={100} onValueChange={([v]) => v !== undefined && onChange(v)} aria-label={label} /> : <label htmlFor={id} className="text-[13px] font-medium">{label}</label>}
         <span className="flex items-center gap-1">
           <Input
             id={id}
@@ -120,7 +123,7 @@ export function DurationField({
           <span className="text-[11px] text-muted-foreground">{t("ms")}</span>
         </span>
       </div>
-      <Slider value={[value]} min={min} max={max} step={100} onValueChange={([v]) => v !== undefined && onChange(v)} aria-label={label} />
+      {!bare && <Slider value={[value]} min={min} max={max} step={100} onValueChange={([v]) => v !== undefined && onChange(v)} aria-label={label} />}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -132,7 +135,7 @@ const THEME = "__theme";
 const CUSTOM = "__custom";
 
 /** "" = the theme curve, a preset name, or any CSS easing (custom). */
-export function EasingField({ label, value, onChange, themeOption = true }: { label: string; value: string; onChange: (v: string) => void; themeOption?: boolean }) {
+export function EasingField({ label, value, onChange, themeOption = true, bare }: { label: string; value: string; onChange: (v: string) => void; themeOption?: boolean; bare?: boolean }) {
   const t = useTranslations("studio.theme.designControls");
   const names = Object.keys(easingPresets);
   const byValue = Object.entries(easingPresets).find(([, v]) => v === value)?.[0];
@@ -141,7 +144,7 @@ export function EasingField({ label, value, onChange, themeOption = true }: { la
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] font-medium">{label}</span>
+        {!bare && <span className="text-[13px] font-medium">{label}</span>}
         <Select
           value={selected}
           onValueChange={(v) => {
@@ -150,7 +153,7 @@ export function EasingField({ label, value, onChange, themeOption = true }: { la
             else onChange(v);
           }}
         >
-          <SelectTrigger size="sm" className="h-8 w-44 text-xs" aria-label={label}><SelectValue /></SelectTrigger>
+          <SelectTrigger size="sm" className={cn("h-8 text-xs", bare ? "w-full" : "w-44")} aria-label={label}><SelectValue /></SelectTrigger>
           <SelectContent>
             {themeOption && <SelectItem value={THEME} className="text-xs">{t("themeEasing")}</SelectItem>}
             {names.map((n) => <SelectItem key={n} value={n} className="text-xs">{t.has(`easing.${n}` as "easing.standard") ? t(`easing.${n}` as "easing.standard") : n}</SelectItem>)}

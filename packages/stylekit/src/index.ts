@@ -1,4 +1,5 @@
 export * from "./breakpoints";
+export * from "./link";
 export * from "./schema";
 export * from "./color";
 export * from "./resolve";

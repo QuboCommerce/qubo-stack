@@ -2,30 +2,16 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { FieldLabel, type Field } from "@puckeditor/core";
-import type { FieldAdapters, MediaValue } from "@qubo/blocks";
+import type { MediaValue } from "@qubo/blocks";
 import { ImagePlus, RefreshCw, X } from "lucide-react";
 import { QuickPick, Thumb } from "@/components/media/quick-pick";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type MediaDefLike = Parameters<NonNullable<FieldAdapters["media"]>>[0];
-
 const kindOfUrl = (url: string) => (/\.(mp4|webm|mov)(\?|$)/i.test(url) ? "video" : /\.pdf(\?|$)/i.test(url) ? "document" : "image");
 
-/** Studio media fields open QuickPick instead of asking for a URL. */
-export function mediaFieldAdapter(site: { slug: string; id: string }): NonNullable<FieldAdapters["media"]> {
-  return (def: MediaDefLike) =>
-    ({
-      type: "custom",
-      label: def.meta.label,
-      render: ({ value, onChange, readOnly, id }) => (
-        <MediaField id={id} label={def.meta.label} accept={def.accept} site={site} value={value as MediaValue | null} onChange={onChange} readOnly={readOnly} />
-      ),
-    }) satisfies Field;
-}
-
-function MediaField({
+/** Opens QuickPick instead of asking for a URL. */
+export function MediaField({
   id,
   label,
   accept,
@@ -47,7 +33,7 @@ function MediaField({
   const url = value?.url;
 
   return (
-    <FieldLabel label={label} el="div" readOnly={readOnly}>
+    <>
       <div className="grid gap-2">
         {url ? (
           <div className="group relative overflow-hidden rounded-md border bg-muted/40">
@@ -106,6 +92,6 @@ function MediaField({
           });
         }}
       />
-    </FieldLabel>
+    </>
   );
 }

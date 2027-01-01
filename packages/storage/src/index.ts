@@ -29,6 +29,8 @@ export const FILE_TYPES: Record<string, TypeRule> = {
   webp: { mime: "image/webp", kind: "image", sniff: (b) => ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP") },
   avif: { mime: "image/avif", kind: "image", sniff: (b) => ascii(b, 4, "ftypavi") },
   svg: { mime: "image/svg+xml", kind: "image", sniff: isSvg },
+  /** Browser tab icons. Never resized: it holds its own sizes. */
+  ico: { mime: "image/x-icon", kind: "image", sniff: (b) => b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0 },
   mp4: { mime: "video/mp4", kind: "video", sniff: (b) => ascii(b, 4, "ftyp") },
   mov: { mime: "video/quicktime", kind: "video", sniff: isMov },
   webm: { mime: "video/webm", kind: "video", sniff: (b) => b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 },
@@ -56,7 +58,7 @@ const MAX_DOCUMENT_BYTES = 20e6;
 /** Where a file is going decides what it may be. */
 export const UPLOAD_PROFILES = {
   /** Site media library: images, short videos and plain documents, public. Office files stay out until they have a story. */
-  media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "mp4", "webm", "mov", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: MAX_IMAGE_BYTES, video: MAX_VIDEO_BYTES, document: MAX_DOCUMENT_BYTES } },
+  media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "ico", "mp4", "webm", "mov", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: MAX_IMAGE_BYTES, video: MAX_VIDEO_BYTES, document: MAX_DOCUMENT_BYTES } },
   /** Font files for the theme, public: a page loads them by URL. */
   fonts: { types: ["woff2", "woff", "ttf", "otf"], maxBytes: { image: 0, video: 0, document: 5e6 } },
   /** Files a visitor sends in chat: small, private, temporary. */
@@ -160,6 +162,28 @@ export function snapWidth(n: number): VariantWidth | null {
 
 /** Cached resized copy: `variants/<orgId>/<assetId>/<width>.<fmt>`. */
 export const variantKey = (orgId: string, assetId: string, width: number, fmt: VariantFormat) => `variants/${orgId}/${assetId}/${width}.${fmt}`;
+
+/** The square PNGs an installed site needs. `maskable` survives being cut to a circle; `apple` never has see-through parts. */
+export const APP_ICONS = {
+  "icon-192": { size: 192, purpose: "any" },
+  "icon-512": { size: 512, purpose: "any" },
+  "maskable-512": { size: 512, purpose: "maskable" },
+  "apple-180": { size: 180, purpose: "apple" },
+} as const;
+export type AppIconName = keyof typeof APP_ICONS;
+export const isAppIconName = (name: string): name is AppIconName => Object.hasOwn(APP_ICONS, name);
+
+/** The library file behind an image URL (relative or absolute), when an app icon can be drawn from it. */
+export function appIconSource(url: string | null | undefined): { key: string; org: string; assetId: string } | null {
+  const i = url?.indexOf("/api/media/") ?? -1;
+  const file = i < 0 ? null : mediaKeyFromPath(url!.slice(i + 11).split(/[?#]/)[0]!);
+  if (!file || !(file.ext === "svg" || (RASTER_EXTS as readonly string[]).includes(file.ext))) return null;
+  return { key: file.key, org: file.key.split("/")[1]!, assetId: file.assetId };
+}
+
+/** Cached icon: `variants/<orgId>/<assetId>/app-<name>.png`, with the background in the name when it shows. */
+export const appIconKey = (orgId: string, assetId: string, name: AppIconName, background: string) =>
+  `variants/${orgId}/${assetId}/app-${name}${APP_ICONS[name].purpose === "any" ? "" : `-${background.replace("#", "").toLowerCase()}`}.png`;
 
 const MEDIA_RASTER_URL = new RegExp(`^(?:[a-z][a-z0-9+.-]*:)?(?://[^/?#]*)?/api/media/${UUID}/${UUID}\\.(?:${RASTER_EXTS.join("|")})$`, "i");
 /** A library image URL (relative or absolute) asking for the variant that covers `width`, or null for anything that can't be resized. */

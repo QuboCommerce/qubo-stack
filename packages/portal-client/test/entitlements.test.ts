@@ -15,6 +15,9 @@ describe("entitlementsFor", () => {
   it("valid licence", () => {
     expect(entitlementsFor(linkWith(claims(1000)), 900)).toMatchObject({ source: "licence", plan: "growth", limits: { sites: 4 } });
   });
+  it("a licence signed before screens were limited still counts, with one screen per site", () => {
+    expect(entitlementsFor(linkWith(claims(1000)), 900)).toMatchObject({ source: "licence", plan: "growth", limits: { sites: 4, screensPerSite: 1 } });
+  });
   it("keeps plan limits during grace", () => {
     expect(entitlementsFor(linkWith(claims(1000)), 1000 + 3 * 86400)).toMatchObject({ source: "grace", limits: { sites: 4 } });
   });

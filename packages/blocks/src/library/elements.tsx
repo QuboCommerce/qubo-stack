@@ -1,10 +1,12 @@
 import { fontRoles } from "@qubo/stylekit";
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
+import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, withRichtextLinks, type BlockContext, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
 import { documentWords } from "./document-words";
+import { entranceFields, entranceStyle } from "./entrance";
 import { IconGlyph, iconNames } from "./icons";
-import { breaksHelp, typeFields, typeStyle } from "./type";
+import { frameFields, frameStyle, toFrame, type FrameValues } from "./frame";
+import { breaksHelp, stepLeading, typeFields, typeStyle } from "./type";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
 import { VideoControls, VideoLoader, videoSources } from "./video-player";
 import { consentGate } from "./consent";
@@ -25,6 +27,8 @@ export const Eyebrow = defineBlock({
     ...typeFields,
     align: align(),
   },
+  version: 2,
+  migrate: { 2: toResponsive("tracking") },
   render: ({ text, breaks, icon, look, align: a, ...type }, ctx) => {
     const { className, style, attributes } = typeStyle(type);
     const lines = linesAttribute(textOf(text), breaks);
@@ -39,6 +43,14 @@ export const Eyebrow = defineBlock({
     );
   },
 });
+
+const bodySizes = [
+  { value: "-2", label: "Extra small" },
+  { value: "-1", label: "Small" },
+  { value: "0", label: "Body" },
+  { value: "1", label: "Lead" },
+  { value: "2", label: "Large" },
+];
 
 const levelDefaults: Record<string, number> = { h1: 5, h2: 4, h3: 3, h4: 2, p: 1 };
 
@@ -56,13 +68,21 @@ export const Heading = defineBlock({
     }),
     breaks: f.breaks("text", { description: breaksHelp }),
     level: f.select(["h1", "h2", "h3", "h4", "p"], { label: "Level", default: "h2", group: "style" }),
-    size: f.responsive(f.select(["auto", "1", "2", "3", "4", "5", "6"], { label: "Size", default: "auto", group: "style" })),
+    size: f.responsive(f.select(["auto", ...bodySizes.slice(0, 3), "1", "2", "3", "4", "5", "6", "7"], { label: "Size", default: "auto", group: "style" })),
     font: f.select(["heading", "display", "accent", "body"], { label: "Font", default: "heading", group: "style" }),
     ...typeFields,
     align: f.responsive(align()),
-    balance: f.toggle({ label: "Balance lines", default: true, group: "advanced" }),
+    wrap: f.select(
+      [
+        { value: "balance", label: "Even lines" },
+        { value: "pretty", label: "No short last line" },
+        { value: "wrap", label: "Fill each line" },
+      ],
+      { label: "Line wrapping", default: "balance", group: "advanced" },
+    ),
+    hyphens: f.select(["auto", "none"], { label: "Hyphens", default: "auto", group: "advanced", description: "Auto splits a long word at the end of a line where its language allows it." }),
   },
-  version: 3,
+  version: 4,
   migrate: {
     // v1 painted the first match of `highlight` in the accent colour.
     2: ({ highlight, ...props }) => ({
@@ -70,13 +90,16 @@ export const Heading = defineBlock({
       decor: { preset: typeof highlight === "string" && highlight.trim() ? "accent" : "", match: typeof highlight === "string" ? highlight : "", ranges: [] },
     }),
     3: toResponsive("size", "align"),
+    4: ({ balance, ...props }) => ({ ...toResponsive("tracking")(props), wrap: balance === false ? "wrap" : "balance" }),
   },
-  render: ({ text, decor, breaks, level, size, font, align: a, balance, ...type }, ctx) => {
+  render: ({ text, decor, breaks, level, size, font, align: a, wrap, hyphens, ...type }, ctx) => {
     const own = typeStyle(type);
     const lines = linesAttribute(textOf(text), breaks);
     const Tag = level as "h1";
+    const steps = mapResponsive(size, (s) => (s === "auto" ? levelDefaults[level]! : s));
     const responsive = responsiveStyle({
-      size: mapResponsive(size, (s) => typeSize(s === "auto" ? levelDefaults[level]! : s)),
+      size: mapResponsive(steps, typeSize),
+      ...stepLeading(steps, ctx.metadata.theme),
       text: mapResponsive(a, textAlign),
     });
     return (
@@ -86,7 +109,7 @@ export const Heading = defineBlock({
         {...own.attributes}
         {...lines}
         // Composed lines switch the class's balancing off per breakpoint, which an inline value would block.
-        style={{ ...responsive.style, ...own.style, textWrap: !balance ? "wrap" : lines["data-lines"] ? undefined : "balance" }}
+        style={{ ...responsive.style, ...own.style, textWrap: wrap === "balance" && lines["data-lines"] ? undefined : wrap, hyphens: hyphens === "none" ? "none" : undefined }}
       >
         <Decorated text={text} decor={decor} breaks={breaks} metadata={ctx.metadata} />
       </Tag>
@@ -94,7 +117,7 @@ export const Heading = defineBlock({
   },
 });
 
-const measures = { prose: undefined, wide: "90ch", full: "none" };
+export const measures = { prose: undefined, wide: "90ch", full: "none" };
 
 export const Text = defineBlock({
   name: "Text",
@@ -105,27 +128,27 @@ export const Text = defineBlock({
   fields: {
     body: f.richtext({ label: "Text", default: "<p>Tell your story in a sentence or two. Keep it short and specific.</p>" }),
     size: f.responsive(
-      f.select(
-        [
-          { value: "-1", label: "Small" },
-          { value: "0", label: "Body" },
-          { value: "1", label: "Lead" },
-          { value: "2", label: "Large" },
-        ],
-        { label: "Size", default: "0", group: "style" },
-      ),
+      f.select(bodySizes, { label: "Size", default: "0", group: "style" }),
     ),
     ...typeFields,
     align: f.responsive(align()),
+    wrap: f.select(
+      [
+        { value: "pretty", label: "No short last line" },
+        { value: "wrap", label: "Fill each line" },
+      ],
+      { label: "Line wrapping", default: "pretty", group: "advanced" },
+    ),
     measure: f.select(["prose", "wide", "full"], { label: "Line length", default: "prose", group: "layout" }),
     numbered: f.toggle({ label: "Number the headings", description: "For legal documents: heading 2 becomes \"Article 1\", heading 3 \"1.1\".", group: "style" }),
   },
-  version: 2,
-  migrate: { 2: toResponsive("size", "align") },
-  render: ({ body, size, align: a, measure, numbered, ...type }, ctx) => {
+  version: 3,
+  migrate: { 2: toResponsive("size", "align"), 3: toResponsive("tracking") },
+  render: ({ body, size, align: a, wrap, measure, numbered, ...type }, ctx) => {
     const own = typeStyle(type);
     const responsive = responsiveStyle({
       size: mapResponsive(size, typeSize),
+      ...stepLeading(size, ctx.metadata.theme),
       text: mapResponsive(a, textAlign),
       ...(measure !== "full" ? { mx: mapResponsive(a, (v) => (v === "center" ? "auto" : undefined)) } : {}),
     });
@@ -133,9 +156,9 @@ export const Text = defineBlock({
     return (
       <Richtext
         root={{ ...nodeRoot(ctx), ...own.attributes }}
-        value={body}
+        value={ctx.isEditing ? body : withRichtextLinks(body, ctx.metadata)}
         className={cx(own.className, numbered && "qb-numbered", responsive.className)}
-        style={{ ...responsive.style, ...own.style, ...word, maxWidth: measures[measure] }}
+        style={{ ...responsive.style, ...own.style, ...word, maxWidth: measures[measure], textWrap: wrap === "wrap" ? "wrap" : undefined }}
       />
     );
   },
@@ -154,13 +177,25 @@ export const Button = defineBlock({
     buttonStyle: f.buttonStyle({ label: "Button style" }),
     icon: f.icon({ label: "Icon" }),
     iconPosition: f.select(["end", "start"], { label: "Icon position", default: "end", group: "style" }),
-    size: f.select(["sm", "md", "lg"], { label: "Size", default: "md", group: "style" }),
+    trail: f.select(["none", "arrow"], { label: "After the label", default: "none", group: "style", description: "An arrow that belongs to the text: it stays on the line of the last word and shares its underline." }),
+    iconOnly: f.toggle({ label: "Icon only", group: "style", description: "Shows the icon alone. The label stays its name for screen readers." }),
+    size: f.select(
+      [
+        { value: "sm", label: "S" },
+        { value: "md", label: "M" },
+        { value: "lg", label: "L" },
+        { value: "xl", label: "XL (48 px)" },
+        { value: "2xl", label: "2XL (56 px)" },
+      ],
+      { label: "Size", default: "md", group: "style" },
+    ),
     font: f.select([{ value: "inherit", label: "Button style" }, ...fontRoles], { label: "Label font", default: "inherit", group: "style" }),
     fullWidth: f.toggle({ label: "Full width", group: "layout" }),
   },
-  render: ({ label, link, emphasis, buttonStyle, icon, iconPosition, size, font, fullWidth }, ctx) => {
+  render: ({ label, link, emphasis, buttonStyle, icon, iconPosition, trail, iconOnly, size, font, fullWidth }, ctx) => {
     const href = resolveLink(link, ctx.metadata);
     const glyph = icon ? <IconGlyph name={icon} size="1.1em" /> : null;
+    const alone = iconOnly && Boolean(glyph);
     const style = {
       ...(font === "inherit" ? {} : { "--qb-btn-font": `var(--qb-font-${font})`, fontStyle: `var(--qb-font-${font}-style, normal)` }),
       ...(fullWidth ? { width: "100%" } : {}),
@@ -173,11 +208,15 @@ export const Button = defineBlock({
         data-emphasis={emphasis}
         data-button-style={buttonStyle || undefined}
         data-size={size}
+        data-icon-only={alone || undefined}
         style={Object.keys(style).length ? style : undefined}
         {...linkTarget(link)}
       >
         {iconPosition === "start" ? glyph : null}
-        <span>{label}</span>
+        <span className={alone ? "qb-sr-only" : undefined}>
+          {label}
+          {trail === "arrow" && !alone ? <span className="qb-button-trail" aria-hidden="true">{"\u00a0\u2192"}</span> : null}
+        </span>
         {iconPosition === "end" ? glyph : null}
       </a>
     );
@@ -215,6 +254,19 @@ export const mediaMasks = ["none", "circle", "arch", "squircle", "blob", "slant"
 export type MediaMask = (typeof mediaMasks)[number];
 
 /** Shape, scroll reveal and parallax: shared by Image and Video, all CSS. */
+const ambientField = () =>
+  f.select(
+    [
+      { value: "none", label: "None" },
+      { value: "pulse", label: "Pulse" },
+      { value: "float", label: "Float" },
+    ],
+    { label: "Ambient movement", default: "none", group: "style", description: "Keeps going slowly while the page is open. Stands still in the Studio and for visitors who ask for less motion." },
+  );
+
+/** Value of `data-ambient`; nothing where the element should stand still. */
+const ambientOf = (ambient: string, ctx: BlockContext) => (ambient === "none" || ctx.isEditing || ctx.metadata.theme?.motion.profile === "none" ? undefined : ambient);
+
 const mediaFx = {
   mask: f.select(
     [
@@ -249,9 +301,10 @@ const frameRatio = (aspect: string, mask: MediaMask) =>
   aspect !== "auto" ? aspect : mask === "circle" || mask === "squircle" ? "1/1" : undefined;
 
 function MediaFigure({
+  ambient,
   fx,
   aspect,
-  radius,
+  frame,
   hover,
   caption,
   captionPosition,
@@ -259,11 +312,13 @@ function MediaFigure({
   annotations,
   ctx,
   root,
+  enter,
   children,
 }: {
+  ambient?: string;
   fx: MediaFxValues;
   aspect: Responsive<string>;
-  radius: string;
+  frame: FrameValues;
   hover?: string;
   caption?: string;
   captionPosition?: string;
@@ -271,6 +326,7 @@ function MediaFigure({
   annotations?: Annotation[];
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
   root?: NodeRoot;
+  enter?: ReturnType<typeof entranceStyle>;
   children: ReactNode;
 }) {
   const pins = (annotations ?? []).filter((a) => a.label);
@@ -300,9 +356,10 @@ function MediaFigure({
   ) : null;
   return (
     <MediaFigureBase
+      ambient={ambient}
       fx={fx}
       aspect={aspect}
-      radius={radius}
+      frame={frame}
       hover={hover}
       caption={caption}
       captionPosition={captionPosition}
@@ -312,6 +369,7 @@ function MediaFigure({
       after={legend}
       ctx={ctx}
       root={root}
+      enter={enter}
     >
       {children}
     </MediaFigureBase>
@@ -339,9 +397,10 @@ const annotationFields = {
 };
 
 function MediaFigureBase({
+  ambient,
   fx,
   aspect,
-  radius,
+  frame,
   hover,
   caption,
   captionPosition,
@@ -351,11 +410,13 @@ function MediaFigureBase({
   after,
   ctx,
   root,
+  enter,
   children,
 }: {
+  ambient?: string;
   fx: MediaFxValues;
   aspect: Responsive<string>;
-  radius: string;
+  frame: FrameValues;
   hover?: string;
   caption?: string;
   captionPosition?: string;
@@ -367,29 +428,33 @@ function MediaFigureBase({
   after?: ReactNode;
   ctx: { metadata: Parameters<typeof resolveMedia>[1] };
   root?: NodeRoot;
+  enter?: ReturnType<typeof entranceStyle>;
   children: ReactNode;
 }) {
   const maskSrc = fx.mask === "custom" ? resolveMedia(fx.maskImage, ctx.metadata)?.src : undefined;
   const ratio = mapResponsive(aspect, (a) => frameRatio(a, fx.mask));
   const responsive = responsiveStyle({ aspect: ratio });
+  const look = frameStyle(frame);
   const overlay = caption && captionPosition === "overlay";
   return (
     <figure
       {...root}
-      className="qb-figure"
+      className={cx("qb-figure", enter?.className)}
+      style={enter?.style}
       data-annotated={annotated || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
       data-hover={hover && hover !== "none" ? hover : undefined}
+      data-ambient={ambient}
     >
       <div
-        className={cx("qb-media-frame", responsive.className)}
+        className={cx("qb-media-frame", look.className, responsive.className)}
         data-mask={fx.mask !== "none" && (fx.mask !== "custom" || maskSrc) ? fx.mask : undefined}
         data-parallax={fx.parallax !== "none" ? fx.parallax : undefined}
         data-ratio={Object.values(ratio).some(Boolean) || undefined}
         style={
           {
             ...responsive.style,
-            "--qb-frame-radius": `var(--qb-radius-${radius})`,
+            ...look.style,
             ...(maskSrc ? { "--qb-mask-image": `url(${JSON.stringify(maskSrc)})` } : {}),
           } as CSSProperties
         }
@@ -425,8 +490,10 @@ export const Image = defineBlock({
       ],
       { label: "Blend", default: "normal", group: "style", description: "For product photos on a white background shown on a light surface: the white takes the colour of the surface." },
     ),
-    radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
+    ...frameFields(),
     ...mediaFx,
+    ...entranceFields,
+    ambient: ambientField(),
     hover: f.select(
       [
         { value: "none", label: "None" },
@@ -451,9 +518,10 @@ export const Image = defineBlock({
     ...annotationFields,
     priority: f.toggle({ label: "Load first (above the fold)", group: "advanced" }),
   },
-  version: 2,
-  migrate: { 2: toResponsive("aspect") },
-  render: ({ image, aspect, fit, blend, radius, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority }, ctx) => {
+  version: 3,
+  migrate: { 2: toResponsive("aspect"), 3: toFrame },
+  render: ({ image, aspect, fit, blend, radius, shadow, border, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority, ambient, ...own }, ctx) => {
+    const enter = entranceStyle(own, ctx);
     const media = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
     if (!media) return <Empty label="Choose an image" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
@@ -474,9 +542,11 @@ export const Image = defineBlock({
     );
     return (
       <MediaFigure
-        fx={{ mask, maskImage, reveal, parallax }}
+        ambient={ambientOf(ambient, ctx)}
+        // Both animate the figure, so an entrance replaces the scroll reveal.
+        fx={{ mask, maskImage, reveal: enter.style ? "none" : reveal, parallax }}
         aspect={aspect}
-        radius={radius}
+        frame={{ radius, shadow, border }}
         hover={hover}
         caption={caption}
         captionPosition={captionPosition}
@@ -484,6 +554,7 @@ export const Image = defineBlock({
         annotations={annotations}
         ctx={ctx}
         root={nodeRoot(ctx)}
+        enter={enter}
       >
         {href && !ctx.isEditing ? (
           <a className="qb-media-link" href={href} {...linkTarget(link)}>
@@ -535,8 +606,7 @@ export const Video = defineBlock({
     overlay: f.slot({ label: "On top of the video" }),
     overlayAnchor: f.anchor({ label: "Position on the video", default: "bottom-left" }),
     aspect: f.responsive(f.select(aspectOptions, { label: "Aspect ratio", default: "16/9", group: "style" })),
-    radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
-    shadow: f.select(["none", "sm", "md", "lg"], { label: "Shadow", default: "none", group: "style" }),
+    ...frameFields(),
     loading: f.select(
       [
         { value: "none", label: "None" },
@@ -548,10 +618,10 @@ export const Video = defineBlock({
     ...mediaFx,
     caption: f.text({ label: "Caption" }),
   },
-  version: 2,
-  migrate: { 2: toResponsive("aspect") },
+  version: 3,
+  migrate: { 2: toResponsive("aspect"), 3: toFrame },
   render: (
-    { video, videoAlt, mobileVideo, mobileVideoAlt, poster, mode, controls, autoplay, loop, overlay: Overlay, overlayAnchor, aspect, radius, shadow, loading, mask, maskImage, reveal, parallax, caption },
+    { video, videoAlt, mobileVideo, mobileVideoAlt, poster, mode, controls, autoplay, loop, overlay: Overlay, overlayAnchor, aspect, radius, shadow, border, loading, mask, maskImage, reveal, parallax, caption },
     ctx,
   ) => {
     const sources = videoSources({ wide: [video, videoAlt], phone: [mobileVideo, mobileVideoAlt] }, ctx.metadata);
@@ -562,7 +632,7 @@ export const Video = defineBlock({
     // Without controls nobody could start it. Autoplay is always muted.
     const auto = ambient || autoplay || controls === "none";
     return (
-      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} radius={radius} caption={caption} ctx={ctx} root={nodeRoot(ctx)}>
+      <MediaFigure fx={{ mask, maskImage, reveal, parallax }} aspect={aspect} frame={{ radius, shadow, border }} caption={caption} ctx={ctx} root={nodeRoot(ctx)}>
         <video
           // A playing element ignores new sources, so the editor needs a fresh one.
           key={sources.map((s) => s.src).join()}
@@ -577,7 +647,6 @@ export const Video = defineBlock({
           data-ambient={ambient || undefined}
           data-player={ambient ? undefined : controls}
           data-loading={loading !== "none" ? loading : undefined}
-          data-shadow={shadow !== "none" ? shadow : undefined}
           preload={auto || loading !== "none" ? "auto" : "metadata"}
           style={{ objectPosition: posterMedia?.objectPosition }}
         >
@@ -774,19 +843,30 @@ export const Embed = defineBlock({
     url: f.text({ label: "URL", translatable: false, placeholder: "https://www.youtube.com/watch?v=…" }),
     title: f.text({ label: "Accessible title", default: "Embedded content" }),
     aspect: f.select(aspectOptions.filter((o) => o.value !== "auto").map((o) => o), { label: "Aspect ratio", default: "16/9", group: "style" }),
+    height: f.responsive(
+      f.group({
+        v: f.number({ label: "Height", default: 0, min: 0, max: 2000, step: 10 }),
+        u: f.select(["px", "vh", "svh"].map((u) => ({ value: u, label: u })), { label: "Unit", default: "px" }),
+      }),
+      { label: "Height", group: "style", description: "0: the height follows the ratio." },
+    ),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
   },
-  render: ({ url, title, aspect, radius }, ctx) => {
+  render: ({ url, title, aspect, height, radius }, ctx) => {
     const embed = embedOf(url);
     if (!embed) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
-    const style = { aspectRatio: aspect, borderRadius: `var(--qb-radius-${radius})` };
+    const { className, style: box } = responsiveStyle({
+      aspect: mapResponsive(height, (h) => (h.v ? undefined : aspect)),
+      height: mapResponsive(height, (h) => (h.v ? `${h.v}${h.u}` : undefined)),
+    });
+    const style = { ...box, borderRadius: `var(--qb-radius-${radius})` };
     return consentGate(
       ctx,
-      { category: embed.consent, root: nodeRoot(ctx), link: { href: url, label: embed.provider }, style },
+      { category: embed.consent, root: nodeRoot(ctx), link: { href: url, label: embed.provider }, className, style },
       ({ root, load }) => (
         <iframe
           {...root}
-          className="qb-embed"
+          className={cx("qb-embed", className)}
           {...load(embed.src)}
           title={title}
           loading="lazy"
@@ -901,8 +981,9 @@ export const Logo = defineBlock({
     text: f.text({ label: "Text fallback", translatable: false }),
     height: f.select(["sm", "md", "lg", "xl"], { label: "Height", default: "md", group: "style" }),
     link: f.link({ label: "Link", default: { kind: "page", value: "home" } }),
+    ambient: ambientField(),
   },
-  render: ({ image, text, height, link }, ctx) => {
+  render: ({ image, text, height, link, ambient }, ctx) => {
     const img = resolveMedia(image, ctx.metadata);
     const label = text || ctx.metadata.site?.name || "Logo";
     const inner = img ? (
@@ -913,7 +994,7 @@ export const Logo = defineBlock({
     );
     const href = resolveLink(link, ctx.metadata);
     return (
-      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
+      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} data-ambient={ambientOf(ambient, ctx)} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
         {inner}
       </a>
     );

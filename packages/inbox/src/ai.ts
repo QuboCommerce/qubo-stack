@@ -79,6 +79,7 @@ export async function triageConversation(siteId: string, conversationId: string,
 
 /** Conversation id -> earliest retry, so a failing provider isn't hammered every sweep. */
 const backoff = new Map<string, number>();
+const NEEDS_SOMEONE = new Set<string>(["budget", "not_entitled", "no_key", "key_unreadable", "key", "access", "model", "address", "credit"]);
 
 /**
  * Finds conversations whose newest customer message hasn't been triaged and has
@@ -114,8 +115,8 @@ export async function triageDue(now = Date.now()) {
       done++;
     } catch (e) {
       const code = e instanceof AiError ? e.code : "provider";
-      // Budget and plan problems clear on their own schedule; check back in an hour.
-      const wait = code === "budget" || code === "not_entitled" || code === "key" ? 3_600_000 : 10 * 60_000;
+      // These clear when someone acts or the month turns; check back in an hour.
+      const wait = NEEDS_SOMEONE.has(code) ? 3_600_000 : 10 * 60_000;
       backoff.set(r.id, now + wait);
       if (code !== "budget" && code !== "not_entitled") console.error("[inbox-ai] triage failed", r.id, e instanceof Error ? e.message : e);
     }
@@ -169,8 +170,8 @@ async function recentOrders(siteId: string, customerId: string | null, email: st
 /** A reply draft for the staff member to edit. Never sent automatically. */
 export async function draftReply(input: { siteId: string; conversationId: string; staffId: string; hint?: string | null }) {
   const t = await loadThread(input.siteId, input.conversationId);
-  if (!t) throw new AiError("Conversation not found.", "not_configured");
-  if (!t.messages.length) throw new AiError("Nothing to reply to yet.", "bad_output");
+  if (!t) throw new AiError("Conversation not found.", "not_found");
+  if (!t.messages.length) throw new AiError("Nothing to reply to yet.", "nothing_to_answer");
   const ready = await requireAi(t.orgId, "draft");
   const [staff] = await db.select({ name: user.name }).from(user).where(eq(user.id, input.staffId)).limit(1);
   const customerText = t.messages

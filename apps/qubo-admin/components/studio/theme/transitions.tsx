@@ -1,12 +1,13 @@
 "use client";
 
 import { Intro } from "@qubo/blocks";
-import { previewTransition, resolveEasing } from "@qubo/blocks/runtime";
+import { previewIntro, previewTransition, resolveEasing } from "@qubo/blocks/runtime";
 import {
   iconMotions,
   introExits,
   introFrequencies,
   introIcons,
+  introStaged,
   navMoves,
   transitionBackgrounds,
   transitionIcons,
@@ -26,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, Group, SliderField, uniqueSlug } from "./controls";
 import { AddButton, DurationField, EasingField, duplicateIn, NameInput, PaintField, PresetRows, roleSwatch, type ThemeUpdate } from "./design-controls";
+import { IntroStages } from "./intro-fields";
 import { ThemeScope } from "./preview";
 import { useCopyName } from "./use-labels";
 
@@ -77,7 +79,7 @@ function TestButton({ onTest, disabled }: { onTest: () => Promise<void>; disable
   );
 }
 
-export function TransitionsPage({ theme, update, mode }: { theme: Theme; update: ThemeUpdate; mode: Mode }) {
+export function TransitionsPage({ theme, update, mode, site }: { theme: Theme; update: ThemeUpdate; mode: Mode; site: { slug: string; id: string } }) {
   const tr = useTranslations("studio.theme.transitions");
   const copyName = useCopyName();
   const [open, setOpen] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export function TransitionsPage({ theme, update, mode }: { theme: Theme; update:
 
   return (
     <div>
-      <IntroGroup theme={theme} mode={mode} setMotion={setMotion} />
+      <IntroGroup theme={theme} mode={mode} setMotion={setMotion} site={site} />
 
       <Group
         title={tr("betweenPages")}
@@ -160,7 +162,7 @@ export function TransitionsPage({ theme, update, mode }: { theme: Theme; update:
 
 const THEME = "__theme";
 
-function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setMotion: (patch: Partial<Theme["motion"]>, key?: string) => void }) {
+function IntroGroup({ theme, mode, setMotion, site }: { theme: Theme; mode: Mode; setMotion: (patch: Partial<Theme["motion"]>, key?: string) => void; site: { slug: string; id: string } }) {
   const tr = useTranslations("studio.theme.transitions.intro");
   const stage = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(0);
@@ -168,8 +170,15 @@ function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setM
   const set = (patch: Partial<Theme["motion"]["intro"]>, key?: string) => setMotion({ intro: { ...i, ...patch } }, key);
   const b = theme.brand;
   const hasIcon = i.icon === "mark" ? !!(b.mark?.url || b.logo?.url) : !!(b.logo?.url || b.logoInverse?.url || b.mark?.url);
-  const play = () => {
+  const staged = introStaged(i);
+  const play = async () => {
     setRun((n) => n + 1);
+    if (staged && reducedMotion()) return;
+    if (staged) {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const screen = stage.current?.querySelector<HTMLElement>(".qb-intro-screen");
+      return screen ? previewIntro(screen, theme) : undefined;
+    }
     return new Promise<void>((r) => setTimeout(r, i.hold + i.duration + 100));
   };
   return (
@@ -216,7 +225,7 @@ function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setM
         <Field label={tr("seam")} hint={tr("seamHint")} inline>
           <Switch checked={i.seam} onCheckedChange={(seam) => set({ seam })} />
         </Field>
-        <DurationField label={tr("hold")} value={i.hold} max={5000} onChange={(hold) => set({ hold }, "intro-hold")} />
+        <DurationField label={tr(staged ? "timer" : "hold")} value={i.hold} max={staged ? 60000 : 5000} disabled={staged && !i.endOn.includes("timer")} onChange={(hold) => set({ hold }, "intro-hold")} />
         <DurationField label={tr("duration")} value={i.duration} max={3000} onChange={(duration) => set({ duration }, "intro-duration")} />
         <EasingField label={tr("easing")} value={i.easing} onChange={(easing) => set({ easing })} />
         <Field label={tr("frequency")}>
@@ -224,6 +233,7 @@ function IntroGroup({ theme, mode, setMotion }: { theme: Theme; mode: Mode; setM
             {introFrequencies.map((x) => <ToggleGroupItem key={x} value={x} className="flex-1 text-xs">{tr(`frequencies.${x}`)}</ToggleGroupItem>)}
           </ToggleGroup>
         </Field>
+        <IntroStages value={i} set={set} site={site} />
       </div>
     </Group>
   );

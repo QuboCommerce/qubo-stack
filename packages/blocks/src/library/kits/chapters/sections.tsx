@@ -75,6 +75,7 @@ export const ChapterHero = defineSection({
       {
         label: "Background texture",
         default: "visible",
+        group: "style",
         description: "How much of the theme's material texture shows behind the headline. The wash keeps its angle so the text stays readable.",
       },
     ),

@@ -7,6 +7,7 @@ import { previewGranted } from "../lib/preview";
 import { db } from "@qubo/db/client";
 import { getIntegration } from "@qubo/db/integrations";
 import { organization, siteLocale, siteSettings } from "@qubo/db/schema";
+import { appPageIds, appSettings, publicApp } from "@qubo/shared/app";
 import { publicConsent } from "@qubo/shared/consent";
 import { eq } from "drizzle-orm";
 
@@ -356,7 +357,10 @@ export const studioPublic = new Elysia({ prefix: "/render" })
     "/templates/:kind",
     async ({ site, params, query, status, headers }) => {
       if (!site) return status(400, { error: "site_not_resolved" });
-      const id = await studio.templateDocumentId(site.id, params.kind as studio.ResourceKind, query.handle);
+      let id = await studio.templateDocumentId(site.id, params.kind as studio.ResourceKind, query.handle);
+      if (!id && (params.kind === "blog" || params.kind === "article") && (await studio.ensureBlogTemplates({ siteId: site.id }))) {
+        id = await studio.templateDocumentId(site.id, params.kind, query.handle);
+      }
       if (!id) return status(404, { error: "not_found" });
       const data = await studio.renderableDocument(site.id, id, query.locale, { draft: await previewGranted(site.id, headers) });
       if (!data) return status(404, { error: "not_found" });
@@ -420,6 +424,15 @@ export const studioPublic = new Elysia({ prefix: "/render" })
       const consent = publicConsent(settings?.consent, query.locale ?? primary ?? site.locale);
       // Without a banner nobody can agree to statistics, so the ids stay out of the page.
       const ga4 = consent ? await getIntegration(site.id, "ga4") : null;
+      const salonized = site.capabilities.includes("booking") ? await getIntegration(site.id, "salonized") : null;
+      const appConfig = appSettings(settings?.app);
+      const app = appConfig.enabled
+        ? publicApp(appConfig, {
+            locale: query.locale ?? primary ?? site.locale,
+            siteName: site.name,
+            paths: await studio.publishedPagePaths(site.id, appPageIds(appConfig), query.locale === primary ? null : query.locale),
+          })
+        : null;
       return {
         site,
         seo,
@@ -432,6 +445,8 @@ export const studioPublic = new Elysia({ prefix: "/render" })
         locales,
         ...(assistant ? { assistant } : {}),
         ...(consent ? { consent } : {}),
+        ...(app ? { app } : {}),
+        ...(salonized ? { booking: { salonized: salonized.config.account } } : {}),
         ...(ga4 ? { analytics: { ga4: ga4.config.ids } } : {}),
       };
     },
@@ -449,6 +464,28 @@ export const studioPublic = new Elysia({ prefix: "/render" })
       return { documentId: found.documentId, slug: found.slug, slugs: found.slugs, title: found.title, metaTitle: found.metaTitle, metaDescription: found.metaDescription, data };
     },
     { query: t.Object({ locale: t.Optional(t.String()) }) },
+  )
+  .get(
+    "/screens/:token",
+    async ({ site, params, query, status }) => {
+      if (!site) return status(400, { error: "site_not_resolved" });
+      const view = await studio.screenView(site.id, params.token, query.locale);
+      if (!view) return status(404, { error: "not_found" });
+      return { documentId: view.documentId, orientation: view.orientation, version: view.version, data: view.data, theme: view.theme };
+    },
+    { query: t.Object({ locale: t.Optional(t.String()) }) },
+  )
+  // Polled by the screen itself: asking counts as checking in, unless somebody is only previewing.
+  .get(
+    "/screens/:token/version",
+    async ({ site, params, query, status, headers }) => {
+      if (!site) return status(400, { error: "site_not_resolved" });
+      const state = await studio.screenState(site.id, params.token);
+      if (!state) return status(404, { error: "not_found" });
+      if (!query.preview) await studio.touchScreen(state.id, { width: query.w, height: query.h, userAgent: headers["user-agent"]?.slice(0, 300) });
+      return { name: state.name, orientation: state.orientation, version: state.version };
+    },
+    { query: t.Object({ preview: t.Optional(t.String()), w: t.Optional(t.Integer({ minimum: 1, maximum: 20000 })), h: t.Optional(t.Integer({ minimum: 1, maximum: 20000 })) }) },
   )
   .get("/theme.css", async ({ site, status, set, headers }) => {
     if (!site) return status(400, { error: "site_not_resolved" });

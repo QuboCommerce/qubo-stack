@@ -16,7 +16,7 @@ import { hoursFromForm } from "@/lib/opening-hours";
 import { MAX_SOCIAL_PROFILES, parseSocialProfiles } from "@/lib/social-profiles";
 import { RACE, reconcile, unchangedSince } from "@/lib/merge-server";
 import { siteTypePresets } from "@qubo/blocks/presets";
-import { notifyRevalidate } from "@qubo/studio";
+import { ensureBlogTemplates, notifyRevalidate } from "@qubo/studio";
 
 /** Only organization owners/admins may change site settings. */
 async function requireManager(formData: FormData) {
@@ -69,6 +69,7 @@ export async function updateSiteGeneral(_prev: ActionState, submitted: FormData)
       .where(and(eq(siteTable.id, siteId), unchangedSince(siteTable.updatedAt, row.updatedAt)))
       .returning({ id: siteTable.id });
     if (!saved.length) return { error: RACE };
+    if (data.capabilities.includes("blog") && (await ensureBlogTemplates({ siteId }))) await notifyRevalidate(site.slug, []);
     await emitEntity(siteId, "site", siteId);
     refresh(site.slug);
     return { ok: true, at: Date.now() };

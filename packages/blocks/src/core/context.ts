@@ -40,6 +40,16 @@ export type BusinessFacts = {
 export type ConsentChoice = "functional" | "analytics" | "marketing";
 type ConsentLabels = Record<"necessary" | ConsentChoice, string>;
 
+/** The site as an installable app, in the language being rendered (Settings > App). */
+export type AppInfo = {
+  /** On the install sheet; the short name is what stands under the icon. */
+  name: string;
+  shortName: string;
+  /** The icon as a home screen shows it. */
+  icon?: string;
+  texts: Record<"title" | "body" | "install" | "installed" | "shareIphone" | "shareIpad" | "shareBrowser" | "addHome" | "confirm" | "mac" | "menu" | "openFirst" | "unsupported" | "copyLink", string>;
+};
+
 /** Cookie banner of the site, in the language being rendered (Settings > Privacy). */
 export type ConsentInfo = {
   /** Changes with the categories in use; a stored choice for another version is asked again. */
@@ -74,6 +84,10 @@ export type RenderMetadata = {
   locale?: string;
   /** URL prefix of the locale being rendered (`/nl`); empty for the primary language. */
   basePath?: string;
+  /** Path of the page being rendered, language prefix included. Set by the storefront only; marks the current link. */
+  path?: string;
+  /** The page's own choice for the header's text colour; wins over the header's `tone`. */
+  headerTone?: "light" | "dark";
   /** Every published language of the site, with the current page's URL in each; drives the header switch. */
   locales?: LocaleLink[];
   theme?: Theme;
@@ -87,8 +101,12 @@ export type RenderMetadata = {
   data?: Record<string, unknown>;
   /** The site's AI assistant, when it answers in the live chat. */
   assistant?: { name: string; greeting: string | null; disclaimer: string | null; onRequest: boolean };
+  /** Public booking account per provider (Settings > Integrations). Set by the storefront only. */
+  booking?: { salonized?: string };
   /** The site's cookie banner. Absent (no banner, or the editor): gated content renders as is. */
   consent?: ConsentInfo;
+  /** Set when the site can be installed: the page then carries the install sheet. */
+  app?: AppInfo;
   /** Render the theme's first-visit intro. Set by the storefront only. */
   intro?: boolean;
   /** Apply the visitor's stored light/dark choice before first paint (dual themes). Storefront only. */
@@ -204,6 +222,18 @@ export function resolveLink(link: LinkValue | null | undefined, meta: RenderMeta
       // Where the link goes without JavaScript; "#" is the top of the page.
       return v === "back" ? localHref("/", meta) : "#";
   }
+}
+
+/**
+ * `aria-current` of a site link: "page" on the page it opens, "true" on a page
+ * below it (`/blog` on `/blog/my-post`). The home page only matches itself.
+ */
+export function currentLink(href: string | undefined, meta: RenderMetadata): "page" | "true" | undefined {
+  if (!meta.path || !href || !href.startsWith("/") || href.startsWith("//") || href.includes("#")) return undefined;
+  const bare = (v: string) => v.split("?")[0]!.replace(/\/+$/, "") || "/";
+  const [to, at] = [bare(href), bare(meta.path)];
+  if (to === at) return "page";
+  return to !== bare(localHref("/", meta)) && at.startsWith(`${to}/`) ? "true" : undefined;
 }
 
 export function whatsappHref(number: string, message?: string): string {

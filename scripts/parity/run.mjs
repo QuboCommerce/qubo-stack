@@ -24,7 +24,7 @@ const say = (r) => {
 
 function judge(target, list, { refDir, candDir, out, budgets, strict, title }) {
   rmSync(join(out, "img"), { recursive: true, force: true });
-  const results = list.map(({ page, slug, width }) => diffPage({ refDir, candDir, outDir: out, slug, width, path: page.path, budgets, accept: strict ? [] : target.accept, strict }));
+  const results = list.map(({ page, slug, width }) => diffPage({ refDir, candDir, outDir: out, slug, width, path: page.path, budgets, accept: strict ? [] : target.accept, fontAliases: strict ? {} : target.fontAliases, strict }));
   results.forEach(say);
   const report = writeReport({ out, title, results, refDir, candDir });
   const failed = results.filter((r) => !r.pass).length;

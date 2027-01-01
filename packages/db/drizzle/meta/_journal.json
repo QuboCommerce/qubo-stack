@@ -225,6 +225,20 @@
       "when": 1798694891026,
       "tag": "0031_site_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798713752379,
+      "tag": "0032_site_app",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798716342373,
+      "tag": "0033_screens",
+      "breakpoints": true
     }
   ]
 }

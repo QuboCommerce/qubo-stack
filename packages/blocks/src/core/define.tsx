@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { z } from "zod";
 import { chromeToResponsive, SectionChrome, sectionChrome, sectionChromeFields, type SectionChromeValue } from "./chrome";
 import type { BlockContext, Capability, RenderMetadata } from "./context";
+import { isBare } from "./responsive";
 import { isTuned } from "./tune";
 import {
   defaultsOf,
@@ -166,7 +167,7 @@ export function defineSection<F extends FieldMap>(
     ? f.group(sectionChromeFields, {
         label: "Section",
         collapsed: false,
-        default: fillDefaults(sectionChromeFields, deepMerge(sectionChrome.default, chromeDefaults) as Record<string, unknown>) as SectionChromeValue,
+        default: fillDefaults(sectionChromeFields, mergeProps(sectionChromeFields, sectionChrome.default, chromeDefaults)) as SectionChromeValue,
       })
     : sectionChrome;
   // v2 of every section: width and spacing in the chrome became responsive.
@@ -220,7 +221,36 @@ let counter = 0;
 export const newNodeId = (type: string) =>
   `${type}-${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export function deepMerge<T>(base: T, patch: unknown): T {
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function mergeValue(def: AnyFieldDef | undefined, base: unknown, patch: unknown): unknown {
+  if (patch === undefined) return base;
+  switch (def?.kind) {
+    case "group":
+      return isRecord(patch) ? mergeProps(def.fields, isRecord(base) ? base : {}, patch) : patch;
+    // `{ px }` replaces `{ step }`: the two never sit side by side.
+    case "length":
+      return patch;
+    case "responsive": {
+      const from = isRecord(base) ? base : {};
+      if (isBare(patch)) return { base: mergeValue(def.inner, from.base, patch) };
+      const out = { ...from };
+      for (const [key, value] of Object.entries(patch as Record<string, unknown>)) out[key] = mergeValue(def.inner, from[key], value);
+      return out;
+    }
+    default:
+      return deepMerge(base, patch);
+  }
+}
+
+/** `deepMerge` that knows the fields: a bare value for a responsive field stands for every width, and replaces what the widths had. */
+export function mergeProps(fields: FieldMap, base: Record<string, unknown>, patch: Record<string, unknown> | undefined): Record<string, unknown> {
+  const out = { ...base };
+  for (const [key, value] of Object.entries(patch ?? {})) out[key] = mergeValue(Object.hasOwn(fields, key) ? fields[key] : undefined, out[key], value);
+  return out;
+}
+
+function deepMerge<T>(base: T, patch: unknown): T {
   if (patch === undefined) return base;
   if (Array.isArray(patch) || patch === null || typeof patch !== "object") return patch as T;
   if (base === null || typeof base !== "object" || Array.isArray(base)) return patch as T;

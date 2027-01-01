@@ -1,7 +1,6 @@
 "use server";
 
 import { assistantSettings, type AssistantSettings, type HandoverReason } from "@qubo/ai";
-import { AiError } from "@qubo/ai/server";
 import { db } from "@qubo/db/client";
 import { page, siteLocale, siteSettings } from "@qubo/db/schema";
 import { testAnswer } from "@qubo/inbox/assistant";
@@ -12,6 +11,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { ActionState } from "@/lib/action-state";
 import { requireSiteFromForm } from "@/lib/admin";
+import { aiErrorMessage } from "@/lib/ai-error";
 import { emitEntity } from "@/lib/events";
 import { assistantSpec, assistantValues } from "@/lib/form-specs";
 import { RACE, reconcile, unchangedSince } from "@/lib/merge-server";
@@ -153,7 +153,6 @@ export async function testAssistantAction(slug: string, messages: { from: "custo
     if (!parsed.success) return { ok: false, error: t("actions.checkFields") };
     return { ok: true, ...(await testAnswer(siteId, parsed.data, locale)) };
   } catch (e) {
-    // AiError messages come from @qubo/ai and are not translated yet.
-    return { ok: false, error: e instanceof AiError || e instanceof Error ? e.message : t("actions.generic") };
+    return { ok: false, error: await aiErrorMessage(e) };
   }
 }

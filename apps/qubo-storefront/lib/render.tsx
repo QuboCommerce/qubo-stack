@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { DocumentFonts, NodeStyles, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
-import type { CollectionHeaderData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
+import { DocumentFonts, NodeStyles, pageFrame, pageKind, pageKinds, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
+import type { CollectionHeaderData, PostListData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
 import { QuboRender } from "@qubo/blocks/render";
 import { runtimeTheme } from "@qubo/blocks/runtime";
-import type { CategoryNode, CollectionSummary, ProductDetail, ProductListItem, RenderDocument } from "@qubo/storefront";
+import type { CategoryNode, CollectionSummary, PostDetail, ProductDetail, ProductListItem, RenderDocument } from "@qubo/storefront";
 import { localeLinks, logicalPath, requestPath, type Storefront } from "./site";
 import { tidyName } from "./names";
+import { postCards, postFilter, toArticle } from "./posts";
+import { reviewsData } from "./reviews";
 export { tidyName };
+import { appIconUrl } from "./app";
 import { homeLabel, plainText, siteHead, siteTitle } from "./seo";
 import { adminOrigin } from "./hosts";
 import { StaffBar } from "@/components/staff-bar";
@@ -20,6 +23,10 @@ export type ViewContext = {
   collection?: string;
   /** Product on /products/<slug>; feeds ProductDetail and is excluded from its own grids. */
   product?: ProductDetail;
+  /** Post on /blog/<slug>; feeds the post blocks and is left out of its related posts. */
+  article?: PostDetail;
+  /** The blog page's main post list, already loaded: its node id and data. */
+  posts?: { id: string; list: PostListData };
   /** Search query on /search?q=. */
   query?: string;
   /** `?page=N` on search and collection pages; grids that follow the page paginate with it. */
@@ -48,9 +55,15 @@ function toDetail(p: ProductDetail): ProductDetailData {
 
 const empty: RenderDocument = { root: { props: {} }, content: [] };
 
+/** The documents one page is made of. App and TV screens leave parts of the site out. */
+function pageParts(sf: Storefront, body: RenderDocument) {
+  const frame = pageFrame(body.root?.props);
+  return { header: frame.header ? sf.header : null, page: body, footer: frame.footer ? sf.footer : null, overlay: frame.overlay ? sf.overlay : null };
+}
+
 /** Header + body + footer + overlay as one document, so the theme root and styles are emitted once. */
-function compose(sf: Storefront, body: RenderDocument): DocumentData {
-  const parts = [sf.header ?? empty, body, sf.footer ?? empty, sf.overlay ?? empty];
+function compose(body: RenderDocument, pieces: ReturnType<typeof pageParts>): DocumentData {
+  const parts = Object.values(pieces).map((p) => p ?? empty);
   return {
     root: body.root ?? { props: {} },
     content: parts.flatMap((p) => p.content ?? []),
@@ -139,7 +152,7 @@ async function siteTree(sf: Storefront, labels: { pages: string; collections: st
   const [sitemap, categories] = await Promise.all([sf.client.getSitemap(), catalog ? sf.client.getCategories() : Promise.resolve([])]);
   const pages: SiteTreeItem[] = [
     { title: homeLabel(sf.locale), href: at(sf, "/") },
-    ...sitemap.pages.map((p) => ({ title: p.locales[sf.locale]?.title ?? p.title, href: at(sf, `/${p.locales[sf.locale]?.slug ?? p.slug}`) })),
+    ...sitemap.pages.filter((p) => pageKinds[pageKind(p.kind)].index).map((p) => ({ title: p.locales[sf.locale]?.title ?? p.title, href: at(sf, `/${p.locales[sf.locale]?.slug ?? p.slug}`) })),
   ];
   const children = (parentId: string | null): SiteTreeItem[] =>
     categories
@@ -227,6 +240,28 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
       }
       return;
     }
+    if (node.type === "PostList" || node.type === "RelatedPosts") {
+      const props = node.props as { id: string; limit?: number; category?: string; tag?: string; filter?: string };
+      if (props.id === view.posts?.id) {
+        jobs.push(Promise.resolve([props.id, view.posts.list]));
+        return;
+      }
+      if (!sf.site.capabilities.includes("blog")) return;
+      jobs.push(
+        Promise.all([postCards(sf, props, node.type === "RelatedPosts" ? view.article?.slug : undefined), postFilter(sf, props)])
+          .then(([items, filter]): [string, unknown] => [props.id, filter ? { items, filter } : items])
+          .catch((error) => {
+            console.warn(`[storefront] ${node.type} ${props.id} failed`, error);
+            return [props.id, []];
+          }),
+      );
+      return;
+    }
+    if (node.type === "Reviews") {
+      const { id, sources, structuredData } = node.props as { id: string; sources?: { google?: boolean }; structuredData?: boolean };
+      jobs.push(reviewsData(sf, { google: Boolean(sources?.google), rating: Boolean(structuredData) }).then((d): [string, unknown] => [id, d]));
+      return;
+    }
     if (node.type !== "ProductGrid") return;
     const props = node.props as { id: string; source?: string; collection?: string; products?: string; limit?: number };
     const limit = Math.min(Math.max(Number(props.limit) || 8, 1), 48);
@@ -299,9 +334,24 @@ async function pageLinks(sf: Storefront): Promise<Record<string, string> | undef
   }
 }
 
-export async function RenderView({ sf, body, view = {}, documentId }: { sf: Storefront; body: RenderDocument; view?: ViewContext; documentId?: string }) {
-  const data = compose(sf, body);
+export async function RenderView({
+  sf,
+  body,
+  view = {},
+  documentId,
+  unattended = false,
+}: {
+  sf: Storefront;
+  body: RenderDocument;
+  view?: ViewContext;
+  documentId?: string;
+  /** Played on a screen nobody touches: no intro, cookie banner, chat, install sheet, forms or staff bar. */
+  unattended?: boolean;
+}) {
+  const parts = pageParts(sf, body);
+  const data = compose(body, parts);
   const [blockData, links, path] = await Promise.all([loadBlockData(sf, data, view), pageLinks(sf), logicalPath()]);
+  const page = pageSettings(body.root?.props);
   const metadata: RenderMetadata = {
     site: {
       id: sf.site.id,
@@ -314,26 +364,29 @@ export async function RenderView({ sf, body, view = {}, documentId }: { sf: Stor
     },
     locale: sf.locale.split("-")[0],
     basePath: sf.basePath || undefined,
+    path: at(sf, path),
+    headerTone: page.headerTone,
     locales: sf.locales.length > 1 ? localeLinks(sf, path, view.paths) : undefined,
     links,
     theme: sf.theme,
-    intro: true,
-    rememberMode: true,
-    data: blockData,
-    ...(sf.assistant ? { assistant: sf.assistant } : {}),
-    ...(sf.consent ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
+    intro: !unattended,
+    rememberMode: !unattended,
+    data: view.article ? { ...blockData, article: toArticle(sf, view.article) } : blockData,
+    ...(sf.assistant && !unattended ? { assistant: sf.assistant } : {}),
+    ...(sf.booking && !unattended ? { booking: sf.booking } : {}),
+    ...(sf.consent && !unattended ? { consent: { ...sf.consent, ga4: sf.ga4Id } } : {}),
+    ...(sf.app && !unattended ? { app: { name: sf.app.name, shortName: sf.app.shortName, icon: appIconUrl(sf, "apple-180"), texts: sf.app.texts } } : {}),
   };
   return (
     <>
       <QuboRender registry={registry} data={data} metadata={metadata} />
-      {sf.theme ? <DocumentFonts theme={sf.theme} data={[sf.header as DocumentData | null, body as DocumentData, sf.footer as DocumentData | null, sf.overlay as DocumentData | null]} registry={registry} /> : null}
-      <NodeStyles name="header" data={sf.header as DocumentData | null} registry={registry} />
-      <NodeStyles name="page" data={body as DocumentData} registry={registry} />
-      <NodeStyles name="footer" data={sf.footer as DocumentData | null} registry={registry} />
-      <NodeStyles name="overlay" data={sf.overlay as DocumentData | null} registry={registry} />
-      <FormEnhancer />
-      <SiteRuntime theme={runtimeTheme(sf.theme, pageSettings(body.root?.props))} />
-      <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />
+      {sf.theme ? <DocumentFonts theme={sf.theme} data={Object.values(parts) as (DocumentData | null)[]} registry={registry} /> : null}
+      {Object.entries(parts).map(([name, part]) => (
+        <NodeStyles key={name} name={name} data={part as DocumentData | null} registry={registry} />
+      ))}
+      {unattended ? null : <FormEnhancer />}
+      <SiteRuntime theme={runtimeTheme(sf.theme, page)} />
+      {unattended ? null : <StaffBar siteId={sf.site.id} siteSlug={sf.site.slug} adminOrigin={adminOrigin(new URL(sf.origin).host)} documentId={documentId} />}
     </>
   );
 }
@@ -383,6 +436,6 @@ export async function viewMetadata(
     metadataBase: new URL(sf.origin),
     alternates: { canonical: path, languages },
     openGraph: { siteName: sf.site.name, title, description, url: path, locale: sf.locale.replace("-", "_"), type: "website", images: og },
-    robots: sf.noindex ? { index: false, follow: false } : undefined,
+    robots: sf.noindex ? { index: false, follow: false } : pageKinds[pageKind(opts.body?.root?.props?.kind)].index ? undefined : { index: false, follow: true },
   };
 }

@@ -128,6 +128,8 @@
       },
       "published": "Publiée {time}",
       "draft": "Brouillon",
+      "app": "App",
+      "screen": "Écran",
       "viewPage": "Voir la page",
       "homepage": "Page d'accueil",
       "suggested": {
@@ -144,6 +146,10 @@
         "description": "Partez d'une page suggérée, avec ses sections et son URL déjà en place, ou d'une page vierge. Tout reste modifiable dans le Studio.",
         "blank": "Page vierge",
         "blankDescription": "Une section de texte enrichi pour commencer.",
+        "appScreen": "Écran d'application",
+        "appScreenDescription": "Pour le site installé : remplit l'écran, sans en-tête ni pied de page. Les moteurs de recherche ne l'affichent pas.",
+        "tvScreen": "Écran TV",
+        "tvScreenDescription": "Pour un téléviseur dans votre établissement : un format fixe de 1920 × 1080, sans en-tête, pied de page ni superposition. À attribuer dans Écrans.",
         "needsModule": "Nécessite le module {modules}.",
         "switchOn": "Activer",
         "fields": {

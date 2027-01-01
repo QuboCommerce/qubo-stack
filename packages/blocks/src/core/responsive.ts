@@ -8,6 +8,9 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 
 export const isResponsive = (v: unknown): v is Responsive<unknown> => isObject(v) && "base" in v;
 
+/** One value for every width, as opposed to an object of breakpoints. An empty object is neither: it changes nothing. */
+export const isBare = (v: unknown) => !isObject(v) || (Object.keys(v).length > 0 && !breakpointNames.some((bp) => bp in v));
+
 /** The step whose value is in effect at `bp`. */
 export const stepInEffect = (value: Responsive<unknown>, bp: Breakpoint): Breakpoint =>
   breakpointNames.slice(0, breakpointNames.indexOf(bp) + 1).filter((b) => value[b] !== undefined).at(-1) ?? "base";
@@ -70,12 +73,16 @@ const responsiveProperties = {
   size: "font-size",
   mx: "margin-inline",
   aspect: "aspect-ratio",
+  height: "height",
+  leading: "--qb-type-leading",
+  radius: "--qb-frame-radius",
   columns: "grid-template-columns",
   "section-pt": "--qb-section-pt",
   "section-pb": "--qb-section-pb",
   container: "--qb-container",
   gutter: "--qb-gutter",
   backdrop: "--qb-backdrop-radius",
+  "section-radius": "--qb-section-radius",
 } as const;
 type ResponsiveProperty = keyof typeof responsiveProperties;
 

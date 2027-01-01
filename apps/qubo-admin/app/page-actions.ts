@@ -37,8 +37,9 @@ export async function createPageAction(_prev: ActionState, formData: FormData): 
     const scope: studio.Scope = { siteId: site.id, userId: user.id };
     const capabilities = (site.capabilities ?? []) as Capability[];
     const blueprintId = text(formData, "blueprint");
-    const blueprint = blueprintId ? pageBlueprint(blueprintId) : undefined;
-    if (blueprintId && !blueprint) return { error: t("unknownBlueprint") };
+    const blankKind = blueprintId === "app-screen" ? "app" : blueprintId === "tv-screen" ? "screen" : null;
+    const blueprint = blueprintId && !blankKind ? pageBlueprint(blueprintId) : undefined;
+    if (blueprintId && !blankKind && !blueprint) return { error: t("unknownBlueprint") };
     if (blueprint) {
       const missing = blueprint.requires.filter((c) => !capabilities.includes(c));
       if (missing.length) return { error: t("missingModules", { modules: list.format(missing.map(String)) }) };
@@ -50,7 +51,7 @@ export async function createPageAction(_prev: ActionState, formData: FormData): 
       title,
       slug,
       metaDescription: blueprint?.metaDescription[locale],
-      data: blueprint?.starter({ locale, siteName: site.name, capabilities }),
+      data: blankKind ? { root: { props: { kind: blankKind } }, content: [] } : blueprint?.starter({ locale, siteName: site.name, capabilities }),
     });
     await emitEntity(site.id, "page", created.id, "created");
     revalidatePath(`/${site.slug}/online-store/pages`);

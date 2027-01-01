@@ -5,6 +5,10 @@
 
 export type ProviderKind = "openai" | "anthropic";
 
+export type Capability = "streaming" | "tools";
+/** null = depends on the server or the model, so nobody can promise it. */
+export type Support = boolean | null;
+
 export type Provider = {
   id: string;
   label: string;
@@ -15,22 +19,148 @@ export type Provider = {
   models: string[];
   keyRequired: boolean;
   keyUrl?: string;
+  /** What the endpoint we call serves, per the provider's documentation. */
+  can: Record<Capability, Support | ((model: string) => Support)>;
+  request?: RequestRules;
 };
 
+/** Where a provider's chat request differs from the plain one. */
+export type RequestRules = {
+  maxTokensField?: "max_completion_tokens";
+  /** Current models refuse or ignore a sampling temperature. */
+  noTemperature?: true;
+  noJsonMode?: true;
+  /** Mistral refuses unknown fields and reports usage in the last chunk anyway. */
+  noStreamOptions?: true;
+  /** Mistral refuses temperature 0 unless top_p is 1. */
+  greedyTopP?: true;
+  /** Models reason before answering; short business replies need little of it. */
+  effort?: "low";
+  /** Effort to send when tools are offered. */
+  effortWithTools?: "none";
+  /** Reasoning counts towards the output limit, so leave room for it. */
+  reasons?: true;
+};
+
+/**
+ * OpenAI serves function calling on Chat Completions only for models that accept effort "none".
+ * GPT-6 Astra, 6.1 and later need its Responses API, which Qubo doesn't speak.
+ */
+const openAiTools = (model: string): Support => (/^gpt-6-(luna|sol)\b|^gpt-[45]/.test(model) ? true : /^gpt-6/.test(model) ? false : null);
+
+const OPENROUTER_MODELS = ["openai/gpt-6-luna", "anthropic/claude-haiku-5.5", "google/gemini-helium", "meta/muse-ember-1.1"];
+
 export const PROVIDERS: Provider[] = [
-  { id: "openai", label: "OpenAI", kind: "openai", baseUrl: "https://api.openai.com/v1", models: ["gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini"], keyRequired: true, keyUrl: "https://platform.openai.com/api-keys" },
-  { id: "anthropic", label: "Anthropic", kind: "anthropic", baseUrl: "https://api.anthropic.com/v1", models: ["claude-haiku-4-5", "claude-sonnet-4-5"], keyRequired: true, keyUrl: "https://console.anthropic.com/settings/keys" },
-  { id: "xai", label: "xAI (Grok)", kind: "openai", baseUrl: "https://api.x.ai/v1", models: ["grok-3-mini", "grok-3"], keyRequired: true, keyUrl: "https://console.x.ai" },
-  { id: "mistral", label: "Mistral", kind: "openai", baseUrl: "https://api.mistral.ai/v1", models: ["mistral-small-latest", "mistral-medium-latest"], keyRequired: true, keyUrl: "https://console.mistral.ai/api-keys" },
-  { id: "openrouter", label: "OpenRouter", kind: "openai", baseUrl: "https://openrouter.ai/api/v1", models: ["openai/gpt-4.1-mini", "anthropic/claude-haiku-4.5"], keyRequired: true, keyUrl: "https://openrouter.ai/keys" },
-  { id: "groq", label: "Groq", kind: "openai", baseUrl: "https://api.groq.com/openai/v1", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], keyRequired: true, keyUrl: "https://console.groq.com/keys" },
-  { id: "custom", label: "OpenAI-compatible server", kind: "openai", baseUrl: null, models: [], keyRequired: false },
+  {
+    id: "openai",
+    label: "OpenAI",
+    kind: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    models: ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"],
+    keyRequired: true,
+    keyUrl: "https://platform.openai.com/api-keys",
+    can: { streaming: true, tools: openAiTools },
+    request: { maxTokensField: "max_completion_tokens", noTemperature: true, effort: "low", effortWithTools: "none", reasons: true },
+  },
+  {
+    id: "anthropic",
+    label: "Anthropic (Claude)",
+    kind: "anthropic",
+    baseUrl: "https://api.anthropic.com/v1",
+    models: ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"],
+    keyRequired: true,
+    keyUrl: "https://platform.claude.com/settings/keys",
+    can: { streaming: true, tools: true },
+    request: { noTemperature: true, effort: "low", reasons: true },
+  },
+  {
+    id: "google",
+    label: "Google (Gemini)",
+    kind: "openai",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    models: ["gemini-helium", "gemini-4-neon", "gemini-3.8-flash"],
+    keyRequired: true,
+    keyUrl: "https://aistudio.google.com/apikey",
+    can: { streaming: true, tools: true },
+    request: { noTemperature: true, effort: "low", reasons: true },
+  },
+  {
+    id: "meta",
+    label: "Meta (Muse)",
+    kind: "openai",
+    baseUrl: "https://api.meta.ai/v1",
+    models: ["muse-ember-1.1", "muse-spark-1.3"],
+    keyRequired: true,
+    keyUrl: "https://dev.meta.ai/",
+    can: { streaming: true, tools: true },
+    request: { maxTokensField: "max_completion_tokens", noTemperature: true, noJsonMode: true, effort: "low", reasons: true },
+  },
+  {
+    id: "mistral",
+    label: "Mistral",
+    kind: "openai",
+    baseUrl: "https://api.mistral.ai/v1",
+    models: ["mistral-small-latest", "mistral-5-flash", "mistral-large-latest"],
+    keyRequired: true,
+    keyUrl: "https://console.mistral.ai/api-keys",
+    can: { streaming: true, tools: true },
+    request: { noStreamOptions: true, greedyTopP: true, reasons: true },
+  },
+  {
+    id: "xai",
+    label: "xAI (Grok)",
+    kind: "openai",
+    baseUrl: "https://api.x.ai/v1",
+    models: ["grok-4.3", "grok-4.7"],
+    keyRequired: true,
+    keyUrl: "https://console.x.ai",
+    can: { streaming: true, tools: true },
+    request: { effort: "low", reasons: true },
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    kind: "openai",
+    baseUrl: "https://api.groq.com/openai/v1",
+    models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+    keyRequired: true,
+    keyUrl: "https://console.groq.com/keys",
+    can: { streaming: true, tools: true },
+    request: { maxTokensField: "max_completion_tokens", effort: "low", reasons: true },
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    kind: "openai",
+    baseUrl: "https://openrouter.ai/api/v1",
+    models: OPENROUTER_MODELS,
+    keyRequired: true,
+    keyUrl: "https://openrouter.ai/keys",
+    can: { streaming: true, tools: (m) => (OPENROUTER_MODELS.includes(m) ? true : null) },
+    request: { effort: "low", reasons: true },
+  },
+  { id: "custom", label: "OpenAI-compatible server", kind: "openai", baseUrl: null, models: [], keyRequired: false, can: { streaming: null, tools: null } },
 ];
 
 export const providerById = (id: string) => PROVIDERS.find((p) => p.id === id) ?? null;
 
 export const AI_FEATURES = ["triage", "draft", "assistant", "test"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
+
+/** What each feature needs from a model. The Composer (Qubit) is listed ahead of its AI, so customers can pick a model that will serve it. */
+export const FEATURE_NEEDS = { triage: [], draft: [], assistant: ["streaming"], composer: ["tools"] } as const satisfies Record<string, readonly Capability[]>;
+export type ModelFeature = keyof typeof FEATURE_NEEDS;
+
+export function capability(providerId: string, model: string, what: Capability): Support {
+  const can = providerById(providerId)?.can[what];
+  return typeof can === "function" ? can(model.trim()) : (can ?? null);
+}
+
+/** true = works, false = this model can't, null = only the server can tell. */
+export function featureSupport(providerId: string, model: string, feature: ModelFeature): Support {
+  const has = FEATURE_NEEDS[feature].map((c) => capability(providerId, model, c));
+  return has.includes(false) ? false : has.includes(null) ? null : true;
+}
 
 export const AI_LIMITS = {
   /** Messages of history sent with a draft or triage request. */
@@ -43,6 +173,8 @@ export const AI_LIMITS = {
   /** Conversations triaged per sweep, so a backlog can't burn a budget in one go. */
   triageBatch: 10,
   requestTimeoutMs: 45_000,
+  /** Output tokens added to a request's limit for models that reason first. A ceiling, not a spend. */
+  reasoningTokens: 3_000,
   /** Input + output tokens the visitor assistant may use per organisation and month, inside the organisation's own budget. */
   assistantMonthlyTokens: 20_000_000,
   /** Knowledge sent with a visitor question: at most this many entries once the whole no longer fits the token cap. */
@@ -69,7 +201,20 @@ export type Triage = {
 };
 
 export type PromptMessage = { from: "customer" | "staff" | "ai" | "system"; name?: string | null; body: string; at?: Date | string };
-export type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
+
+/** A function the model may ask for. `parameters` is a JSON Schema object. */
+export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
+/** `input` is null when the model wrote arguments that aren't a JSON object: answer that call with an error. */
+export type ToolCall = { id: string; name: string; input: Record<string, unknown> | null };
+export type ChatTurn =
+  | {
+      role: "system" | "user" | "assistant";
+      content: string;
+      toolCalls?: ToolCall[];
+      /** The provider's own message. Sent back unchanged, because reasoning signatures in it are checked. */
+      raw?: { kind: ProviderKind; message: unknown };
+    }
+  | { role: "tool"; toolCallId: string; content: string; isError?: boolean };
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 

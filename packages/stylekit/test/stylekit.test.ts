@@ -5,6 +5,10 @@ import {
   compileTheme,
   contrastRatio,
   defineTheme,
+  IntroSchema,
+  introStaged,
+  lumeTheme,
+  woosterTheme,
   diagnoseTheme,
   expandToDual,
   extraFontUrls,
@@ -88,8 +92,8 @@ describe("resolve", () => {
   });
 
   it("collapses and expands modes", () => {
-    const lume = builtInThemes.lume;
-    const dark = collapseMode(lume, "dark");
+    const wooster = builtInThemes.wooster;
+    const dark = collapseMode(wooster, "dark");
     expect(dark.modeStrategy).toBe("dark");
     expect(dark.schemes.every((s) => !s.light && s.dark)).toBe(true);
     const dual = expandToDual(dark);
@@ -200,10 +204,10 @@ describe("compile", () => {
   });
 
   it("emits dark + system blocks only for dual themes", () => {
-    const { css } = compileTheme(builtInThemes.lume);
-    expect(css).toContain('[data-theme="lume"][data-mode="dark"] [data-scheme="canvas"]');
+    const { css } = compileTheme(builtInThemes.wooster);
+    expect(css).toContain('[data-theme="wooster"][data-mode="dark"] [data-scheme="paper"]');
     expect(css).toContain("@media (prefers-color-scheme: dark)");
-    const collapsed = compileTheme(collapseMode(builtInThemes.lume, "light")).css;
+    const collapsed = compileTheme(collapseMode(builtInThemes.wooster, "light")).css;
     expect(collapsed).not.toContain("prefers-color-scheme");
   });
 
@@ -297,6 +301,22 @@ describe("design language sections", () => {
     expect(compileTheme(t).css).not.toContain("--qb-glyph-");
   });
 
+  it("runs a stored plain intro as before and turns staged only for what needs stages", () => {
+    const plain = woosterTheme.motion.intro;
+    expect(introStaged(plain)).toBe(false);
+    expect(plain).toMatchObject({ exit: "doors", hold: 1100, duration: 720, endOn: ["timer"], links: [], pages: "all", contentEnter: "none" });
+    const intro = (v: object) => introStaged(IntroSchema.parse(v));
+    expect(intro({ pages: "home", grow: 1.2 })).toBe(false);
+    expect(intro({ media: { video: null } })).toBe(false);
+    expect(intro({ media: { poster: { url: "/p.jpg" } } })).toBe(true);
+    expect(intro({ links: [{ label: "Prijzen", link: { kind: "page", value: "prijzen" } }] })).toBe(true);
+    expect(intro({ endOn: ["timer", "interaction"] })).toBe(true);
+    expect(intro({ stages: { brandExit: "fly-up" } })).toBe(true);
+    expect(intro({ stages: { brandFrom: 1.5, brandTo: 2 } })).toBe(true);
+    expect(intro({ contentEnter: "rise" })).toBe(true);
+    expect(() => intro({ links: [{ label: "x", link: { kind: "action", value: "nope" } }] })).toThrow();
+  });
+
   it("compiles brand glyphs to scoped mask urls and rejects markup in path data", () => {
     const glyph = { id: "tray", name: "Tray", paths: ["M3 7h18v8H3Z"] };
     const { css } = compileTheme(defineTheme({ ...minimal, brand: { glyphs: [glyph] } }));
@@ -378,6 +398,20 @@ describe("surfaces", () => {
     expect(layerCss({ kind: "art" })).toBe("");
   });
 
+  it("keeps art at a lowest height per breakpoint and grows a bottom one upwards", () => {
+    const art = (position: "top" | "bottom") => defineTheme({ ...minimal, surfaces: { presets: [{ id: "waves", name: "Waves", layers: [{ kind: "art", media: { url: "/w.svg" }, position, minHeight: { base: 0, lg: 500 } }] }] } });
+    const top = compileTheme(art("top")).css;
+    expect(top).toMatch(/@media \(min-width: 1024px\) \{ [^{]*data-surface="waves"[^{]*\{ min-height: 500px; \}/);
+    expect(top).not.toContain("top: auto;");
+    expect(compileTheme(art("bottom")).css).toContain("top: auto;");
+  });
+
+  it("turns the bottom waves of the Lumé theme round and leaves the top ones", () => {
+    const layer = (id: string) => lumeTheme.surfaces.presets.find((s) => s.id === id)!.layers[0];
+    expect(layer("waves-full-bottom")).toMatchObject({ flip: "both" });
+    expect(layer("waves-full-top")).toMatchObject({ flip: "none" });
+  });
+
   it("keeps a media url inside its string and its style tag", () => {
     const css = layerCss({ kind: "art", media: { url: '/a".svg</style><script>' } });
     expect(css).toContain('url("/a%22.svg%3C/style%3E%3Cscript%3E")');
@@ -385,7 +419,7 @@ describe("surfaces", () => {
 
   it("ships the built-in presets and round trips them through JSON", () => {
     const theme = defineTheme(minimal);
-    expect(theme.surfaces.presets.map((s) => s.id)).toEqual(["grain-fine", "grain-sand", "grain-card", "spotlight"]);
+    expect(theme.surfaces.presets.map((s) => s.id)).toEqual(["grain-fine", "grain-sand", "grain-card", "spotlight", "spotlight-center"]);
     expect(defineTheme(JSON.parse(JSON.stringify(theme)))).toEqual(theme);
   });
 
@@ -503,6 +537,12 @@ describe("type precision", () => {
     expect([700, 768, 1100, 1280].map((w) => typeStepPx(theme.typeset.scale, 5, w))).toEqual([36, 48, 48, 72]);
   });
 
+  it("gives a step its own line height only where the theme sets one", () => {
+    const css = compileTheme(defineTheme({ ...minimal, typeset: { ...minimal.typeset, scale: { mode: "steps", steps: { "5": { base: 36, lineHeight: 1.11 }, "4": { base: 30 } } } } })).css;
+    expect(css).toContain("--qb-step-5-leading: 1.11;");
+    expect(css).not.toContain("--qb-step-4-leading");
+  });
+
   it("ignores stored steps while the scale is fluid", () => {
     const stored = { ...minimal, typeset: { ...typeset, scale: { steps: { "5": { base: 36, md: 48 } } } } };
     expect(compileTheme(defineTheme(stored)).css).toBe(compileTheme(defineTheme(minimal)).css);
@@ -530,5 +570,78 @@ describe("type precision", () => {
       { href: "/a-300i.ttf", type: "font/ttf" },
     ]);
     expect(compileTheme(theme).css).toContain("--qb-font-heading-style: italic;");
+  });
+});
+
+describe("button styles", () => {
+  const css = (buttons: ThemeInput["buttons"], extra: Partial<ThemeInput> = {}) => compileTheme(defineTheme({ ...minimal, buttons, ...extra })).css;
+  const rule = (out: string, selector: string) => out.split("\n\n").filter((r) => r.startsWith(`[data-theme="mini"] ${selector} {`)).join("\n");
+  const shine = { effect: "shine", shine: { color: { role: "accent" }, size: 0.08, duration: 4000 } } as const;
+
+  it("adds nothing to a theme whose buttons use none of the new options", () => {
+    const out = css([{ id: "default", name: "Default" }, { id: "pill", name: "Pill", radius: "full", hover: "press" }]);
+    expect(out).not.toContain(".qb-button");
+    expect(out).not.toMatch(/--qb-btn-(gradient|line|shine|text-shadow|active)/);
+  });
+
+  it("paints on the button, so role colours follow the section and not the page", () => {
+    const out = css([{ id: "default", name: "Default", fill: "gradient", gradient: { from: { role: "primary" }, to: { role: "accent", alpha: 0.5 }, angle: 90 } }]);
+    expect(rule(out, ".qb-button")).toContain("--qb-btn-gradient: linear-gradient(90deg, var(--qb-primary), oklch(from var(--qb-accent) l c h / 0.5));");
+    expect(out.slice(0, out.indexOf("\n}"))).not.toContain("--qb-btn-gradient");
+  });
+
+  it("clears what the default style sets on a style that does not have it", () => {
+    const out = css([{ id: "default", name: "Default", ...shine, borderColor: { role: "border" } }, { id: "plain", name: "Plain" }]);
+    expect(rule(out, ".qb-button")).toContain("--qb-btn-line: var(--qb-border);");
+    const plain = rule(out, '[data-button-style="plain"]');
+    expect(plain).toContain("--qb-btn-line: initial;");
+    expect(plain).toContain("--qb-btn-shine: initial;");
+  });
+
+  it("runs the shine for its duration and stops it when the theme has no motion", () => {
+    const own = rule(css([{ id: "default", name: "Default", ...shine }]), ".qb-button");
+    expect(own).toContain("--qb-btn-shine-size: 0.08em;");
+    expect(own).toContain("--qb-btn-shine-duration: 4000ms;");
+    expect(rule(css([{ id: "default", name: "Default", ...shine }], { motion: { profile: "none" } }), ".qb-button")).toContain("--qb-btn-shine-duration: 0ms;");
+  });
+
+  it("uses its own hover shadow, text shadow and press", () => {
+    const shape = {
+      shadows: [{ id: "low", name: "Low", color: "ink" }, { id: "high", name: "High", color: "ink" }],
+      textShadows: [{ id: "soft", name: "Soft", x: 2, y: 1, blur: 1, color: { role: "text", alpha: 0.2 } }],
+    } as const;
+    const own = (o: object) => css([{ id: "default", name: "Default" }, { id: "x", name: "X", shadow: "low", hover: "lift", ...o }], { shape: shape as unknown as ThemeInput["shape"] });
+    const x = rule(own({ hoverShadow: "high", textShadow: "soft", press: true }), '[data-button-style="x"]');
+    expect(x).toContain("--qb-btn-hover-shadow: var(--qb-shadow-high);");
+    expect(x).toContain("--qb-btn-text-shadow: 2px 1px 1px oklch(from var(--qb-text) l c h / 0.2);");
+    expect(x).toContain("--qb-btn-active-transform: translateY(-2px) scale(0.95);");
+    expect(rule(own({}), '[data-button-style="x"]')).toContain("--qb-btn-hover-shadow: var(--qb-shadow-low);");
+  });
+
+  it("lets a shadow take a section colour", () => {
+    const shape = { shadows: [{ id: "glow", name: "Glow", x: 6, y: 8, blur: 24, paint: { role: "accent", alpha: 0.9 } }] };
+    const out = css([{ id: "default", name: "Default", shadow: "glow" }], { shape });
+    const value = "--qb-shadow-glow: 6px 8px 24px 0px oklch(from var(--qb-accent) l c h / 0.9);";
+    expect(rule(out, "[data-scheme]")).toContain(value);
+    expect(rule(out, ".qb-button")).toContain("--qb-btn-shadow: var(--qb-shadow-glow);");
+    expect(diagnoseTheme(defineTheme({ ...minimal, shape })).findings.map((f) => f.check)).not.toContain("shadow.unknown-token");
+  });
+
+  it("accepts padding between two steps", () => {
+    expect(css([{ id: "default", name: "Default", paddingX: 8, paddingY: 4.8 }])).toContain("--qb-btn-py: calc(var(--qb-space-1) * 4.8);");
+  });
+
+  it("sets a height and the strength of soft buttons per style, and resets both on the next", () => {
+    const css = compileTheme(defineTheme({ ...minimal, buttons: [{ id: "tall", name: "Tall", size: "2xl", softAlpha: 0.5 }, { id: "plain", name: "Plain" }] })).css;
+    const rule = (id: string) => css.slice(css.indexOf(`[data-button-style="${id}"]`)).split("}")[0];
+    expect(rule("tall")).toContain("--qb-btn-min-h: 56px;");
+    expect(rule("tall")).toContain("--qb-btn-soft: 0.5;");
+    expect(rule("plain")).toContain("--qb-btn-min-h: auto;");
+    expect(rule("plain")).toContain("--qb-btn-soft: 0.18;");
+  });
+
+  it("reports a shadow the theme does not have", () => {
+    const theme = defineTheme({ ...minimal, buttons: [{ id: "default", name: "Default", hoverShadow: "gone", textShadow: "gone" }] });
+    expect(diagnoseTheme(theme).findings.filter((f) => f.check === "buttons.shadow")).toHaveLength(2);
   });
 });

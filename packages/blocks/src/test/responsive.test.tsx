@@ -96,7 +96,7 @@ describe("responsive values", () => {
     expect(out).toBe(html(migrateDocument(stored(), registry).data));
     expect(out).toContain('data-width="wide"');
     expect(out).toContain("gap:var(--qb-gap-md)");
-    expect(out.replace(/<style[\s\S]*?<\/style>/g, "")).not.toContain("qb-r-");
+    expect(out.replace(/<style[\s\S]*?<\/style>/g, "")).not.toMatch(/qb-r-(?!justify|items)/);
   });
 
   it("carries a value up to the next step that is set", () => {

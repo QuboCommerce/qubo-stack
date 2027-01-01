@@ -6,6 +6,7 @@
  * drift from packages/api, the contract tests in that package should fail
  * before a storefront does.
  */
+import type { PublicApp } from "@qubo/shared/app";
 import type { PublicConsent } from "@qubo/shared/consent";
 
 export type PriceSource =
@@ -180,6 +181,10 @@ export type LayoutResponse = {
   assistant?: ChatAssistant;
   /** Cookie banner in the requested language. Absent while the site has none. */
   consent?: PublicConsent;
+  /** The site as an installable app, in the requested language. Absent while it is switched off. */
+  app?: PublicApp;
+  /** Public booking account per provider. Only sent for sites with online booking. */
+  booking?: { salonized?: string };
   /** Measurement ids per hostname. Only sent together with `consent`. */
   analytics?: { ga4: { hostname: string; id: string }[] };
 };
@@ -216,6 +221,20 @@ export type PageResponse = {
   data: RenderDocument;
 };
 
+export type ScreenOrientation = "landscape" | "portrait";
+
+/** What an in-venue screen plays right now. Only published content. */
+export type ScreenResponse = {
+  documentId: string;
+  orientation: ScreenOrientation;
+  version: string;
+  data: RenderDocument;
+  theme: unknown;
+};
+
+/** `version` changes with whatever the screen plays; null while nothing is published on it. */
+export type ScreenStateResponse = { name: string; orientation: ScreenOrientation; version: string | null };
+
 /** Verified public domains; `primary` is the canonical host (null = none verified). */
 export type DomainsResponse = { primary: string | null; verified: string[] };
 
@@ -226,8 +245,8 @@ export type SitemapResponse = {
   categories: SitemapEntry[];
   /** Published collections. */
   collections: SitemapEntry[];
-  /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. */
-  pages: (SitemapEntry & { title: string; locales: Record<string, { slug?: string; title?: string }> })[];
+  /** Published pages (home excluded), ordered by title, with translated slug/title per secondary locale. `kind` is sent unless it is an ordinary page. */
+  pages: (SitemapEntry & { title: string; kind?: string; locales: Record<string, { slug?: string; title?: string }> })[];
   /** Published blog posts, newest first, each in one language. Empty without the `blog` capability. */
   posts: (SitemapEntry & { title: string; locale: string })[];
 };
@@ -263,6 +282,16 @@ export type PostDetail = PostSummary & {
 };
 
 export type PostListResponse = { posts: PostSummary[]; total: number; page: number; limit: number; pageCount: number };
+
+/** Reviews of the site's place on Google; null without a Google source, or when Google never answered. */
+export type GoogleReviewsResponse = {
+  google: {
+    /** Average over all `count` reviews on Google, not only the ones listed. */
+    rating: number | null;
+    count: number;
+    reviews: { author: string; text: string; rating: number; publishedAt: string | null }[];
+  } | null;
+};
 
 export type PostListParams = {
   page?: number;

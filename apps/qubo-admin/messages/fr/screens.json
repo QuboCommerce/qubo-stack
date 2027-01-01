@@ -1,0 +1,75 @@
+{
+  "screens": {
+    "title": "Écrans",
+    "subtitle": "Affichez une page sur les téléviseurs de votre établissement. Ouvrez l'adresse d'un écran dans le navigateur du téléviseur et laissez-le allumé : il reprend chaque publication tout seul.",
+    "add": "Ajouter un écran",
+    "usage": {
+      "unlimited": "{used, plural, one {# écran} other {# écrans}}",
+      "within": "{used} sur {limit, plural, one {# écran} other {# écrans}}",
+      "over": "{used, plural, one {# écran} other {# écrans}} (votre formule en couvre {limit})"
+    },
+    "limit": "Votre formule {plan} couvre {count, plural, one {# écran} other {# écrans}} par site. Supprimez un écran pour libérer une place ou changez de formule.",
+    "locked": "Hors formule",
+    "lockedHelp": "Cet écran continue de tourner, mais ses réglages ne pourront être modifiés que lorsque votre formule le couvrira.",
+    "empty": {
+      "title": "Aucun écran",
+      "description": "Ajoutez-en un par téléviseur : la carte au-dessus du comptoir, un mot d'accueil à l'entrée, le programme du jour."
+    },
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "never": "Jamais connecté",
+    "lastSeen": "Vu {time}",
+    "size": "{width} × {height}",
+    "default": "Par défaut",
+    "defaultHelp": "S'ouvre aussi sur {url}",
+    "landscape": "Paysage",
+    "portrait": "Portrait",
+    "noPage": "Aucune page choisie",
+    "notPublished": "Pas encore publiée : l'écran reste vide",
+    "address": "Adresse de {name}",
+    "noAddress": "Ce site n'a pas encore d'adresse publique.",
+    "openPreview": "Ouvrir l'aperçu",
+    "editPage": "Modifier la page",
+    "actions": "Actions pour {name}",
+    "menu": {
+      "settings": "Réglages",
+      "makeDefault": "Définir par défaut",
+      "newAddress": "Nouvelle adresse",
+      "delete": "Supprimer"
+    },
+    "form": {
+      "addTitle": "Ajouter un écran",
+      "addDescription": "Un par téléviseur. Vous pourrez tout modifier plus tard.",
+      "editTitle": "Réglages de {name}",
+      "editDescription": "L'écran suit dans la demi-minute.",
+      "name": "Nom",
+      "namePlaceholder": "Bar, à gauche du comptoir",
+      "orientation": "Position du téléviseur",
+      "landscapeHelp": "Plus large que haut, 1920 × 1080.",
+      "portraitHelp": "Plus haut que large, 1080 × 1920.",
+      "page": "Ce qu'il affiche",
+      "pageHint": "Les pages de type « Écran TV » apparaissent ici.",
+      "pageNew": "Une nouvelle page",
+      "pageNone": "Rien pour l'instant",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "submit": "Ajouter l'écran",
+      "adding": "Ajout…"
+    },
+    "newAddress": {
+      "title": "Donner une nouvelle adresse à {name} ?",
+      "description": "L'adresse actuelle cesse aussitôt de fonctionner. Ouvrez ensuite la nouvelle sur le téléviseur.",
+      "confirm": "Nouvelle adresse"
+    },
+    "delete": {
+      "title": "Supprimer {name} ?",
+      "description": "Le téléviseur affichera un message « pas encore configuré ». La page diffusée est conservée.",
+      "confirm": "Supprimer l'écran"
+    },
+    "errors": {
+      "generic": "L'opération a échoué. Réessayez.",
+      "gone": "Cet écran ou cette page n'existe plus. Rechargez la liste.",
+      "name": "Donnez un nom à l'écran."
+    }
+  }
+}

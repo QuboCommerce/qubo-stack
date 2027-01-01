@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Puck, createUsePuck, useGetPuck, type Config, type Data } from "@puckeditor/core";
 import { instantiate, pageOverlay, pageSettings, registry, type Capability, type DocumentData, type SiteType } from "@qubo/blocks";
-import { previewTransition, revealTab, startCanvasRuntime } from "@qubo/blocks/runtime";
+import { previewTransition, revealMenu, revealTab, startCanvasRuntime } from "@qubo/blocks/runtime";
 import { createEditorConfig } from "@qubo/blocks/editor";
 import { breakpointNames, breakpoints, type Breakpoint, type Theme } from "@qubo/stylekit";
 import type { ViewIndex } from "@qubo/studio";
@@ -28,11 +28,13 @@ import {
   MoreHorizontal,
   PanelLeft,
   Plus,
+  RectangleVertical,
   Redo2,
   Rocket,
   SlidersHorizontal,
   Sun,
   Trash2,
+  Tv,
   Undo2,
   X,
 } from "lucide-react";
@@ -42,11 +44,11 @@ import { cn } from "@qubo/shared/utils";
 import type { SectionEntry } from "@/lib/section-catalog";
 import { AddSectionDialog } from "./add-section-dialog";
 import { CanvasBreakpoint } from "./breakpoint-steps";
-import { decorFieldAdapter, durationFieldAdapter, easingFieldAdapter, presetFieldAdapter, responsiveFieldAdapter } from "./design-fields";
-import { linkFieldAdapter } from "./link-field";
-import { mediaFieldAdapter } from "./media-field";
-import { breaksFieldAdapter } from "./line-composer";
-import { CanvasFonts, CanvasNodeStyles, CanvasTheme, cssFieldAdapter, OutlineTunedBadges, TunedActionBar, tuneFieldAdapter } from "./tune-field";
+import { OutlineMarks } from "./outline-marks";
+import { PanelSiteContext, type PanelSite } from "./panel/context";
+import { StudioFieldLabel, StudioFields } from "./panel/fields-panel";
+import { RichTextLinkMenu } from "./rich-text-link";
+import { CanvasFonts, CanvasNodeStyles, CanvasTheme, TunedActionBar } from "./tune-field";
 import { discardDraftAction, loadDraftAction, publishAction } from "@/app/studio-actions";
 import { loadThemeAction, publishThemeAction } from "@/app/theme-actions";
 import { Button } from "@/components/ui/button";
@@ -73,6 +75,7 @@ import { BlockPresenceOverlay, DocumentPresence } from "@/components/presence";
 import { useDocumentSync, type DocumentSync } from "./use-document-sync";
 import { useLiveCanvas, useStudioLease, type StudioLease } from "./use-studio-lease";
 import { peerColor } from "@/components/presence";
+import { TvStage } from "./tv-stage";
 import { ViewPicker } from "./view-picker";
 import { ThemePanel } from "./theme/theme-panel";
 import { CanvasScrollbar } from "./canvas-scrollbar";
@@ -99,6 +102,10 @@ const usePuck = createUsePuck();
 const readOnlyPermissions = { drag: false, duplicate: false, delete: false, edit: false, insert: false };
 const editPermissions = { drag: true, duplicate: true, delete: true, edit: true, insert: true };
 const ROOT_ZONE = "root:default-zone";
+// Puck rebuilds every slot on the canvas when `plugins` changes identity, which drops the focus of
+// inline text. It also makes a new list itself when `plugins` is unset and another prop changes.
+const puckFrame = { enabled: true };
+const puckPlugins: never[] = [];
 
 // ------------------------------------------------------------ breakpoints ---
 
@@ -114,12 +121,16 @@ function useMedia(query: string) {
   );
 }
 
-type Viewport = "fit" | Breakpoint;
+type Viewport = "fit" | Breakpoint | "tv" | "tvPortrait";
 /** Each breakpoint is previewed where it starts; base has no start, so it gets a phone's width. */
 const viewports: { id: Viewport; width: number | null }[] = [
   { id: "fit", width: null },
   ...breakpointNames.map((id) => ({ id, width: breakpoints[id] || 375 })),
 ];
+/** Offered for pages of the kind "screen": a TV has one size, and the canvas is scaled to fit. */
+const tvSizes = { tv: { width: 1920, height: 1080 }, tvPortrait: { width: 1080, height: 1920 } };
+const screenViewports: typeof viewports = [{ id: "tv", width: null }, { id: "tvPortrait", width: null }, ...viewports];
+const tvSizeOf = (v: Viewport) => (v === "tv" || v === "tvPortrait" ? tvSizes[v] : null);
 
 // ----------------------------------------------------------------- canvas ---
 
@@ -146,12 +157,6 @@ export function StudioEditor(props: StudioEditorProps) {
   const themeEditor = useThemeEditor(site.slug, props.themeRecord);
   // The canvas previews the theme draft live; deferring keeps sliders responsive.
   const theme = useDeferredValue(themeEditor.theme ?? props.theme);
-  // Field options (scheme, button and preset pickers) only change when those lists do.
-  const fieldThemeKey = theme
-    ? JSON.stringify([theme.schemes.map((s) => [s.id, s.name]), theme.buttons.map((b) => [b.id, b.name]), theme.defaultScheme, theme.defaultButton, [theme.decor, theme.surfaces.gradients, theme.surfaces.presets, theme.effects.presets, theme.motion.transitions, theme.shape.textShadows].map((l) => l.map((x) => [x.id, x.name]))])
-    : "";
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fieldTheme = useMemo(() => theme, [fieldThemeKey]);
   const sync = useDocumentSync({
     site: site.slug,
     documentId: doc.id,
@@ -160,32 +165,34 @@ export function StudioEditor(props: StudioEditorProps) {
     initialData: doc.data,
   });
 
+  const isGroup = props.view.key.startsWith("group:");
   const config = useMemo(
     () =>
       createEditorConfig(registry, {
         capabilities: site.capabilities,
-        fieldContext: { theme: fieldTheme ?? undefined, audience },
-        page: !props.view.key.startsWith("group:"),
-        adapters: {
-          media: mediaFieldAdapter({ slug: site.slug, id: site.id }),
-          duration: durationFieldAdapter,
-          easing: easingFieldAdapter,
-          link: linkFieldAdapter,
-          preset: presetFieldAdapter,
-          responsive: responsiveFieldAdapter,
-          tune: tuneFieldAdapter,
-          css: cssFieldAdapter,
-          decor: decorFieldAdapter({ slug: site.slug, documentId: doc.id }),
-          breaks: breaksFieldAdapter({ slug: site.slug, documentId: doc.id }),
-        },
+        fieldContext: { audience, richtext: { renderMenu: RichTextLinkMenu } },
+        page: !isGroup,
       }) as Config,
-    [site.capabilities, site.slug, site.id, doc.id, fieldTheme, audience, props.view.key],
+    [site.capabilities, audience, isGroup],
+  );
+  const panelSite = useMemo<PanelSite>(
+    () => ({
+      slug: site.slug,
+      id: site.id,
+      documentId: doc.id,
+      audience,
+      isGroup,
+      pages: props.index.groups.flatMap((g) => g.entries).flatMap((e) =>
+        e.resourceKind === "home" ? [{ slug: "home", label: e.label, path: "/" }] : e.key.startsWith("page:") && e.description ? [{ slug: e.description.slice(1), label: e.label, path: e.description }] : [],
+      ),
+    }),
+    [site.slug, site.id, doc.id, audience, isGroup, props.index],
   );
 
   // "Fit" follows the window, so it edits the value for every width rather than
-  // an override for whatever width this screen happens to have.
-  const [viewport, setViewport] = useState<Viewport>("fit");
-  const canvasBreakpoint = useMemo(() => ({ breakpoint: viewport === "fit" ? ("base" as const) : viewport, show: setViewport }), [viewport]);
+  // an override for whatever width this screen happens to have. A TV has no other widths either.
+  const [viewport, setViewport] = useState<Viewport>(props.view.pageKind === "screen" ? "tv" : "fit");
+  const canvasBreakpoint = useMemo(() => ({ breakpoint: viewport === "fit" || viewport === "tv" || viewport === "tvPortrait" ? ("base" as const) : viewport, show: setViewport }), [viewport]);
 
   const [canvasDoc, setCanvasDoc] = useState<Document | null>(null);
   const overrides = useMemo(
@@ -198,6 +205,8 @@ export function StudioEditor(props: StudioEditorProps) {
         </CanvasRuntime>
       ),
       actionBar: TunedActionBar,
+      fields: StudioFields,
+      fieldLabel: StudioFieldLabel,
     }),
     [],
   );
@@ -241,6 +250,7 @@ export function StudioEditor(props: StudioEditorProps) {
 
   return (
     <TooltipProvider delayDuration={300}>
+      <PanelSiteContext value={panelSite}>
       <CanvasTheme value={theme ?? null}>
         <Puck
           key={editor.key}
@@ -248,7 +258,8 @@ export function StudioEditor(props: StudioEditorProps) {
           data={editor.data as Partial<Data>}
           onChange={onChange}
           metadata={metadata}
-          iframe={{ enabled: true }}
+          iframe={puckFrame}
+          plugins={puckPlugins}
           overrides={overrides}
           permissions={following ? readOnlyPermissions : editPermissions}
         >
@@ -257,6 +268,7 @@ export function StudioEditor(props: StudioEditorProps) {
           </CanvasBreakpoint>
         </Puck>
       </CanvasTheme>
+      </PanelSiteContext>
     </TooltipProvider>
   );
 }
@@ -313,7 +325,9 @@ function StudioLayout({
   useReportPresence({ documentId: doc.id, blockId: selected ? String(selected.props.id) : undefined });
   const selectedId = selected ? String(selected.props.id) : null;
   useEffect(() => {
-    if (canvasDoc && selectedId) revealTab(canvasDoc, selectedId);
+    if (!canvasDoc || !selectedId) return;
+    revealMenu(canvasDoc, selectedId);
+    revealTab(canvasDoc, selectedId);
   }, [canvasDoc, selectedId]);
   const componentLabel = usePuck((s) => (s.selectedItem ? s.config.components[s.selectedItem.type]?.label ?? s.selectedItem.type : null));
 
@@ -555,7 +569,9 @@ function StudioLayout({
     [addAt, getPuck, t],
   );
 
-  const vp = viewports.find((v) => v.id === viewport)!;
+  const tvSize = tvSizeOf(viewport);
+  const width = viewports.find((v) => v.id === viewport)?.width ?? "100%";
+  const isScreen = view.pageKind === "screen";
 
   const left = (
     <div className="flex h-full min-h-0 flex-col">
@@ -586,10 +602,10 @@ function StudioLayout({
           <ThemePanel site={site.slug} siteId={site.id} editor={themeEditor} builder={audience === "builder"} mode={mode} setMode={setMode} />
         </div>
       ) : (
-        <div className={cn("studio-puck-panel min-h-0 flex-1 overflow-y-auto", leftTab === "add" && "px-3 py-2")}>
+        <div className={cn("studio-puck-panel min-h-0 flex-1 overflow-y-auto", leftTab === "add" ? "px-3 py-2" : "studio-outline")}>
           {leftTab === "sections" ? (
             <>
-              <OutlineTunedBadges />
+              <OutlineMarks />
               <Puck.Outline />
             </>
           ) : (
@@ -664,7 +680,7 @@ function StudioLayout({
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {tabletUp && (
             <div className="hidden items-center rounded-lg border bg-muted/50 p-0.5 md:flex" role="radiogroup" aria-label={t("previewSize")}>
-              {viewports.map((v) => (
+              {(isScreen ? screenViewports : viewports).map((v) => (
                 <Tooltip key={v.id}>
                   <TooltipTrigger asChild>
                     <button
@@ -677,7 +693,7 @@ function StudioLayout({
                         viewport === v.id ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {v.width ?? <Monitor className="size-3.5" />}
+                      {v.id === "tv" ? <Tv className="size-3.5" /> : v.id === "tvPortrait" ? <RectangleVertical className="size-3.5" /> : (v.width ?? <Monitor className="size-3.5" />)}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>{t(`viewports.${v.id}`)}</TooltipContent>
@@ -738,7 +754,7 @@ function StudioLayout({
                 <>
                   <DropdownMenuLabel className="text-xs text-muted-foreground">{t("previewSize")}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={viewport} onValueChange={(v) => setViewport(v as Viewport)}>
-                    {viewports.map((v) => (
+                    {(isScreen ? screenViewports : viewports).map((v) => (
                       <DropdownMenuRadioItem key={v.id} value={v.id}>{t(`viewports.${v.id}`)}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
@@ -809,17 +825,20 @@ function StudioLayout({
           <div className={cn("flex min-h-0 flex-1", tabletUp && "p-3 lg:p-4 min-[1920px]:p-6")}>
             <div
               className="relative mx-auto h-full min-h-0 shrink-0 transition-[width] duration-300 ease-out"
-              style={{ width: vp.width ?? "100%" }}
+              style={{ width }}
             >
               <div
                 className={cn(
-                  "studio-canvas relative z-10 h-full overflow-hidden bg-background",
+                  "studio-canvas relative z-10 h-full overflow-hidden",
+                  !tvSize && "bg-background",
                   // A ring, not a border: a border would make the canvas narrower than the breakpoint it shows.
-                  tabletUp && "rounded-xl shadow-sm ring-1 ring-border",
+                  tabletUp && !tvSize && "rounded-xl shadow-sm ring-1 ring-border",
                   scrollDrag && "[&_iframe]:pointer-events-none",
                 )}
               >
-                <Puck.Preview />
+                <TvStage size={tvSize}>
+                  <Puck.Preview />
+                </TvStage>
               </div>
               <CanvasScrollbar doc={canvasDoc} inset={!tabletUp} onDrag={setScrollDrag} />
             </div>

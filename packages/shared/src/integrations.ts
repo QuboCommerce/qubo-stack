@@ -73,12 +73,12 @@ export function integrationFields(kind: IntegrationKind): IntegrationField[] {
 
 /** Unvalidated config from a posted form: `<field>`, or `<field>.<column>` once per row. Blank rows are dropped. */
 export function integrationInput(kind: IntegrationKind, form: FormData): Record<string, unknown> {
-  const text = (v: FormDataEntryValue | null | undefined) => (typeof v === "string" ? v : "");
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
   return Object.fromEntries(
     integrationFields(kind).map(({ name, columns }) => {
       if (!columns) return [name, text(form.get(name))];
       const cells = columns.map((c) => form.getAll(`${name}.${c}`));
-      const rows = Array.from({ length: Math.max(...cells.map((c) => c.length)) }, (_, i) => Object.fromEntries(columns.map((c, j) => [c, text(cells[j][i])])));
+      const rows = Array.from({ length: Math.max(...cells.map((c) => c.length)) }, (_, i) => Object.fromEntries(columns.map((c, j) => [c, text(cells[j]?.[i])])));
       return [name, rows.filter((r) => Object.values(r).some((v) => v.trim()))];
     }),
   );

@@ -72,7 +72,7 @@ export const Section = defineSection({
       gap: mapResponsive(g, gap),
       minh: mapResponsive(minHeight, (h) => (h === "auto" ? undefined : `calc(${h} - var(--qb-section-pt) - var(--qb-section-pb))`)),
       text: mapResponsive(align, (a) => (anchorParts(a)[1] === "center" ? "center" : undefined)),
-      ...anchorSteps(align, "column"),
+      ...anchorSteps(align, { base: "column" }),
     });
     return <Content className={cx("qb-stack", responsive.className)} style={{ "--qb-dir": "column", ...responsive.style } as CSSProperties} />;
   },

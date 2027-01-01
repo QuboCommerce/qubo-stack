@@ -36,6 +36,8 @@ export type Storefront = {
   locales: { locale: string; isPrimary: boolean }[];
   assistant?: LayoutResponse["assistant"];
   consent?: LayoutResponse["consent"];
+  app?: LayoutResponse["app"];
+  booking?: LayoutResponse["booking"];
   /** Google Analytics id of this host, when the site has a cookie banner to ask with. Never set in site preview. */
   ga4Id: string | null;
 };
@@ -75,10 +77,14 @@ const clientFor = (target: { siteSlug: string } | { host: string }, host: string
     headers: previewToken ? { [PREVIEW_HEADER]: previewToken } : undefined,
   });
 
+/** Client that never caches. For a `?preview=` link, whose draft saves without notifying anyone, and for screens. */
+export const draftClient = (sf: Storefront) =>
+  createStorefrontClient({ siteSlug: sf.site.slug, host: sf.host, locale: sf.locale === sf.primaryLocale ? undefined : sf.locale, fetch: uncachedFetch });
+
 /** Route param → host (the proxy URL-encodes it into `/sites/<host>`). */
 export const hostFromParam = (param: string) => decodeURIComponent(param).toLowerCase();
 
-function parseTheme(input: unknown, host: string): Theme | undefined {
+export function parseTheme(input: unknown, host: string): Theme | undefined {
   if (!input) return undefined;
   try {
     return defineTheme(input as Parameters<typeof defineTheme>[0]);
@@ -144,6 +150,8 @@ export const getStorefront = cache(async (host: string): Promise<Storefront | nu
         locales: [...served].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
         assistant: layout.assistant,
         consent: layout.consent,
+        app: layout.app,
+        booking: layout.booking,
         // Unindexed hosts (dev) only count when they are listed themselves.
         ga4Id: preview || !layout.consent ? null : ga4Id(layout.analytics?.ga4 ?? [], host, noindex),
       };

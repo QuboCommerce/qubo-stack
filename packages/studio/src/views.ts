@@ -1,10 +1,11 @@
 import { page, sectionGroup, site, siteLocale, template, translation } from "@qubo/db/schema";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
-import type { Capability } from "@qubo/blocks";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { pageSettings, type Capability, type DocumentData, type PageKind } from "@qubo/blocks";
 import { document } from "@qubo/db/schema";
 import { sameDocument } from "./content";
 import { db, type Scope } from "./db";
-import { NotFoundError } from "./errors";
+import { NotFoundError, ValidationError } from "./errors";
+import { ensureBlogTemplates } from "./provision";
 
 export type ResourceKind = (typeof template.$inferSelect)["resourceKind"];
 
@@ -35,6 +36,8 @@ export type ViewEntry = {
   handle?: string;
   isSystem: boolean;
   hasUnpublishedChanges: boolean;
+  /** Set on pages that are not ordinary ones, such as an app screen. */
+  pageKind?: PageKind;
 };
 
 export type ViewIndex = {
@@ -48,6 +51,10 @@ export async function viewIndex(scope: Scope): Promise<ViewIndex> {
   const [s] = await db.select({ capabilities: site.capabilities }).from(site).where(eq(site.id, scope.siteId));
   if (!s) throw new NotFoundError("Site");
   const caps = new Set<string>(s.capabilities);
+  if (caps.has("blog")) {
+    const [blog, article] = await Promise.all([templateDocumentId(scope.siteId, "blog"), templateDocumentId(scope.siteId, "article")]);
+    if (!blog || !article) await ensureBlogTemplates(scope);
+  }
 
   const [templates, pages, groups] = await Promise.all([
     db
@@ -114,6 +121,7 @@ export async function viewIndex(scope: Scope): Promise<ViewIndex> {
           description: `/${p.slug}`,
           isSystem: false,
           hasUnpublishedChanges: dirty(p),
+          pageKind: pageSettings((p.draft as DocumentData | null)?.root?.props).kind,
         });
       }
     }
@@ -166,6 +174,30 @@ export async function sectionGroupDocumentId(siteId: string, kind: SectionGroupK
     .where(and(eq(sectionGroup.siteId, siteId), eq(sectionGroup.kind, kind)))
     .limit(1);
   return row?.documentId ?? null;
+}
+
+/** Used by storefronts: the address of each published page among `ids`, in a language (null: the primary one). Without the language prefix. */
+export async function publishedPagePaths(siteId: string, ids: string[], locale?: string | null): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const [rows, slugs] = await Promise.all([
+    db
+      .select({ id: page.id, slug: page.slug, isHomepage: page.isHomepage })
+      .from(page)
+      .where(and(eq(page.siteId, siteId), eq(page.state, "PUBLISHED"), inArray(page.id, ids))),
+    locale
+      ? db
+          .select({ ref: translation.ownerRef, slug: translation.value })
+          .from(translation)
+          .where(and(eq(translation.siteId, siteId), eq(translation.locale, locale), eq(translation.path, "slug"), inArray(translation.ownerRef, ids.map((id) => `page:${id}`))))
+      : [],
+  ]);
+  const translated = new Map(slugs.map((s) => [s.ref, s.slug]));
+  return new Map(rows.map((r) => [r.id, r.isHomepage ? "/" : `/${translated.get(`page:${r.id}`) || r.slug}`]));
+}
+
+/** The blog and the in-venue screens have their own routes, so a page there would never be seen. */
+export function assertPageSlugFree(slug: string) {
+  if (/^(blog|screen)(\/|$)/.test(slug)) throw new ValidationError([{ path: "slug", message: `"${slug}" is reserved. Choose another address.` }]);
 }
 
 /** Used by storefronts: a published standalone page by slug (`""` = homepage). Site preview also sees drafts. */

@@ -7,8 +7,12 @@ import type {
   SitemapResponse,
   PostDetail,
   PostListParams,
+  PostCategoryRef,
   PostListResponse,
+  GoogleReviewsResponse,
   PageResponse,
+  ScreenResponse,
+  ScreenStateResponse,
   TemplateKind,
   TemplateResponse,
   ProductDetailResponse,
@@ -179,9 +183,16 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
         ),
       ),
 
+    /** Categories with a published post in one language; null when the site has no blog. */
+    listPostCategories: () =>
+      orNull(request<{ categories: PostCategoryRef[] }>(`/blog/categories${qs({ locale: options.locale })}`).then((r) => r.categories)),
+
     /** One post by slug; null when missing or unpublished. `preview`: a post preview token, shows the draft. */
     getPost: (slug: string, params: { locale?: string; preview?: string } = {}) =>
       orNull(request<{ post: PostDetail }>(`/blog/posts/${encodeURIComponent(slug)}${qs({ locale: options.locale, ...params })}`).then((r) => r.post)),
+
+    /** The site's Google rating and latest reviews; null when there are none to show. Never cached here: a fetch cache keeps its copy on disk, the API keeps one in memory. */
+    getGoogleReviews: () => request<GoogleReviewsResponse>(`/reviews/google${qs({ locale: options.locale })}`, { cache: "no-store" }).then((r) => r.google),
 
     /** Every indexable URL of the site (products, categories, collections, published pages, posts). */
     getSitemap: () => request<SitemapResponse>("/render/sitemap"),
@@ -224,6 +235,17 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
 
     /** Whether the `x-qubo-preview` header this client sends is still accepted (PIN unchanged). */
     checkPreview: () => request<{ granted: boolean }>("/render/preview/check").then((r) => r.granted),
+
+    /** What an in-venue screen plays, by token (`default` = the site's default screen); null when it has nothing to show. */
+    getScreen: (token: string) => orNull(request<ScreenResponse>(`/render/screens/${encodeURIComponent(token)}${qs({ locale: options.locale })}`)),
+
+    /** A screen's check-in. Null when the token is unknown. `preview` leaves its "last seen" alone. */
+    getScreenState: (token: string, seen: { preview?: boolean; w?: string; h?: string; userAgent?: string } = {}) =>
+      orNull(
+        request<ScreenStateResponse>(`/render/screens/${encodeURIComponent(token)}/version${qs({ preview: seen.preview ? "1" : undefined, w: seen.w, h: seen.h })}`, {
+          headers: seen.userAgent ? { "user-agent": seen.userAgent } : {},
+        }),
+      ),
 
     /** Published standalone page by slug; null when missing or unpublished. */
     getPage: (slug: string, locale: string | undefined = options.locale) =>

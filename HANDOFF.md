@@ -1206,6 +1206,177 @@ shared by every page: icons, `mask-icon` (only for an SVG brand mark) and `refer
 can read the business facts from `ctx.metadata.site.business` on the storefront; the Studio
 canvas does not set it yet. Meta keywords are deliberately not emitted.
 
+### 70. Six breakpoints and document migrations on read (2026-12-30)
+
+Responsive values have six steps (base, 640, 768, 1024, 1280, 1536), defined once in
+`@qubo/stylekit`. A step without a value uses the one below; in commands a bare value means
+every width. Documents upgrade through `migrateDocument` on Studio load and storefront read
+(neither ran it before); stored rows change only on save. `defineSection` adds the version 2
+chrome migration to every section, so a section's own migrations start at 3. The Studio canvas
+must have no border, or its media queries miss the breakpoint.
+
+### 71. Fine-tune, the CSS box and the render-root contract (2026-12-30)
+
+Every node has two central props: `tune` (bounded per-breakpoint offset, scale, rotate, sizes,
+margins, order, layer, opacity, hide) and `css` (builder-only, sanitised on save and render,
+listed by the Doctor). Both are unset by default, so stored documents and storefront HTML are
+unchanged. Each block spreads `nodeRoot(ctx)`, or `slotRoot(ctx)` when its root is a slot, and
+sections get it in `SectionChrome`. Blocks are registered with Puck `inline: true`, so the
+canvas has no wrapper and the root is the layout item in both modes. A new block must attach
+the handle on every render path, or it cannot be selected. `nodeCss` compiles tuned nodes into
+one `<style data-qb-nodes>` per document. Qubit (the Studio assistant, in the Composer) must pass `deny: ["css"]`.
+
+### 72. Page frame and layered surfaces (2026-12-30)
+
+`theme.frame` decides how sections sit on the page: bands edge to edge (default) or cards on a
+canvas, with gutter, gap and radius per breakpoint as a theme step or exact px. Sections
+override it with Chrome `shape` (card, band, bare), `corners` and `clip`. Scheme rules set
+roles and text colour only; one later rule paints the background and skips
+`data-shape="bare"`, so a bare section keeps its text colours over the canvas. The storefront
+always sends `viewport-fit=cover` and pads the root by the side safe areas.
+`theme.surfaces.presets` holds named stacks of up to six layers (gradient, radial, noise,
+sparkle, art), used by id in Chrome `background.surface`, Container `surface` and
+`frame.canvasSurface`. `SurfaceLayers` renders each layer as a direct child of the box it
+paints, because a wrapper would isolate the blend modes. Surfaces lie under content, so grain
+that must cover a card belongs in that card's surface. Known gaps: raster art has no width
+variants; "Used in" does not list theme use.
+
+### 73. Type precision and the line composer (2026-12-31)
+
+Line breaks are data next to the text (`f.breaks`), stored as character offsets per breakpoint
+and keyed by a hash of the exact text. Each language keeps its own lines, and changed text
+falls back to balanced wrapping. A width without breaks follows the smaller one; an empty list
+means none from there up. A heading with active breaks is edited in the panel, not on the
+canvas. Themes hold text shadows, role italics and an optional fixed size ramp
+(`scale.mode: "steps"`). Uploaded fonts are organisation assets plus a `font` row; uploading
+the same weight and style replaces the file. Scripts that publish outside `qd` need
+`QUBO_REVALIDATE_URL` and `QUBO_REVALIDATE_SECRET`, or the storefront serves cached pages.
+
+### 74. Buttons, header, staged intro, entrances (2026-12-31)
+
+`theme.buttons[]` has gradient fill, border colour, hover shadow, text shadow, press and the
+shine effect; `soft` is a new emphasis and Button has `trail`. Scheme colours are set on
+`.qb-button`, never on the theme root. `SiteHeader` (version 3) has `position` (static,
+sticky, overlay; migrated from `sticky`), hide on scroll, a sliding underline, sheet options
+with a footer slot, `collapseAt`, and the page setting `headerTone` for overlay ink. Hiding
+and the underline live in `runtime/nav.ts`; header CSS in `library/header-css.ts`. In the
+Studio canvas the menu is a plain element, because a popover would cover Puck's selection
+frame. The theme intro has two modes: without media, links or stages it stays CSS-only;
+otherwise `runtime/intro.ts` runs media, cover, brand exit and reveal and exposes
+`data-qb-intro-stage` on `<html>`; `data-qb-intro-seen` remains the signal nudges and consent
+wait for. Element entrances (`library/entrance.ts`, `runtime/entrance.ts`) play once in time,
+unlike section entrances, which follow scroll. Known gap: intro link labels are not
+translatable.
+
+### 75. New blocks: video player, cluster, reviews, tabs, actions, nudges, booking (2026-12-31)
+
+- Video: `serveMedia` answers byte ranges, `HEAD` and conditional requests; uploads up to
+  200 MB with a warning over 25 MB; the block has second formats, a minimal player, a loading
+  look and an overlay slot. Never run against real ffmpeg; WebKit playback unverified.
+- `ImageCluster`: one to four cards; `clusterLayout` is pure and scales by one CSS length.
+- `Reviews`: own list, Google, or both. Google content is never stored (API process memory,
+  one hour); `AggregateRating` only behind the section's `structuredData` toggle, default off.
+- `Tabs`: panels are slots in a list; HTML is stacked panels, `runtime/tabs.ts` makes tabs, so
+  print and no-JavaScript show everything. Puck rebuilds slot content whenever the Studio
+  re-renders, so runtime DOM state must be restored there as tabs do. `Text` has `numbered`.
+- Actions: link kinds `whatsapp`, `maps`, `action` (share, copy, scroll-top, back,
+  open-consent, open-chat, install-app) on one action bus; a trigger with no handler hides.
+  `SocialLinks`, `ScrollTop`; the `overlay` section group renders on every page.
+- `Nudge`: toast, banner, card, modal or sheet; rules are JSON on a closed `<dialog>`
+  evaluated by `runtime/nudges.ts`; one at a time, after intro, transition and consent.
+- `Booking`: Salonized, Calendly or an address, behind functional consent with a fallback
+  link. The Salonized widget needs the company id, not the subdomain.
+
+### 76. Consent, analytics, installable sites (2026-12-31)
+
+`site_settings.consent` (migration 0031) is off by default. When on, `ThemeRoot` renders the
+banner closed so pages stay cacheable and `runtime/consent.ts` opens it; the answer lives in
+`qb_consent` for 180 days, versioned by category list. Any block that loads third-party content
+must use `consentGate(ctx, { category, root }, render)`. GA4 loads only after analytics consent,
+never for staff or on preview hosts, and never while the banner is off. Known gap: Google Fonts
+stylesheets are not gated. `site_settings.app` (migration 0032, Settings > App) makes a site
+installable: manifest and PNG icons per site in the storefront `lib/app.ts`; the `install-app`
+action uses the browser prompt where there is one and otherwise opens `InstallSheet` with steps
+for that browser; `?install` opens it. Pages have a `kind` (`pageKinds`): `app` drops header,
+footer and search listing and adds safe-area padding. No service worker.
+
+### 77. Studio rules learned the hard way (2026-12-31)
+
+Every object or array prop passed to `<Puck>` must keep its identity between renders
+(`plugins` always set), and a block must not create component types during render: either one
+remounts slot content and drops the focus of text being typed on the canvas. Inline canvas
+text drops `text-transform` while focused, because Puck saves `innerText`, which returns text
+as drawn; that rule must match `contenteditable`. Lasting check:
+`sh .scratch/lume/t3-run.sh node .scratch/lume/inline-edit-check.mjs`. Run parity `regress`
+one at a time or from a private output folder.
+
+### 78. Screens with a per-plan quota (2026-12-31)
+
+A `screen` row holds a token, a page, an orientation and the site default (migration 0033).
+`/screen/<token>` plays a page of kind `screen` in a frame of exactly 1920 x 1080 or
+1080 x 1920, scaled to the TV, without header, footer, overlay, consent, chat or analytics;
+`/screen` plays the site's default. The player asks for the version every 30 seconds, which is
+also the "last seen" in the admin. `screensPerSite` (Free 1, Starter 3, Growth 6, Agency
+unlimited) is optional in the licence with a default of 1 and is checked inside the insert
+transaction. Screens over the limit keep playing; their settings are locked. **Release
+order:** instances first, then the portal branch `ali/feat-screens-quota` in `qubo-portal`
+(pushed, not merged). An instance on older code may reject the new licence and fall back to
+Free. Not built: playlists, schedules, QR code, offline caching.
+
+### 79. Studio settings panel, and the assistant's names (2027-01-01)
+
+The fields panel is built from the block registry, not Puck's field list. `core/panel.ts`
+holds the model (tabs from `meta.group`, changed values, summaries, search) without React;
+`components/studio/panel/**` draws it. Section Chrome fields sort into the same four tabs,
+Fine-tune closes Layout, the CSS box is on Advanced for builders. Breakpoint markers and the
+toolbar viewport share one state. A new field kind needs a case in `Control`
+(`panel/controls.tsx`) and, if its value is not plain, in `isChanged` and `valueText`. Every
+control must be disabled or `inert` when read-only. Rich text links are stored as
+`page:<slug>` and resolved at render by `core/body-links.ts`. The Studio assistant is not
+built yet; its place is the **Composer** and the agent that answers is **Qubit** (design in
+`.plans/lume-04-site-studio.md`: one Qubit, threads per document, one run per document,
+never publishes). One name per thing: no `v2`, `new`, `old` or `legacy` in names.
+
+### 80. AI providers (2027-01-01)
+
+Providers are entries in `packages/ai/src/index.ts`: request rules plus capabilities
+(`streaming`, `tools`). Features check `featureSupport`. OpenAI, Anthropic, Google Gemini,
+Meta, Mistral, xAI, Groq, OpenRouter and a custom OpenAI-compatible address are listed;
+each was checked against its documentation and a live invalid-key request, never with a real
+key. Tool calling, plain and streamed, works for both wire formats; callers using tools must
+send `Completion.turn` back unchanged. A saved key is bound to its provider and address.
+`AiError.code` maps to `studio.ai.errors.*`.
+
+### 81. Blocks and fields added for Lumé (2027-01-01)
+
+`SiteHeader` measures (logo, bar, links, buttons) are fields that write attributes only when
+they differ from the default. `Accordion`, `Table` and `Callout` are element blocks;
+`AccordionItems` is the only accordion implementation and `Faq` renders through it. `Tabs`
+and `SocialLinks` have a tiles look; the `Gallery` spotlight switches the main picture.
+Pictures, videos and cluster cards share `frameFields` (corners, shadow, border); `f.length`
+holds a theme step or exact px, and a bare value of a responsive field means every width.
+Section cards can override corners and side space and `join` the card above (colour
+continues, surfaces restart per section). Theme type steps carry a line height, button
+styles a least height and soft strength. `Reviews` has `showSources`, `dots`, `clamp`;
+`PostList` a category filter (plain links, filtered views are `noindex`); `ArticleHeader` a
+back link; pages a `footer: show | hide` setting. Inline scripts must use `InlineScript`,
+because a dynamic `notFound()` is rendered in the browser, where React does not run
+`<script>` tags. `{year}` in legal lines breaks regression baselines every January.
+
+### 82. Lumé Laser on dev (2027-01-01)
+
+The second customer site (owner Naim, Lumé Group BV) is built by
+`scripts/sites/lume/index.ts` from private content in `.private/lume` (never committed):
+theme `lume`, 74 assets, shell, settings and thirteen routes on
+`lume-laser.dev.by-ali.dev`. `--only` takes page slugs, template kinds and `posts`. Reruns
+are idempotent but overwrite Studio edits. The clinic TV plays the page `clinic-screen`
+through the default screen at `/screen`. Parity against the live site is measured with
+`node scripts/parity/run.mjs compare lume`; accepted differences are in the `accept` list of
+`scripts/parity/targets/lume.json` and in `.plans/lume-deviations.md`, all pending Ali's
+approval. Open at the time of writing: header 0.7 to 2 percent off at desktop widths,
+phone footer about 1.8 percent, 27 builder CSS boxes across the site, and the dev storefront
+running out of memory under page-heavy runs. Nothing of this is on a customer instance yet.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

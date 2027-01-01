@@ -33,6 +33,19 @@ export const blog = new Elysia({ prefix: "/blog" })
     },
   )
   .get(
+    "/categories",
+    async ({ site, query, status, headers }) => {
+      if (!site) return status(400, { error: "site_not_resolved" });
+      if (!site.capabilities.includes("blog")) return status(404, { error: "not_found" });
+      const categories = await studio.usedPostCategories(site.id, {
+        locale: query.locale || site.locale,
+        status: (await previewGranted(site.id, headers)) ? ["DRAFT", "PUBLISHED"] : ["PUBLISHED"],
+      });
+      return { categories };
+    },
+    { query: t.Object({ locale: t.Optional(t.String()) }) },
+  )
+  .get(
     "/posts/:slug",
     async ({ site, params, query, status, headers }) => {
       if (!site) return status(400, { error: "site_not_resolved" });

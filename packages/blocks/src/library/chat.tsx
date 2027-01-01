@@ -6,6 +6,7 @@ import { registerAction } from "../runtime/actions";
 export type ChatLabels = {
   launcher: string;
   title: string;
+  status?: string;
   greeting: string;
   placeholder: string;
   send: string;
@@ -101,6 +102,7 @@ export function ChatWidget({
   askContact,
   allowFiles = true,
   assistant,
+  suggestions = [],
   preview,
   root,
 }: {
@@ -110,6 +112,8 @@ export function ChatWidget({
   askContact: "optional" | "required" | "off";
   allowFiles?: boolean;
   assistant?: ChatAssistantProps;
+  /** Questions to tap while the conversation is still empty. */
+  suggestions?: string[];
   /** Editor: render open with sample messages and never touch the network. */
   preview?: boolean;
   /** The node handle of the block this widget is the root of. */
@@ -132,6 +136,7 @@ export function ChatWidget({
   }, [thread]);
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const stream = useRef<EventSource | null>(null);
 
   const markSeen = useCallback(
@@ -257,11 +262,11 @@ export function ChatWidget({
   }
 
   /** `person`: the "Talk to a person" button; sends what is typed, else the button's own words. */
-  async function submit(form: HTMLFormElement, person = false) {
+  async function submit(form: HTMLFormElement, person = false, suggestion = "") {
     if (preview || busy) return;
     const data = new FormData(form);
-    const body = String(data.get("body") ?? "").trim() || (person ? personLabel : "");
-    const sending = files;
+    const body = suggestion || String(data.get("body") ?? "").trim() || (person ? personLabel : "");
+    const sending = suggestion ? [] : files;
     if (!body && !sending.length) return;
     setBusy(true);
     setError(null);
@@ -275,8 +280,11 @@ export function ChatWidget({
       pending: true,
     };
     setThread((t) => ({ ...(t ?? { conversationId: null, contact: { name: null, email: null } }), messages: [...(t?.messages ?? []), temp] }));
-    (form.elements.namedItem("body") as HTMLTextAreaElement).value = "";
-    setFiles([]);
+    // A tapped question leaves a draft and its files where they are.
+    if (!suggestion) {
+      (form.elements.namedItem("body") as HTMLTextAreaElement).value = "";
+      setFiles([]);
+    }
     const fields = {
       body,
       name: String(data.get("name") ?? "") || undefined,
@@ -299,8 +307,10 @@ export function ChatWidget({
       const problem = res && res.status === 422 ? ((await res.json().catch(() => null)) as { message?: string } | null)?.message : undefined;
       setError(problem ?? labels.error);
       setThread((t) => t && { ...t, messages: t.messages.filter((m) => m.id !== temp.id) });
-      (form.elements.namedItem("body") as HTMLTextAreaElement).value = body;
-      setFiles(sending);
+      if (!suggestion) {
+        (form.elements.namedItem("body") as HTMLTextAreaElement).value = body;
+        setFiles(sending);
+      }
       return;
     }
     const result = (await res.json()) as { conversationId: string; created: boolean; message: Msg };
@@ -320,7 +330,14 @@ export function ChatWidget({
       {open && (
         <div className="qb-chat-panel" role="dialog" aria-label={labels.title}>
           <header className="qb-chat-head">
-            <strong>{labels.title}</strong>
+            {labels.status ? (
+              <div>
+                <strong>{labels.title}</strong>
+                <small>{labels.status}</small>
+              </div>
+            ) : (
+              <strong>{labels.title}</strong>
+            )}
             <button type="button" className="qb-chat-close" aria-label={labels.close} onClick={() => setOpen(false)}>
               ×
             </button>
@@ -360,8 +377,25 @@ export function ChatWidget({
                 )}
               </li>
             )}
+            {suggestions.length > 0 && (preview || (thread && !thread.messages.length)) && (
+              <li className="qb-chat-suggestions">
+                {suggestions.map((text, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const email = form.current?.elements.namedItem("email") as HTMLInputElement | null;
+                      if (form.current && (!email || email.reportValidity())) void submit(form.current, false, text);
+                    }}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </li>
+            )}
           </ol>
-          <form className="qb-chat-form" onSubmit={send}>
+          <form className="qb-chat-form" ref={form} onSubmit={send}>
             {assistant && !silenced && (
               <div className="qb-chat-assistant">
                 <p>{waiting ? (labels.waiting ?? "We've asked the team to join. You can keep writing here.") : assistant.disclaimer || (labels.aiNote ?? "Answers come from an AI and can be wrong. Your messages are kept so our team can help you.")}</p>

@@ -70,7 +70,7 @@ function setGate(gate: HTMLElement, open: boolean) {
 }
 
 /** Runs once the first-visit intro has left the page; right away when there is none. */
-function afterIntro(doc: Document, run: () => void): () => void {
+export function afterIntro(doc: Document, run: () => void): () => void {
   const html = doc.documentElement;
   if (!doc.querySelector(".qb-intro-screen") || html.hasAttribute("data-qb-intro-seen")) {
     run();
@@ -88,7 +88,7 @@ function afterIntro(doc: Document, run: () => void): () => void {
 export function startConsent(doc: Document): () => void {
   const win = doc.defaultView;
   const root = doc.querySelector<HTMLElement>("[data-qb-consent-root]");
-  const [banner, dialog] = root ? root.querySelectorAll("dialog") : [];
+  const [banner, dialog] = Array.from(root?.querySelectorAll<HTMLDialogElement>("dialog") ?? []);
   if (!win || !root || !banner || !dialog) return () => {};
   const { version = "", categories = "", site = "", ga4 } = root.dataset;
   const used = categories.split(" ");

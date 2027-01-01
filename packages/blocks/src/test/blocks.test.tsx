@@ -1,4 +1,4 @@
-import { baseCss, builtInThemes, hmFroidTheme, woosterTheme } from "@qubo/stylekit";
+import { baseCss, builtInThemes, hmFroidTheme, IntroSchema, woosterTheme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -15,15 +15,18 @@ import {
   hashText,
   migrateDocument,
   registry,
+  resolveBodyLinks,
   toJsonSchema,
   toPuckConfig,
   validateDocument,
   walkNodes,
   type DocumentData,
+  type RenderMetadata,
   type SlotNode,
 } from "../index";
 import { QuboRender } from "../render";
-import { introScript, ThemeRoot } from "../theme";
+import { pageFrame, pageKinds, pageSettings, type PageSettings } from "../page-settings";
+import { introScript, stagedIntroScript, ThemeRoot } from "../theme";
 import { ChatWidget } from "../library/chat";
 import { IconGlyph } from "../library/icons";
 import { createEditorConfig } from "../editor";
@@ -167,6 +170,14 @@ describe("rendering", () => {
     it("keeps the site header a band unless it is told otherwise", () => {
       expect(tag(cards, "SiteHeader")).not.toContain("data-shape");
       expect(tag(cards, "SiteHeader", { shape: "bare" })).toContain('data-shape="bare"');
+    });
+
+    it("lets one card choose its corners, its side space and to join the card above", () => {
+      expect(tag(cards, "Hero")).not.toMatch(/section-radius|data-gutter|data-join/);
+      const own = { radius: { base: { px: 12 } }, gutter: "none", join: "previous" };
+      expect(tag(cards, "Hero", own)).toMatch(/data-gutter="none" data-join="true".*--qb-section-radius:12px/);
+      expect(tag(cards, "Hero", { ...own, shape: "band" })).not.toMatch(/section-radius|data-gutter|data-join/);
+      expect(tag(cards, "Hero", { radius: { base: null, lg: { step: "lg" } } })).toMatch(/--qb-r-section-radius:initial.*--qb-r-section-radius-lg:var\(--qb-radius-lg\)/);
     });
 
     it("gives a card the default scheme so the canvas never shows through it", () => {
@@ -317,6 +328,98 @@ describe("puck & AI contracts", () => {
   });
 });
 
+describe("blog blocks", () => {
+  const render = (node: SlotNode, metadata: RenderMetadata = {}) => renderToString(<QuboRender registry={registry} data={doc(node)} metadata={{ theme: hmFroidTheme, ...metadata }} />);
+  const post = { title: "Mon article", date: "1 mai 2026", dateTime: "2026-05-01T08:00:00.000Z", minutes: 4, category: "Conseils", gallery: [] };
+
+  it("shows the post, a sample in the editor, and nothing on a page without one", () => {
+    const node = instantiate(registry, "ArticleHeader");
+    const live = render(node, { locale: "fr", data: { article: post } });
+    expect(live).toMatch(/<h1[^>]*>Mon article<\/h1>/);
+    expect(live).toContain("4 min de lecture");
+    expect(live).toContain('dateTime="2026-05-01T08:00:00.000Z"');
+    expect(render(node, { blueprint: true })).toContain("The title of the post");
+    expect(render(node)).not.toContain("<h1");
+  });
+
+  it("falls back to the stacked layout when a post has no cover", () => {
+    const node = instantiate(registry, "ArticleHeader", { props: { layout: "overlay" } });
+    expect(render(node, { data: { article: post } })).toContain('data-layout="stacked"');
+    expect(render(node, { data: { article: { ...post, cover: { src: "https://cdn.test/a.webp", alt: "Cover" } } } })).toContain('data-layout="overlay"');
+  });
+
+  it("turns page and product links of a post into paths of the language being rendered", () => {
+    const html = '<p><a href="page:contact#form">a</a> <a target="_blank" href="product:frigo-600">b</a> <a href="https://example.test/page:x">c</a> href="page:text"</p>';
+    expect(resolveBodyLinks(html, { basePath: "/nl", links: { "page:contact": "/nl/contacteer-ons" } })).toBe(
+      '<p><a href="/nl/contacteer-ons#form">a</a> <a target="_blank" href="/nl/products/frigo-600">b</a> <a href="https://example.test/page:x">c</a> href="page:text"</p>',
+    );
+  });
+
+  it("paginates the blog page with /page/N and keeps the first page's own address", () => {
+    const node = instantiate(registry, "PostList", { props: { limit: 1 } });
+    const items = [{ title: "Post", href: "/blog/post" }];
+    const html = render(node, { data: { [node.props.id as string]: { items, page: { number: 2, size: 1, total: 3, path: "/blog", segment: "page" } } } });
+    expect(html).toContain('href="/blog" rel="prev"');
+    expect(html).toContain('href="/blog/page/3" rel="next"');
+    expect(render(node, { data: { [node.props.id as string]: items } })).not.toContain("qb-pagination\"");
+  });
+
+  describe("post list", () => {
+    const items = [{ title: "A", href: "/a", category: "Tips", date: "1 mei", minutes: 3 }, { title: "B", href: "/b", tags: ["Spotlight"] }, { title: "C", href: "/c" }];
+    const filter = (active?: string) => ({ all: "/blog#post-filter", items: ["Tips", "Nieuws"].map((name) => ({ name, href: `/blog?category=${name}`, active: name === active })) });
+    const list = (props: Record<string, unknown>, data: object = { items }) => {
+      const node = instantiate(registry, "PostList", { props });
+      return render(node, { locale: "nl-BE", data: { [node.props.id as string]: data } });
+    };
+    const badged = (html: string) => html.split("<article").slice(1).flatMap((card) => (card.includes('data-tone="primary"') ? [/<h3[^>]*>(.)/.exec(card)![1]] : []));
+
+    it("keeps the chosen category on every page of the list", () => {
+      const html = list({ limit: 1 }, { items, filter: filter("Tips"), page: { number: 2, size: 1, total: 3, path: "/blog", segment: "page", params: { category: "tips & co" } } });
+      expect(html).toContain('href="/blog?category=tips+%26+co" rel="prev"');
+      expect(html).toContain('href="/blog/page/3?category=tips+%26+co" rel="next"');
+      expect(html).toMatch(/<a href="\/blog\?category=Tips" aria-current="true">/);
+    });
+
+    it("badges the newest post until a category is chosen, and a tagged post always", () => {
+      expect(badged(list({}))).toEqual([]);
+      expect(badged(list({ featured: { badge: "newest", tag: "", label: "" } }))).toEqual(["A"]);
+      expect(badged(list({ featured: { badge: "newest", tag: "", label: "" } }, { items, filter: filter("Tips") }))).toEqual([]);
+      const tagged = { featured: { badge: "tag", tag: "spotlight", label: "" }, layout: "featured-first" };
+      expect(badged(list(tagged, { items, filter: filter("Tips") }))).toEqual(["B"]);
+      expect(list(tagged)).toMatch(/qb-posts-featured".*?<h3[^>]*>B.*?qb-grid.*?>A<.*?>C</);
+      expect(list(tagged)).toContain("Uitgelicht");
+      expect(badged(list({ featured: { badge: "tag", tag: "", label: "" } }))).toEqual([]);
+    });
+
+    it("writes category, date and reading time on one line, or the category apart with icons", () => {
+      const shown = { showCategory: true, showReadingTime: true };
+      expect(list(shown).replace(/<!-- -->/g, "")).toContain('<p class="qb-muted qb-small">Tips · 1 mei · 3 min leestijd</p>');
+      const split = list({ ...shown, meta: "split", showIcons: true });
+      expect(split).toMatch(/data-tone="neutral">Tips</);
+      expect(split).toMatch(/data-icons="true"><span><svg.*?<\/svg>1 mei<\/span>/);
+    });
+  });
+
+  it("puts a link above the title of a post, and can leave the title to the cover", () => {
+    const show = (props: Record<string, unknown>, cover = true) => render(instantiate(registry, "ArticleHeader", { props }), { data: { article: { ...post, ...(cover ? { cover: { src: "https://cdn.test/a.webp", alt: "" } } : {}) } } });
+    expect(show({})).not.toContain('class="qb-back-link"');
+    expect(show({ backLink: { label: "Terug", link: { kind: "page", value: "blog" } } })).toMatch(/class="qb-back-link" href="\/blog">.*?Terug.*?<h1/);
+    expect(show({ media: "none" })).not.toMatch(/<[^>]*class="[^"]*qb-article-cover/);
+    expect(show({ media: "cover-only" })).toMatch(/<h1 class="qb-sr-only">Mon article<\/h1>.*qb-article-cover/);
+    expect(show({ media: "cover-only" }, false)).toMatch(/<h1 class="qb-heading/);
+    const stored = migrateDocument(doc({ type: "ArticleHeader", props: { id: "h", showCover: false } }), registry);
+    expect(stored.data.content[0]!.props).toMatchObject({ media: "none" });
+  });
+
+  it("puts the newest post apart on the first page only", () => {
+    const node = instantiate(registry, "PostList", { props: { layout: "featured-first" } });
+    const page = (number: number) => ({ items: [{ title: "A", href: "/a" }, { title: "B", href: "/b" }], page: { number, size: 3, total: 6, path: "/blog", segment: "page" } });
+    const featured = '<div class="qb-posts qb-posts-featured"';
+    expect(render(node, { data: { [node.props.id as string]: page(1) } })).toContain(featured);
+    expect(render(node, { data: { [node.props.id as string]: page(2) } })).not.toContain(featured);
+  });
+});
+
 describe("site type presets", () => {
   it("every template starter validates for every site type", async () => {
     const { siteTypePresets, templateStarter } = await import("../presets");
@@ -362,7 +465,7 @@ describe("decor", () => {
     const v1 = { id: "Heading-1", text: "Le froid professionnel", highlight: "froid", level: "h2", _v: 1 };
     const { data } = migrateDocument({ root: { props: {} }, content: [{ type: "Heading", props: v1 }] }, registry);
     const props = data.content[0]!.props as Record<string, unknown>;
-    expect(props._v).toBe(3);
+    expect(props._v).toBe(registry.get("Heading")!.version);
     expect(props.highlight).toBeUndefined();
     expect(props.decor).toEqual({ preset: "accent", match: "froid", ranges: [] });
     expect(renderToString(heading.component({ ...v1, puck: { metadata: { theme: hmFroidTheme } } }) as never)).toContain(
@@ -377,6 +480,18 @@ describe("SiteHeader navigation patterns", () => {
   const html = (props: Record<string, unknown>, theme = hmFroidTheme) =>
     renderToString(header.component({ ...header.defaults, id: "SiteHeader-t", ...props, puck: { metadata: { theme } } }) as never);
   const links = [{ label: "Shop", link: { kind: "url", value: "/shop" }, image: null, children: [{ label: "Ovens", link: { kind: "url", value: "/ovens" }, description: "Combi and pizza" }] }];
+
+  it("a header with its own collapse width prints the rules for that width only", () => {
+    const at = (props: Record<string, unknown>) =>
+      renderToString(header.component({ ...header.defaults, id: "SiteHeader-c", ...props, puck: { metadata: {} } }) as never);
+    expect(at({})).not.toMatch(/data-collapse-at|<style/);
+    const md = at({ collapseAt: "md" });
+    expect(md).toContain('data-collapse-at="md"');
+    expect(md).toMatch(/max-width: 767px[^@]*\.qb-site-nav { display: none/);
+    expect(md).not.toContain("--qb-rail");
+    expect(at({ collapseAt: "lg", pattern: "sidebar" })).toMatch(/min-width: 1024px\) {\s*\[data-theme\]:has/);
+    expect(at({ collapseAt: "md", pattern: "sheet" })).not.toContain("data-collapse-at");
+  });
 
   it("renders the menu as a native popover with the theme's nav motion", () => {
     const theme = { ...hmFroidTheme, motion: { ...hmFroidTheme.motion, nav: { enter: "circle", exit: "fade", durationIn: 500, durationOut: 200 } } } as typeof hmFroidTheme;
@@ -401,6 +516,29 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain("Combi and pizza");
   });
 
+  it("sizes and places the logo, links and buttons only when asked", () => {
+    const cta = { ctaLabel: "Book", ctaLink: { kind: "url", value: "/book" }, ctaIcon: "calendar-check" };
+    const plain = html({ links, ...cta });
+    expect(plain).not.toMatch(/data-(logo|bar-height|sides|links-shift|corners|align|sized|weight|gap|look|icon-sized)/);
+    expect(plain.match(/qb-site-cta/g)).toHaveLength(2);
+
+    const out = html({
+      links, ...cta,
+      logoHeight: { base: 30.5, md: 22 }, logoShift: { base: { x: 3, y: -2 } }, barHeight: { base: 44 }, sideSpacing: { base: "md", lg: "sm" }, corners: "md",
+      linksAlign: "center", linksShift: { base: 0, xl: 60 }, linkWeight: "400", linkSize: { base: "inherit", lg: "-1" },
+      linkSpacing: { base: "auto", lg: "2xl", xl: "custom" }, linkSpacingPx: { base: 32, xl: 104, "2xl": 152 },
+      ctaSize: "md", ctaIconSize: { base: "lg", md: "md" }, ctaInMenu: false, menuButton: "outline", actionsSpacing: "2xs",
+    });
+    for (const [name, value] of Object.entries({
+      "logo-h": "30.5px", "logo-h-md": "22px", "logo-y": "-2px", "bar-h": "44px", "bar-px-lg": "var(--qb-gap-sm)", "nav-x-xl": "60px", "nav-weight": "400", "nav-size-lg": "var(--qb-step-n1)",
+      "nav-gap": "var(--qb-gap-md)", "nav-gap-lg": "var(--qb-gap-2xl)", "nav-gap-xl": "104px", "nav-gap-2xl": "152px", "cta-icon-md": "20px", "actions-gap": "var(--qb-gap-2xs)",
+    })) expect(out).toContain(`--qb-${name}:${value}`);
+    expect(out).toContain('data-corners="md"');
+    expect(out).toContain('data-align="center"');
+    expect(out).toMatch(/qb-site-menu-toggle" data-look="outline"/);
+    expect(out.match(/qb-site-cta/g)).toHaveLength(1);
+  });
+
   it("offers the light/dark switch only on dual themes", () => {
     expect(html({ modeSwitch: true }, woosterTheme)).toContain("data-qb-mode-toggle");
     expect(html({ modeSwitch: true })).not.toContain("data-qb-mode-toggle");
@@ -413,22 +551,94 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain('data-pattern="bar"');
     expect(out).toMatch(/data-menu="drop"/);
   });
+
+  const at = (props: Record<string, unknown>, metadata: Record<string, unknown>) =>
+    renderToString(header.component({ ...header.defaults, id: "SiteHeader-t", ...props, puck: { metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
+  const link = (label: string, value: string, more: Record<string, unknown> = {}) => ({ label, link: { kind: "url", value }, image: null, children: [], showOn: "all", breakBefore: false, ...more });
+  const bar = (out: string) => out.slice(out.indexOf('class="qb-site-nav"'), out.indexOf("qb-site-actions"));
+  const menu = (out: string) => out.slice(out.indexOf('class="qb-site-menu-panel"'));
+
+  it("turns the old sticky switch into a position", () => {
+    const { position: _p, ...old } = header.defaults as Record<string, unknown>;
+    const v2 = (sticky: boolean) => renderToString(header.component({ ...old, sticky, _v: 2, id: "SiteHeader-o", puck: { metadata: {} } }) as never);
+    expect(v2(true)).toContain('data-sticky="true"');
+    expect(v2(false)).not.toContain("data-sticky");
+    expect(html({ position: "overlay" })).toContain('data-overlay="true"');
+  });
+
+  it("shows links in the bar, in the menu, or in both", () => {
+    const out = html({ links: [link("Both", "/a"), link("Wide", "/b", { showOn: "bar" }), link("Small", "/c", { showOn: "menu", breakBefore: true })] });
+    expect([bar(out).includes("Wide"), bar(out).includes("Small"), menu(out).includes("Wide"), menu(out).includes("Small")]).toEqual([true, false, false, true]);
+    expect(menu(out).match(/data-break/g)).toHaveLength(1);
+    // The first link of the menu has nothing above it to separate from.
+    expect(html({ links: [link("Wide", "/b", { showOn: "bar" }), link("Small", "/c", { breakBefore: true })] })).not.toContain("data-break");
+  });
+
+  it("marks the current page and the section it belongs to", () => {
+    const links = [link("Home", "/"), link("Blog", "/blog"), link("Block", "/blo"), link("Part", "/blog#top")];
+    const marks = (path: string, extra: Record<string, unknown> = {}) => (bar(at({ links }, { path, ...extra })).match(/aria-current="\w+"[^>]*>[^]*?<\/a>/g) ?? []).map((m) => m.replace(/<[^>]+>/g, "").replace(/[^>]*aria-current="(\w+)"[^>]*>/, "$1:").trim());
+    expect(marks("/blog/")).toEqual(["page:Blog"]);
+    expect(marks("/blog/my-post")).toEqual(["true:Blog"]);
+    expect(marks("/")).toEqual(["page:Home"]);
+    expect(marks("/other")).toEqual([]);
+  });
+
+  it("drops the button on the page it opens, and only there", () => {
+    const cta = { ctaLabel: "Book now", ctaLink: { kind: "url", value: "/book" }, ctaHideOnTarget: true, ctaIcon: "calendar-check", ctaMobile: "icon" };
+    expect(at(cta, { path: "/book" })).not.toContain("Book now");
+    expect(at(cta, { path: "/book/done" })).toContain("Book now");
+    expect(at({ ...cta, ctaHideOnTarget: false }, { path: "/book" })).toMatch(/data-phone="icon"/);
+    expect(at({ ...cta, ctaIcon: "" }, { path: "/" })).toMatch(/data-phone="full"/);
+  });
+
+  it("lets a page choose the header's text colour", () => {
+    expect(at({ tone: "light" }, {})).toContain('data-tone="light"');
+    expect(at({ tone: "light" }, { headerTone: "dark" })).toContain('data-tone="dark"');
+    expect(at({ tone: "light" }, { headerTone: "dark" })).toContain('data-page-tone="dark"');
+    expect(at({ tone: "dark" }, {})).not.toContain("data-page-tone");
+    expect(at({}, {})).not.toContain("data-tone");
+  });
+
+  it("keeps the menu out of the top layer in the editor, where it would cover the selection frame", () => {
+    const { component, defaults } = header;
+    const out = renderToString(component({ ...defaults, id: "SiteHeader-t", puck: { isEditing: true, metadata: { theme: hmFroidTheme } } }) as never);
+    expect(out).toContain('class="qb-site-menu-panel"');
+    expect(out).not.toContain("popover=");
+  });
+
+  it("styles the side sheet only, and keeps px and rem sheets narrower than the screen", () => {
+    const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: "custom", radiusPx: 32, blur: 12, itemEntrance: "stagger" };
+    const out = html({ menu: "sheet", sheet });
+    expect(out).toContain("--qb-sheet-w:75vw");
+    expect(out).toContain("--qb-sheet-w-md:min(480px, 88vw)");
+    expect(out).toMatch(/data-ground="glass" data-stagger="true"/);
+    expect(html({ menu: "drop", sheet })).not.toMatch(/data-ground|data-stagger|--qb-sheet/);
+  });
 });
 
 describe("media modifiers", () => {
-  const render = (name: string, props: Record<string, unknown>, metadata: Record<string, unknown> = {}) => {
+  const render = (name: string, props: Record<string, unknown>, metadata: Record<string, unknown> = {}, isEditing = false) => {
     const def = registry.get(name)!;
     const slots = Object.fromEntries(Object.entries(def.fields).flatMap(([k, d]) => (d.kind === "slot" ? [[k, () => null]] : [])));
-    return renderToString(def.component({ ...def.defaults, ...slots, id: `${name}-t`, ...props, puck: { metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
+    return renderToString(def.component({ ...def.defaults, ...slots, id: `${name}-t`, ...props, puck: { isEditing, metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
   };
   const image = { url: "https://example.com/a.jpg", alt: "Oven" };
 
   it("wraps images in a frame carrying shape, parallax and reveal", () => {
-    const out = render("Image", { image, mask: "arch", parallax: "subtle", reveal: "rise", hover: "zoom", radius: "md" });
+    const out = render("Image", { image, mask: "arch", parallax: "subtle", reveal: "rise", hover: "zoom", radius: { step: "md" } });
     expect(out).toMatch(/class="qb-figure" data-reveal="rise" data-hover="zoom"/);
-    expect(out).toMatch(/class="qb-media-frame" data-mask="arch" data-parallax="subtle"/);
+    expect(out).toMatch(/class="qb-media-frame qb-frame" data-mask="arch" data-parallax="subtle"/);
     expect(out).toContain("--qb-frame-radius:var(--qb-radius-md)");
     expect(out).toContain('class="qb-image"');
+  });
+
+  it("keeps an image or logo moving for visitors, never in the editor or on a still theme", () => {
+    for (const name of ["Image", "Logo"]) {
+      expect(render(name, { image, ambient: "pulse" })).toContain('data-ambient="pulse"');
+      expect(render(name, { image })).not.toContain("data-ambient");
+      expect(render(name, { image, ambient: "float" }, {}, true)).not.toContain("data-ambient");
+      expect(render(name, { image, ambient: "float" }, { theme: { ...hmFroidTheme, motion: { ...hmFroidTheme.motion, profile: "none" } } })).not.toContain("data-ambient");
+    }
   });
 
   it("gives circle shapes a square ratio unless one is chosen", () => {
@@ -547,7 +757,7 @@ describe("page settings", () => {
     motion: { ...hmFroidTheme.motion, transition: "native" },
     effects: { ...hmFroidTheme.effects, active: snow.id, schedule: { enabled: true, from: "12-01", to: "01-06" } },
   };
-  const html = (page: { transition?: string; effect?: string }) => renderToString(<ThemeRoot theme={theme} page={page}>x</ThemeRoot>);
+  const html = (page: PageSettings) => renderToString(<ThemeRoot theme={theme} page={page}>x</ThemeRoot>);
 
   it("renders the theme effect with its schedule, a page pick without, or nothing", () => {
     expect(html({})).toContain('data-effect-schedule="12-01..01-06"');
@@ -591,6 +801,85 @@ describe("page settings", () => {
     expect(out).toMatch(/src="\/d.svg"[^>]*data-on="dark"/);
   });
 
+  describe("staged intro", () => {
+    const url = (value: string) => ({ kind: "url" as const, value });
+    const staged = (v: object = {}) => ({
+      ...theme,
+      motion: {
+        ...theme.motion,
+        intro: IntroSchema.parse({
+          enabled: true, exit: "doors", endOn: ["interaction", "media-end"], contentEnter: "rise", pages: "home",
+          media: { video: { url: "/a.mp4" }, videoAlt: { url: "/a.webm" }, videoMobile: { url: "/m.mp4" }, poster: { url: "/p.jpg" } },
+          links: ["/a", "/b", "/c", ""].map((v) => ({ label: `L${v}`, link: url(v) })),
+          ...v,
+        }),
+      },
+    });
+    const page = (path: string, basePath = "", v?: object) => {
+      const t = staged(v);
+      return renderToString(<ThemeRoot theme={t} intro metadata={{ theme: t, path, basePath }}>x</ThemeRoot>);
+    };
+
+    it("opens on its media with ranked files the browser only fetches once the script picks one", () => {
+      const out = page("/");
+      expect(out).toMatch(/class="qb-intro-screen" data-staged="" data-stage="media"/);
+      expect(out).not.toMatch(/<video[^>]* (src|poster)=/);
+      const sources = JSON.parse(out.match(/data-sources="([^"]*)"/)![1]!.replaceAll("&quot;", '"'));
+      expect(sources.map((s: { src: string; media?: string }) => [s.src, s.media])).toEqual([["/m.mp4", "(max-width: 639px)"], ["/a.webm", undefined], ["/a.mp4", undefined]]);
+      expect(out).not.toMatch(/<video[^>]* loop/);
+      expect(page("/", "", { endOn: ["timer"] })).toMatch(/<video[^>]* loop/);
+    });
+
+    it("splits the links that lead somewhere over two rows, under the language prefix", () => {
+      const nav = page("/nl", "/nl").match(/<nav class="qb-intro-links".*?<\/nav>/)![0];
+      expect(nav.match(/<div>/g)).toHaveLength(2);
+      expect([...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1])).toEqual(["/nl/a", "/nl/b", "/nl/c"]);
+    });
+
+    it("stays on the home page of every language when asked to", () => {
+      expect(page("/nl", "/nl")).toContain('class="qb-intro-screen"');
+      expect(page("/contact")).not.toContain('class="qb-intro-screen"');
+      expect(page("/nl/contact", "/nl")).not.toContain('class="qb-intro-screen"');
+      expect(page("/contact", "", { pages: "all" })).toContain('class="qb-intro-screen"');
+    });
+
+    it("opens on the cover without media", () => {
+      expect(page("/", "", { media: {} })).toMatch(/data-stage="cover"(?![^>]*data-media)/);
+    });
+
+    const visit = (v: { type?: string; referrer?: string; still?: boolean; stored?: boolean; frequency?: "session" | "visit" | "load"; phone?: boolean }) => {
+      const attrs: Record<string, string> = {};
+      const video = { dataset: { sources: JSON.stringify([{ src: "/m.webm", type: "video/webm", media: "(max-width: 639px)" }, { src: "/m.mp4", type: "video/mp4", media: "(max-width: 639px)" }, { src: "/a.mp4", type: "video/mp4" }]) }, canPlayType: (t: string) => (t === "video/mp4" ? "maybe" : ""), play: () => undefined, src: "" };
+      const screen = { getAttribute: () => "media", hasAttribute: () => false, querySelector: () => video };
+      const g = {
+        document: {
+          documentElement: { setAttribute: (k: string, x: string) => (attrs[k] = x), removeAttribute: (k: string) => delete attrs[k] },
+          currentScript: { previousElementSibling: screen },
+          referrer: v.referrer ?? "",
+        },
+        window: { matchMedia: (q: string) => ({ matches: q.includes("reduced-motion") ? Boolean(v.still) : Boolean(v.phone) }), addEventListener: () => undefined },
+        performance: { getEntriesByType: () => [{ type: v.type ?? "navigate" }] },
+        location: { origin: "https://w.test" },
+        sessionStorage: { getItem: () => (v.stored ? "1" : null), setItem: () => undefined },
+        setTimeout: () => 0,
+        URL,
+      };
+      new Function(...Object.keys(g), stagedIntroScript(v.frequency ?? "load", true))(...Object.values(g));
+      return { stage: attrs["data-qb-intro-stage"], seen: "data-qb-intro-seen" in attrs, src: video.src };
+    };
+
+    it("opens on arrival and reload, and fetches nothing when the visit gets no intro", () => {
+      const skipped = { stage: undefined, seen: true, src: "" };
+      expect(visit({})).toEqual({ stage: "media", seen: false, src: "/a.mp4" });
+      expect(visit({ phone: true }).src).toBe("/m.mp4");
+      expect(visit({ type: "reload", referrer: "https://w.test/a" }).stage).toBe("media");
+      expect(visit({ referrer: "https://w.test/a" })).toEqual(skipped);
+      expect(visit({ still: true })).toEqual(skipped);
+      expect(visit({ frequency: "session", stored: true })).toEqual(skipped);
+      expect(visit({ frequency: "visit", referrer: "https://w.test/a", stored: true }).stage).toBe("media");
+    });
+  });
+
   it("starts dual themes in their main mode and remembers the visitor's pick only on request", () => {
     const night = woosterTheme;
     const plain = renderToString(<ThemeRoot theme={night}>x</ThemeRoot>);
@@ -611,9 +900,20 @@ describe("page settings", () => {
     expect(html({ transition: "none" })).toContain("navigation: none");
   });
 
+  it("gives an app screen its own frame and leaves other pages alone", () => {
+    expect(html({ kind: "app" })).toMatch(/data-page-kind="app"[^>]*min-height:100svh/);
+    for (const props of [{}, { kind: "page" }, { kind: "constructor" }]) expect(html(pageSettings(props))).not.toMatch(/<div[^>]*data-page-kind/);
+  });
+
+  it("drops the footer alone from a page that asks for it, and never adds one to an app screen", () => {
+    expect(pageFrame({ footer: "hide" })).toEqual({ ...pageKinds.page, footer: false });
+    expect(pageFrame(undefined)).toEqual(pageKinds.page);
+    expect(pageFrame({ kind: "app", footer: "show" })).toEqual(pageKinds.app);
+  });
+
   it("exposes page fields on the root, except for header and footer groups", () => {
     const fields = (cfg: ReturnType<typeof createEditorConfig>) => Object.keys((cfg.root as { fields: object }).fields);
-    expect(fields(createEditorConfig(registry))).toEqual(["title", "transition", "effect"]);
+    expect(fields(createEditorConfig(registry))).toEqual(["title", "kind", "footer", "transition", "effect", "headerTone"]);
     expect(fields(createEditorConfig(registry, { page: false }))).toEqual(["title"]);
     expect(toJsonSchema(registry).properties.root.properties.props).toMatchObject({ properties: { transition: {}, effect: {} } });
   });

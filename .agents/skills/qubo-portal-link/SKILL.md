@@ -28,6 +28,8 @@ and operators (`QUBO_OPERATOR_EMAILS`) bypass every limit (`bypassFor`, `Access.
   translated sentence), `"ops"` (orders, stock, inbox) and `"read"` (loaders) pass; write route
   handlers use `readOnlyResponse`. `assertSiteEditable(actor, site, "read" | "write")` (API)
   answers 402 `site_locked` on writes only. Pass the viewer's email to `access()`.
+  `screensPerSite` works the same way per site (not pooled): `access()` returns the locked screens, the
+  oldest stay editable, locked ones can be deleted and keep playing. The storefront never checks it.
 - Plans in the Portal: a `license` row per Portal organisation (`plan`, `status`); no row = Free.
 
 ## Flow

@@ -6,12 +6,20 @@
 const regions = new WeakMap<Document, HTMLElement>();
 
 function regionOf(doc: Document): HTMLElement {
+  const page = doc.querySelector<HTMLElement>("[data-theme]") ?? doc.body;
+  // Under an open modal dialog the page is inert: a message there is neither seen nor announced.
+  const host = Array.from(doc.querySelectorAll<HTMLElement>("dialog:modal")).at(-1) ?? page;
   const known = regions.get(doc);
-  if (known?.isConnected) return known;
-  const host = doc.querySelector<HTMLElement>("[data-theme]") ?? doc.body;
+  if (known?.isConnected) {
+    if (known.parentElement !== host) {
+      host.append(known);
+      known.showPopover?.();
+    }
+    return known;
+  }
   const region = doc.createElement("div");
   region.className = "qb-toasts";
-  region.dataset.position = host.dataset.toast ?? "bottom-center";
+  region.dataset.position = page.dataset.toast ?? "bottom-center";
   region.setAttribute("role", "status");
   region.setAttribute("aria-live", "polite");
   region.setAttribute("popover", "manual");

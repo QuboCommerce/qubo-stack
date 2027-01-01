@@ -2,7 +2,7 @@ import type { ValidationIssue } from "@qubo/blocks";
 
 export class StudioError extends Error {
   constructor(
-    readonly code: "not_found" | "conflict" | "invalid" | "forbidden",
+    readonly code: "not_found" | "conflict" | "invalid" | "forbidden" | "limit",
     message: string,
   ) {
     super(message);
@@ -10,7 +10,7 @@ export class StudioError extends Error {
   }
   /** HTTP status for API adapters. */
   get status() {
-    return { not_found: 404, conflict: 409, invalid: 422, forbidden: 403 }[this.code];
+    return { not_found: 404, conflict: 409, invalid: 422, forbidden: 403, limit: 402 }[this.code];
   }
 }
 
@@ -30,6 +30,13 @@ export class ConflictError extends StudioError {
 export class ValidationError extends StudioError {
   constructor(readonly issues: ValidationIssue[] | { path: string; message: string }[]) {
     super("invalid", issues[0] ? `Invalid content: ${issues[0].message}` : "Invalid content.");
+  }
+}
+
+/** The plan does not cover one more of these. Adapters word it for the plan. */
+export class LimitError extends StudioError {
+  constructor(readonly limit: number, message: string) {
+    super("limit", message);
   }
 }
 

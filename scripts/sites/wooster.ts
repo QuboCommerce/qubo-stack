@@ -62,7 +62,7 @@ const eyebrow = (t: string, o: Props = {}) => node("Eyebrow", { text: t, look: "
 const button = (label: string, link: Link, emphasis: "primary" | "outline" | "ghost" = "primary", o: Props = {}) => node("Button", { label, link, emphasis, ...o });
 const buttons = (...items: SlotNode[]) => node("ButtonGroup", { buttons: items, align: "start", gap: "xs" });
 const glyph = (id: string, o: Props = {}) => node("Icon", { icon: `glyph:${id}`, size: "lg", tone: "primary", framed: false, ...o });
-const image = (m: Media | undefined, o: Props = {}) => node("Image", { image: m ?? null, aspect: "auto", fit: "cover", radius: "none", ...o });
+const image = (m: Media | undefined, o: Props = {}) => node("Image", { image: m ?? null, aspect: "auto", fit: "cover", radius: { step: "none" }, ...o });
 const ambiance = (m: Media | undefined, aspect = "4/5") => image(m, { aspect, caption: "Visuel d'ambiance", captionPosition: "overlay", captionStyle: "plate" });
 
 // ------------------------------------------------------------------ media ---
@@ -128,7 +128,7 @@ function headerDoc(kit: Kit): DocumentData {
           { label: "Baker 800", link: home("baker-800") },
           { label: "Où acheter", link: home("ou-acheter") },
         ],
-        sticky: true,
+        position: "sticky",
         showSearch: false,
         showAccount: false,
         showCart: false,

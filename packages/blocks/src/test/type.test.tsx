@@ -75,6 +75,11 @@ describe("type settings", () => {
     }
   });
 
+  it("spaces letters wider and lets a heading be as small as body copy", () => {
+    expect(html("Text", { tracking: { base: "wider", lg: "widest" } })).toMatch(/--qb-t-tracking-base:0\.05em.*--qb-t-tracking-lg:0\.1em/);
+    expect(html("Heading", { text, size: { base: "-1" } })).toContain("var(--qb-step-n1");
+  });
+
   it("offers the theme's text shadows", () => {
     const theme = { ...hmFroidTheme, shape: { ...hmFroidTheme.shape, textShadows: [{ id: "soft", name: "Soft" }] } } as unknown as typeof hmFroidTheme;
     const field = toPuckFields(registry.get("Heading")!.fields, "editor", { theme, audience: "merchant" }).shadow as { options: { value: string }[] };
@@ -88,5 +93,12 @@ describe("type settings", () => {
       { role: "heading", weight: hmFroidTheme.typeset.roles.heading.weight, italic: true },
       { role: "body", weight: 300, italic: false },
     ]);
+  });
+});
+
+describe("button trail", () => {
+  it("ties the arrow to the last word and keeps it from screen readers", () => {
+    expect(html("Button", { label: "Plan je intake", trail: "arrow" })).toContain('<span>Plan je intake<span class="qb-button-trail" aria-hidden="true">\u00a0\u2192</span></span>');
+    expect(html("Button", { label: "Plan je intake" })).toContain("<span>Plan je intake</span>");
   });
 });

@@ -457,6 +457,17 @@ export async function listPostCategories(siteId: string): Promise<PostCategoryRe
     .orderBy(asc(blogCategory.name));
 }
 
+/** Categories with at least one post to show in a language, by name. */
+export async function usedPostCategories(siteId: string, filter: Pick<PostFilter, "locale" | "status"> = {}): Promise<PostCategoryRef[]> {
+  return db
+    .selectDistinct({ id: blogCategory.id, name: blogCategory.name, slug: blogCategory.slug })
+    .from(blogCategory)
+    .innerJoin(postCategory, eq(postCategory.blogCategoryId, blogCategory.id))
+    .innerJoin(post, eq(post.id, postCategory.postId))
+    .where(and(eq(blogCategory.siteId, siteId), filter.locale ? eq(post.locale, filter.locale) : undefined, inArray(post.status, filter.status ?? visible())))
+    .orderBy(asc(blogCategory.name));
+}
+
 export async function createPostCategory(scope: Scope, input: { name: string; slug?: string }): Promise<PostCategoryRef> {
   const name = input.name.trim();
   if (!name) throw invalid("name", "Give the category a name.");

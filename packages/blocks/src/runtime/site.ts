@@ -1,14 +1,22 @@
 import type { Theme, Transition } from "@qubo/stylekit";
 import { inSchedule, startEffects } from "./effects";
 import { startChapters } from "./chapters";
+import { startEntrances } from "./entrance";
 import { startMedia } from "./media";
 import { startVideos } from "./video";
 import { startZoom } from "./zoom";
 import { startModeToggle } from "./mode";
 import { startTabs } from "./tabs";
+import { startClusters } from "./cluster";
+import { startGalleries } from "./gallery";
 import { startNav } from "./nav";
 import { startActions } from "./actions";
+import { startApp } from "./app";
 import { startConsent } from "./consent";
+import { startNudges } from "./nudges";
+import { startReviews } from "./reviews";
+import { startBooking } from "./booking";
+import { startIntro } from "./intro";
 import { createTransition, type TransitionRun, type TransitionTheme } from "./transition";
 import { pageTransitionId, type PageSettings } from "../page-settings";
 
@@ -96,9 +104,13 @@ function startTransitions(win: Window, theme: TransitionTheme, t: Transition | n
     const came = theme.motion.transitions.find((x) => x.id === arrivingId) ?? t;
     if (came) {
       const run = createTransition(themeHost(doc), came, { theme, covered: true, reduced });
+      html.setAttribute("data-qb-covered", "");
       const since = record?.t ?? Date.now();
       void Promise.race([Promise.all([loaded(win), sleep(since + came.minVisible - Date.now())]), sleep(MAX_HOLD)])
-        .then(() => run.uncover())
+        .then(() => {
+          html.removeAttribute("data-qb-covered");
+          return run.uncover();
+        })
         .then(() => run.remove());
     }
   }
@@ -191,7 +203,8 @@ export function mayArriveCovered(theme: Pick<Theme, "motion"> | undefined): bool
 export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined): () => void {
   const doc = win.document;
   const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const stops: (() => void)[] = [startNav(doc), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startActions(doc, { still: reduced || theme?.motion.profile === "none" }), startConsent(doc)];
+  const still = reduced || theme?.motion.profile === "none";
+  const stops: (() => void)[] = [startNav(doc, { still }), startMedia(doc), startVideos(doc), startZoom(doc), startChapters(doc), startModeToggle(doc), startTabs(doc), startClusters(doc, { still }), startGalleries(doc), startActions(doc, { still }), startConsent(doc), startApp(doc), startReviews(doc, { still }), startBooking(doc)];
 
   // A scheduled site-wide effect is rendered hidden; switch it on inside its window.
   doc.querySelectorAll<HTMLElement>('[data-effect-scope="page"][data-effect-schedule]').forEach((el) => {
@@ -199,6 +212,7 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
     if (inSchedule({ enabled: true, from, to })) el.dataset.effectLive = "true";
     else el.remove();
   });
+  stops.push(startIntro(doc, theme?.motion.intro));
   const fx = startEffects(doc, { reduced });
   stops.push(() => fx.stop());
   if (!reduced) stops.push(startDecor(doc));
@@ -209,6 +223,9 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
     doc.documentElement.removeAttribute("data-qb-arriving");
     doc.getElementById("qb-arrival")?.remove();
   }
+  // After the transition, which says whether the page is still covered.
+  if (!still) stops.push(startEntrances(doc));
+  stops.push(startNudges(doc));
 
   return () => stops.forEach((s) => s());
 }

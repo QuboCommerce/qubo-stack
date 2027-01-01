@@ -7,12 +7,13 @@ const hiddenRanges = [
   ["tablet", "(min-width: 768px) and (max-width: 1023px)"],
   ["desktop", "(min-width: 1024px)"],
 ] as const;
+const apart = `${card}:where(:not([data-join]))`;
 /** Cards that follow each other keep a gap; a section hidden at a width does not count as a neighbour there. */
 const cardGaps = [
-  `${card} + ${card} { ${gap} }`,
+  `${card} + ${apart} { ${gap} }`,
   ...hiddenRanges.map(([device, query]) => {
     const hidden = `[data-hide-${device}="true"]`;
-    return `@media ${query} { ${card}${hidden} + ${card} { margin-top: 0; } ${card} + ${hidden} + ${card} { ${gap} } }`;
+    return `@media ${query} { ${card}${hidden} + ${card} { margin-top: 0; } ${card} + ${hidden} + ${apart} { ${gap} } }`;
   }),
 ].join("\n");
 
@@ -36,12 +37,15 @@ export const baseCss = /* css */ `
   box-sizing: border-box;
 }
 
+/* The line height of a block's type step. Not inherited: it belongs to the element that carries the size. */
+@property --${p}-type-leading { syntax: "*"; inherits: false; }
+
 /* ---- typography roles -------------------------------------------------- */
 .${p}-font-display, .${p}-font-heading, .${p}-font-body, .${p}-font-accent, .${p}-font-mono {
   font-family: var(--${p}-font-role);
   font-weight: var(--${p}-font-role-weight);
   letter-spacing: var(--${p}-font-role-tracking);
-  line-height: var(--${p}-font-role-leading);
+  line-height: var(--${p}-type-leading, var(--${p}-font-role-leading));
   text-transform: var(--${p}-font-role-case);
   font-style: var(--${p}-font-role-style, inherit);
 }
@@ -88,6 +92,7 @@ ${["display", "heading", "body", "accent", "mono"]
   letter-spacing: var(--${p}-btn-tracking);
   font-size: var(--${p}-step-0);
   line-height: 1.2;
+  min-height: var(--${p}-btn-min-h, auto);
   text-decoration: none;
   cursor: pointer;
   background: var(--${p}-btn-bg, var(--${p}-primary));
@@ -108,6 +113,40 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-button[data-emphasis="outline"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-text); --${p}-btn-border: currentColor; border-width: max(1px, var(--${p}-btn-border-width)); }
 .${p}-button[data-emphasis="ghost"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
 .${p}-button[data-emphasis="link"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-link); padding-inline: 0; box-shadow: none; text-decoration: underline; text-underline-offset: 0.25em; }
+.${p}-button[data-emphasis="soft"] { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / var(--${p}-btn-soft, 0.18)); --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
+.${p}-button[data-emphasis="soft"]:hover { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / calc(var(--${p}-btn-soft, 0.18) + 0.1)); }
+.${p}-button { text-shadow: var(--${p}-btn-text-shadow, inherit); }
+.${p}-button:where(:not([data-emphasis="soft"], [data-emphasis="ghost"], [data-emphasis="link"])) { border-color: var(--${p}-btn-line, var(--${p}-btn-border, transparent)); }
+.${p}-button:where([data-emphasis="primary"], :not([data-emphasis])) {
+  --${p}-btn-fill: var(--${p}-btn-gradient, var(--${p}-btn-bg, var(--${p}-primary)));
+  background: var(--${p}-btn-fill) border-box;
+}
+/*
+ * Shine: a cone of light under a plate that leaves the edge free. The light is a square three
+ * button heights wide; its centre slides from one end of the button to the other while it turns.
+ * Paint containment clips it to the button's corners and gives the two layers their own stack.
+ */
+.${p}-button:where([data-emphasis="primary"], [data-emphasis="secondary"], :not([data-emphasis])) { contain: var(--${p}-btn-shine-contain, none); }
+.${p}-button:where([data-emphasis="primary"], [data-emphasis="secondary"], :not([data-emphasis]))::before {
+  content: var(--${p}-btn-shine, none);
+  position: absolute; z-index: -2; top: -100%; left: 0; height: 300%; aspect-ratio: 1; translate: -33.333% 0;
+  background: conic-gradient(from 225deg, transparent, var(--${p}-btn-shine-color, transparent) 90deg, transparent 90deg);
+  filter: blur(2px); pointer-events: none;
+  animation:
+    ${p}-shine-slide var(--${p}-btn-shine-duration, 0ms) ease-in-out infinite alternate,
+    ${p}-shine-turn calc(var(--${p}-btn-shine-duration, 0ms) * 2) linear infinite;
+}
+.${p}-button:where([data-emphasis="primary"], [data-emphasis="secondary"], :not([data-emphasis]))::after {
+  content: var(--${p}-btn-shine, none);
+  position: absolute; z-index: -1; inset: 0; padding: var(--${p}-btn-shine-size, 0); border-radius: inherit; pointer-events: none;
+  background: var(--${p}-btn-fill, var(--${p}-btn-bg)) content-box;
+  box-shadow: inset 0 -8px 10px color-mix(in srgb, var(--${p}-btn-shine-color, transparent) 12%, transparent);
+  transition: box-shadow var(--${p}-duration-base) var(--${p}-ease);
+}
+.${p}-button:hover::after { box-shadow: inset 0 -6px 10px color-mix(in srgb, var(--${p}-btn-shine-color, transparent) 25%, transparent); }
+.${p}-button:active::after { box-shadow: inset 0 -10px 10px color-mix(in srgb, var(--${p}-btn-shine-color, transparent) 25%, transparent); }
+@keyframes ${p}-shine-slide { to { left: 100%; translate: -66.667% 0; } }
+@keyframes ${p}-shine-turn { 15%, 35% { rotate: 90deg; } 65%, 85% { rotate: 270deg; } 100% { rotate: 360deg; } }
 
 /* ---- section chrome ---------------------------------------------------- */
 .${p}-section {
@@ -152,17 +191,29 @@ ${["display", "heading", "body", "accent", "mono"]
 @media (max-width: 767px) { [data-hide-mobile="true"] { display: none !important; } }
 @media (min-width: 768px) and (max-width: 1023px) { [data-hide-tablet="true"] { display: none !important; } }
 @media (min-width: 1024px) { [data-hide-desktop="true"] { display: none !important; } }
+/* The installed app or the browser around it. The Studio is always a browser, so there both stay visible. */
+@media (display-mode: standalone), (display-mode: minimal-ui) { :root:not([data-${p}-canvas]) [data-hide-standalone="true"] { display: none !important; } }
+@media not all and (display-mode: standalone) { @media not all and (display-mode: minimal-ui) { :root:not([data-${p}-canvas], [data-${p}-display="standalone"]) [data-hide-browser="true"] { display: none !important; } } }
+/* Set by a script before first paint, for older iPhones that do not answer the media query. */
+:root[data-${p}-display="standalone"] [data-hide-standalone="true"] { display: none !important; }
 
 /* ---- page frame: sections as cards on a canvas. The var() fallbacks repeat the defaults of FrameSchema. */
 /* With viewport-fit=cover the page reaches under the notch; this keeps its content where it was. */
 :where([data-frame]) { padding-inline: var(--${p}-safe-left, 0px) var(--${p}-safe-right, 0px); }
+/* No header or footer to do it: an app screen keeps its own content clear of the notch and the home indicator. */
+[data-page-kind="app"] { box-sizing: border-box; padding-block: var(--${p}-safe-top, 0px) var(--${p}-safe-bottom, 0px); }
 .${p}-section[data-shape="card"] {
   margin-inline: var(--${p}-frame-gutter, var(--${p}-gap-sm));
-  border-radius: var(--${p}-frame-card-radius, var(--${p}-radius-xl));
+  border-radius: var(--${p}-section-radius, var(--${p}-frame-card-radius, var(--${p}-radius-xl)));
   box-shadow: var(--${p}-frame-card-shadow, none);
 }
 .${p}-section[data-corners="top"], .${p}-section[data-corners="none"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .${p}-section[data-corners="bottom"], .${p}-section[data-corners="none"] { border-top-left-radius: 0; border-top-right-radius: 0; }
+${card}[data-gutter="none"] { margin-inline: 0; }
+/* Joined cards: no corners where they meet, and the lower one's shadow stays off the upper one. */
+${card}:has(+ ${card}[data-join]) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+${card} + ${card}[data-join] { border-top-left-radius: 0; border-top-right-radius: 0; }
+${card} + ${card}[data-join][data-clip] { clip-path: inset(0 -100vmax -100vmax); }
 /* \`clip\`, not \`hidden\`: a scroll container would break sticky children and view() timelines. */
 .${p}-section[data-clip] { overflow: clip; }
 .${p}-section[data-shape="card"] > :is(.${p}-section-bg, .${p}-section-gradient, .${p}-effect) { border-radius: inherit; }
@@ -175,6 +226,10 @@ ${cardGaps}
 @keyframes ${p}-blur { from { opacity: 0; filter: blur(8px); } }
 @keyframes ${p}-mask { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes ${p}-slide { from { opacity: 0; transform: translateX(calc(-1 * var(--${p}-entrance-distance) * 2)); } }
+/* From the start or the end of the line, so they mirror in right-to-left languages. */
+@keyframes ${p}-slide-start { from { opacity: 0; transform: translateX(calc(-30px * var(--${p}-inline-dir, 1))); } }
+@keyframes ${p}-slide-end { from { opacity: 0; transform: translateX(calc(30px * var(--${p}-inline-dir, 1))); } }
+[dir="rtl"] { --${p}-inline-dir: -1; }
 @supports (animation-timeline: view()) {
   [data-entrance]:not([data-entrance="none"]) {
     animation: var(--${p}-entrance-name) linear both;
@@ -188,15 +243,29 @@ ${cardGaps}
 [data-entrance="blur"] { --${p}-entrance-name: ${p}-blur; }
 [data-entrance="mask"] { --${p}-entrance-name: ${p}-mask; }
 [data-entrance="slide"] { --${p}-entrance-name: ${p}-slide; }
+[data-entrance="slide-start"] { --${p}-entrance-name: ${p}-slide-start; }
+[data-entrance="slide-end"] { --${p}-entrance-name: ${p}-slide-end; }
+
+/* Elements enter once, in their own time: on load here, and runtime/entrance.ts holds the ones still off screen.
+   \`backwards\` only, so nothing of the animation stays on the element afterwards. */
+.${p}-enter, .${p}-enter-items > * {
+  --${p}-entrance-distance: 30px;
+  animation: var(--${p}-enter-name) var(--${p}-enter-time, 600ms) var(--${p}-ease) var(--${p}-enter-delay, 0ms) backwards;
+}
+.${p}-enter-items > .${p}-enter-none { animation: none; }
+/* An element waiting beside its place must not widen the page on phones. */
+[data-theme]:has(.${p}-enter-x) { overflow-x: clip; }
+@media print { .${p}-enter, .${p}-enter-items > * { animation: none !important; } }
 
 /* ---- decor: marks on word ranges (data-decor = preset id, data-decor-kind) */
 .${p}-decor { position: relative; white-space: nowrap; }
 .${p}-decor[data-decor-kind] { z-index: 0; }
 /* Text and background marks may wrap like the words they colour; SVG marks keep the phrase on one line. */
-.${p}-decor:is([data-decor-kind="color"], [data-decor-kind="gradient"], [data-decor-kind="underline"], [data-decor-kind="marker"]) {
+.${p}-decor:is([data-decor-kind="color"], [data-decor-kind="gradient"], [data-decor-kind="underline"], [data-decor-kind="marker"], [data-decor-kind="italic"]) {
   white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 [data-decor-kind="color"] { color: var(--${p}-decor-color); }
+[data-decor-kind="italic"] { font-style: italic; }
 [data-decor-kind="gradient"] {
   background: linear-gradient(90deg, var(--${p}-decor-color), var(--${p}-accent-text));
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -326,10 +395,69 @@ html[data-qb-intro-seen] .${p}-intro-screen:not([data-contained]) { display: non
 @keyframes ${p}-intro-door-end { to { transform: translate3d(101%, 0, 0); } }
 @keyframes ${p}-intro-done { to { visibility: hidden; } }
 
+/* staged intro: opening (media, or the cover itself), cover, brand exit, reveal. The inline script opens it,
+   runtime/intro.ts moves data-stage on. Without scripts nothing shows. */
+.${p}-intro-screen[data-staged][data-stage] { display: none; animation: none; overflow: hidden; pointer-events: auto; touch-action: none; }
+html[data-${p}-intro-stage] .${p}-intro-screen[data-staged][data-stage], .${p}-intro-screen[data-staged][data-stage][data-contained] { display: grid; }
+.${p}-intro-screen[data-staged][data-contained] { --${p}-intro-h: 100cqh; }
+.${p}-intro-screen[data-staged][data-stage] .${p}-intro-door[data-side] { animation: none; }
+.${p}-intro-media { position: absolute; inset: 0; background: var(--${p}-background); }
+.${p}-intro-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.${p}-intro-screen[data-staged] .${p}-intro-brand {
+  max-width: min(70%, calc(0.9 * var(--${p}-intro-w, 100vw) / max(1, var(--${p}-intro-to)))); scale: var(--${p}-intro-to); animation: none;
+}
+.${p}-intro-screen[data-staged] .${p}-intro-seam { animation: none; }
+.${p}-intro-links {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;
+  padding: calc(2.5rem + env(safe-area-inset-top, 0px)) 1rem calc(7.5rem + env(safe-area-inset-bottom, 0px)); color: var(--${p}-text);
+  font-family: var(--${p}-font-body, inherit); font-weight: 500; font-size: 0.625rem; line-height: 1.5; visibility: hidden; opacity: 0; transition: opacity 0.3s ease, visibility 0.3s;
+}
+.${p}-intro-links > div { display: flex; justify-content: space-evenly; gap: 1rem; }
+.${p}-intro-links a { flex: 1; padding: 1rem 0.25rem; margin-block: -1rem; text-align: center; color: inherit; text-decoration: none; }
+.${p}-intro-links a:hover { opacity: 0.8; }
+.${p}-intro-links a:focus-visible { outline: 2px solid currentColor; outline-offset: -0.5rem; }
+.${p}-intro-screen[data-media] .${p}-intro-links { color: var(--${p}-ink-light); }
+.${p}-intro-screen:is([data-stage="media"], [data-stage="cover"]:not([data-media])) .${p}-intro-links { visibility: visible; opacity: 1; }
+@media (min-width: 640px) { .${p}-intro-screen:not([data-contained]) .${p}-intro-links { font-size: 0.875rem; } }
+@media (min-width: 768px) { .${p}-intro-screen:not([data-contained]) .${p}-intro-links { font-size: 1rem; padding-block: 6rem 11rem; } }
+.${p}-intro-screen[data-contained] .${p}-intro-links { font-size: 0.5rem; gap: 0.25rem; padding: 1rem 0.5rem; }
+.${p}-intro-screen[data-contained] .${p}-intro-links a { padding-block: 0; margin-block: 0; pointer-events: none; }
+.${p}-intro-screen[data-staged][data-contained] .${p}-intro-brand { width: calc(20cqw * var(--${p}-intro-scale, 1)); }
+
+.${p}-intro-screen[data-stage="media"] :is(.${p}-intro-door, .${p}-intro-brand, .${p}-intro-seam) { visibility: hidden; }
+.${p}-intro-screen[data-staged][data-media][data-stage="cover"] .${p}-intro-door[data-side] { animation: ${p}-intro-fade-in var(--${p}-intro-cover) ease-out both; }
+.${p}-intro-screen[data-staged][data-stage="cover"] .${p}-intro-brand {
+  animation: ${p}-intro-fade-in calc(var(--${p}-intro-cover) * 0.5) ease-out both, ${p}-intro-brand-scale var(--${p}-intro-cover) ease-out both;
+}
+.${p}-intro-screen[data-staged][data-stage="cover"] .${p}-intro-seam { animation: ${p}-intro-seam calc(var(--${p}-intro-cover) * 0.5) var(--${p}-intro-ease) calc(var(--${p}-intro-cover) * 0.35) both; }
+.${p}-intro-screen:is([data-stage="brand-exit"], [data-stage="reveal"]) .${p}-intro-media { display: none; }
+.${p}-intro-screen[data-staged][data-stage="brand-exit"] .${p}-intro-brand { animation: ${p}-intro-fade-out var(--${p}-intro-brand-exit) ease-in-out both; }
+.${p}-intro-screen[data-staged][data-stage="brand-exit"][data-brand-exit="fly-up"] .${p}-intro-brand { animation-name: ${p}-intro-fly-up; }
+.${p}-intro-screen[data-staged][data-stage="brand-exit"] .${p}-intro-seam { animation: ${p}-intro-fade-out var(--${p}-intro-brand-exit) ease-out both; }
+.${p}-intro-screen[data-stage="reveal"]:not([data-brand-exit="none"]) :is(.${p}-intro-brand, .${p}-intro-seam) { visibility: hidden; }
+.${p}-intro-screen[data-staged][data-stage="reveal"] { pointer-events: none; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-brand-exit="none"] :is(.${p}-intro-brand, .${p}-intro-seam) { animation: ${p}-intro-fade-out calc(var(--${p}-intro-duration) * 0.4) ease-in both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="fade"] { animation: ${p}-intro-fade-out var(--${p}-intro-duration) var(--${p}-intro-ease) both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="lift"] { animation: ${p}-intro-lift var(--${p}-intro-duration) var(--${p}-intro-ease) both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="doors"] .${p}-intro-door[data-side] { animation: ${p}-intro-door-start var(--${p}-intro-duration) var(--${p}-intro-ease) both; }
+.${p}-intro-screen[data-staged][data-stage="reveal"][data-exit="doors"] .${p}-intro-door[data-side="end"] { animation-name: ${p}-intro-door-end; }
+@keyframes ${p}-intro-fade-in { from { opacity: 0; } }
+@keyframes ${p}-intro-brand-scale { from { scale: var(--${p}-intro-from); } }
+@keyframes ${p}-intro-fly-up { to { opacity: 0; scale: calc(var(--${p}-intro-to) * 0.6); transform: translateY(calc(var(--${p}-intro-h, 100vh) * -0.4)); } }
+
+/* The page waits: no scroll under the opening, and the header comes in once the intro is gone. */
+html[data-${p}-intro-stage]:not([data-${p}-intro-stage="reveal"]) { overflow: hidden; }
+html[data-${p}-intro-stage] .${p}-section[data-block="SiteHeader"] { visibility: hidden; }
+html[data-${p}-intro-stage] .${p}-site-header { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .${p}-intro-screen { display: none; }
+  .${p}-intro-screen[data-staged][data-stage][data-contained] { display: none; }
   [data-entrance] { animation: none !important; }
+  .${p}-enter, .${p}-enter-items > * { animation: none !important; }
   .${p}-button { transition: none; }
+  .${p}-button::before { animation: none; }
+  .${p}-button::after { transition: none; }
   [data-decor-animate] > .${p}-decor-mark, [data-decor-animate] { animation: none !important; }
   [data-effect-kind="aurora"]::before, [data-effect-kind="aurora"]::after { animation: none; }
   [data-art-motion] { animation: none !important; }

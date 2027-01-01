@@ -18,14 +18,14 @@ The site is then resolved in this order:
 
 | Route | Source |
 | --- | --- |
-| `/sitemap.xml` | `GET /v1/render/sitemap`: home, published pages (with titles), and with `catalog` the collections and products, with `blog` the published posts (each in its own language only) |
+| `/sitemap.xml` | `GET /v1/render/sitemap`: home, published pages (with titles), and with `catalog` the collections and products, with `blog` the `/blog` page and the published posts (each in its own language only) |
 | `/robots.txt` | Blocks everything on dev/preview hosts, otherwise points at the sitemap |
 | `<link rel=canonical>` | Primary verified domain + path, query dropped |
 | `<title>` | `<page> \| <site title>`; the site title is Settings > Business & SEO (else the site name). The home page carries its Studio title or the site title alone |
 | `<meta name=description>` | Page or product description, else the site description from Business & SEO, else General |
 | Icons, `referrer` | `siteHead` in `lib/seo.tsx`. Icons come from the theme Brand; an SVG mark is also the Safari `mask-icon`, in the primary colour. Phone numbers and addresses keep the browser's default auto-linking |
 | `og:image` | The page, product or collection image, else the theme Brand `ogImage` |
-| JSON-LD | `lib/seo.tsx`. Every page: `Organization`, `WebSite` and, once an address is set, the business (`LocalBusiness` or the chosen subtype) with phone, hours, geo, price range and social profiles (`sameAs`). Products: `Product` with `Offer` / `AggregateOffer`. Products, collections and pages: `BreadcrumbList` |
+| JSON-LD | `lib/seo.tsx`. Every page: `Organization`, `WebSite` and, once an address is set, the business (`LocalBusiness` or the chosen subtype) with phone, hours, geo, price range and social profiles (`sameAs`). Products: `Product` with `Offer` / `AggregateOffer`. Blog posts: `Article` with dates, author, images and publisher. Products, collections, posts and pages: `BreadcrumbList` |
 
 - Non-primary verified domains (and `www.<primary>`) 308 to the primary domain, path kept.
 - A missing page checks the `redirect` table (legacy URLs) before rendering the `not_found` template.
@@ -40,13 +40,52 @@ The site is then resolved in this order:
 - Blocks read the same facts from `ctx.metadata.site.business` on the storefront. The editor canvas does not set it.
 - `<meta name=keywords>` is not emitted: search engines ignore it.
 
+## Reviews
+
+The `Reviews` section (`packages/blocks/src/library/sections/reviews.tsx`) shows a list kept by hand, the reviews of the site's place on Google, or both.
+
+- Google needs the `google_places` integration (Settings > Integrations). `lib/reviews.ts` asks `GET /v1/reviews/google` (`getGoogleReviews`), and only the API calls Google, so a visitor's browser never does.
+- The API asks Google once an hour per place and language. When Google fails it answers with the last good result and tries again after five minutes. Without one, the section shows the list kept by hand.
+- Review content from Google stays in the memory of the API process. Google's terms do not allow storing it, so it is not in the database and the storefront fetches it with `no-store`. A restart starts empty.
+- `mergeReviews` (`library/review-list.ts`) puts the kept list first and drops a kept Google review when the same author is in the live answer. It then applies the lowest rating, the shuffle and the maximum.
+- `AggregateRating` is only in the page when the section's `structuredData` is on (off by default) and Google returned a rating. Turn it on for first-party reviews only.
+- The carousel is a row that scrolls by itself; `runtime/reviews.ts` adds the buttons and autoplay. The editor shows no Google reviews and nothing moves there.
+
+## Online booking
+
+The `Booking` section (`library/sections/booking.tsx`) needs the site's `booking` capability. It shows a widget, a list of services or a button from Salonized, Calendly or another address.
+
+- `library/booking.ts` is the registry: per provider it checks the account and builds the addresses. An "Other address" is framed only when `embedOf` allows its host. Any other https address becomes a button.
+- Salonized has two account names. The widget needs the company id from the salon's widget code (`AJt97...`). The services list and the booking page need the name before `.salonized.com`, which is what the `salonized` integration stores. With only the name, widget mode shows the services list.
+- A section without an account uses the site's `salonized` integration. The API sends that name with the layout, only for sites with `booking`, and blocks read it from `ctx.metadata.booking`.
+- With a cookie banner, everything waits for functional consent behind `consentGate`, with the fallback link beside the button that allows it.
+- `runtime/booking.ts` requests the Salonized script once, when the widget may load. After that it calls `szLoader.init()` for a widget that comes back. The editor never starts it and shows a box of the chosen height.
+
+## Blog pages
+
+| Route | Renders |
+| --- | --- |
+| `/blog` | The `blog` template. Its first `PostList` without a category or tag is the main list: it shows all posts, newest first, `limit` per page |
+| `/blog?category=<slug>` | The main list with only that category, `noindex, follow`, also on `/blog/page/<n>?category=<slug>`. Only when the list shows category buttons (`filter: categories`); an unknown category counts as none |
+| `/blog/page/<n>` | The same template on page n, `noindex, follow`. `/blog/page/1` goes to `/blog`, a page past the end is a 404 |
+| `/blog/<slug>` | The `article` template, filled with the post. `?preview=<token>` shows a draft, never cached and `noindex` |
+
+- Code: `app/sites/[site]/blog/`, `lib/blog-page.tsx`, `lib/posts.ts`. Without the `blog` capability all three are 404.
+- Blocks (`packages/blocks/src/library/sections/blog.tsx`): `PostList`, `RelatedPosts`, `ArticleHeader`, `ArticleBody`, `ArticleGallery`. `loadBlockData` fills the lists; the post itself is `ctx.metadata.data.article`. In the editor the post blocks show a sample post.
+- `ensureBlogTemplates` (`packages/studio/src/provision.ts`) creates the two templates when the Blog feature is switched on, when the Studio lists its views and when the storefront first asks for one. An existing template is never replaced.
+- Category buttons are plain links to `/blog?category=`, so they work without a script. On other pages they lead to the blog page too. They are left out for a list with its own category or tag.
+- On a not-found page Next may draw everything in the browser, where React does not run `<script>` tags. Inline scripts therefore go through `InlineScript` (`packages/blocks/src/inline-script.tsx`).
+- A post lives in one language, so posts have no `hreflang`, and the language switch leads to `/blog` in the other language.
+- The slug `blog` is reserved: a page cannot take it.
+
 ## Blog API
 
-Both need the `blog` capability (404 `not_found` without it). Services: `packages/studio/src/posts.ts`.
+All need the `blog` capability (404 `not_found` without it). Services: `packages/studio/src/posts.ts`.
 
 | Route | Client | Notes |
 | --- | --- | --- |
 | `GET /v1/blog/posts` | `listPosts` | `page`, `limit` (12, max 50), `category` (slug), `tag`, `locale`, `related` (slug of a post: left out, shared categories first, then newest) |
+| `GET /v1/blog/categories` | `listPostCategories` | `locale`; only categories with a published post in that language, by name |
 | `GET /v1/blog/posts/:slug` | `getPost` | `locale`, `preview` (post preview token) |
 
 - A post is one row in one language; slugs are unique per site and language, and there is no fallback to another language. Without `locale` the primary one is used.
@@ -161,6 +200,8 @@ the storefront 404s on them and 302s `/admin*` to the panel. The panel opens the
   up to 3 images or PDFs (10 MB each) per message unless the block's "Visitors can send files" is
   off; the send is then multipart, and `/api/chat/files/<id>` streams a file back only to the
   visitor whose chat it's in. Visitor files are deleted after 30 days unless staff keep them.
+  `status` is a line under the title. `suggestions` shows questions to tap until the first message;
+  a tap sends that question on its own and leaves a draft and its picked files in the form.
 - **E-mail in:** Resend receives mail on `EMAIL_INBOUND_DOMAIN` and calls
   `POST https://api.<base>/webhooks/resend` (event `email.received`, signed with
   `RESEND_WEBHOOK_SECRET`). Mail to `<site-slug>@<domain>` opens an `email` conversation, so a
@@ -191,6 +232,39 @@ carries nothing about it, embeds load directly and Google Analytics never loads.
   on dev hosts, which need an exact match. It never loads on preview hosts or for signed-in staff of
   the site (the `qubo_staff` hint cookie).
 - A theme's Google Fonts stylesheet is not gated. Upload fonts to avoid that request.
+
+## Installable app
+
+Settings > App, stored in `site_settings.app`, off by default. When off, pages have no manifest link
+and `/manifest.webmanifest` and `/app-icon/*` answer 404.
+
+- `/manifest.webmanifest` is made per site and language (`lib/app.ts`). Its `id` and `scope` are `/`,
+  so all languages are one app.
+- `/app-icon/<name>.png` draws the icon as a square PNG (192, 512, 512 maskable, 180 for Apple) on the
+  theme's browser bar colour. The `v` in the address changes with the picture and the colour.
+- `runtime/app.ts` answers the `install-app` action. With a `beforeinstallprompt` it opens the browser's
+  prompt, otherwise the install sheet with the steps for this browser. Inside the app of Instagram,
+  Facebook and others the sheet says which browser to open instead.
+- `?install` at the end of any address opens the sheet, for a QR code or a link in a message.
+- An inline script sets `data-qb-display` (`standalone` or `browser`) on `<html>` before the first paint.
+- The page setting `footer: hide` leaves the site footer off one page, whatever its kind.
+- A page with kind `app` has no header, footer or index listing and stays out of the sitemap.
+- There is no service worker: the installed site needs a connection.
+
+## Screens
+
+Pages on TVs in the venue, made in the admin under Screens (`screen` table, `@qubo/studio`
+`screens.ts`). The TV opens `/screen/<token>`; `/screen` opens the site's default screen.
+
+- `components/screen-player.tsx` shows the page in a frame of exactly 1920 x 1080 or 1080 x 1920 and
+  scales it to the TV. Pages of kind `screen` have no header, footer, overlay, analytics or chat.
+- Every 30 seconds the player asks `/api/screen/<token>/version`. That request is also the "last seen"
+  in the admin. On a new version the next frame loads behind the current one, then they swap.
+- The page also reloads once an hour, because prices change without a publish.
+- Without a connection the current page stays. After a restart of the TV it needs the network.
+- An unknown address, or a page that is not published, shows a neutral notice.
+- `?preview=1` (the preview link in the admin) does not count as "last seen".
+- The plan limit is only checked in the admin. Playback never looks at it.
 
 ## Media
 
@@ -252,5 +326,6 @@ site's `maintenance` template, or a built-in notice with `maintenance_message`, 
 | `QUBO_ADMIN_HOSTS` | Dev admin host override (default `qubo.<host>`) |
 | `ADMIN_SUBDOMAIN` | Admin host prefix (default `qubo`) |
 | `QUBO_REVALIDATE_SECRET` | Verifies publish hooks |
+| `QUBO_GOOGLE_PLACES_URL` | qubo-api: another address for the Google Places API, for tests |
 | `STORAGE_DIR` / `STORAGE_ENDPOINT`… | Media files: local folder, or an S3-compatible bucket (see `.env.example`) |
 | `LEGACY_ASSET_ROOT` | Folder behind `/api/legacy-assets/*` |

@@ -6,14 +6,42 @@ import type { Effect, Theme, Transition } from "@qubo/stylekit";
  * anything else is a preset id from the theme. Pure functions: the storefront,
  * the studio and the browser runtime all resolve a page the same way.
  */
-export type PageSettings = { transition?: string; effect?: string };
+export type PageSettings = { transition?: string; effect?: string; headerTone?: "light" | "dark"; kind?: PageKind };
+
+/**
+ * What surrounds a page. `header`, `footer` and `overlay`: whether the site's own are drawn.
+ * `index`: whether search engines and the visitor's site map may list it.
+ */
+export const pageKinds = {
+  page: { header: true, footer: true, overlay: true, index: true },
+  app: { header: false, footer: false, overlay: true, index: false },
+  /** A TV in the venue: nobody can click, so nothing floats over it either. */
+  screen: { header: false, footer: false, overlay: false, index: false },
+} as const satisfies Record<string, { header: boolean; footer: boolean; overlay: boolean; index: boolean }>;
+export type PageKind = keyof typeof pageKinds;
+
+/** The kind in stored data; anything unknown is an ordinary page. */
+export const pageKind = (value: unknown): PageKind => (typeof value === "string" && Object.hasOwn(pageKinds, value) ? (value as PageKind) : "page");
+
+/** What surrounds this page: its kind, and a page that leaves out the footer on its own. */
+export const pageFrame = (rootProps: unknown) => {
+  const { kind, footer } = (rootProps ?? {}) as Record<string, unknown>;
+  const frame = pageKinds[pageKind(kind)];
+  return { ...frame, footer: frame.footer && footer !== "hide" };
+};
 
 export const PAGE_NONE = "none";
 
 export function pageSettings(rootProps: unknown): PageSettings {
   const p = (rootProps ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
-  return { transition: str(p.transition), effect: str(p.effect) };
+  const kind = pageKind(p.kind);
+  return {
+    transition: str(p.transition),
+    effect: str(p.effect),
+    ...(p.headerTone === "light" || p.headerTone === "dark" ? { headerTone: p.headerTone } : {}),
+    ...(kind === "page" ? {} : { kind }),
+  };
 }
 
 /**
