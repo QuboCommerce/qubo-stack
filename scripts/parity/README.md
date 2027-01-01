@@ -50,13 +50,13 @@ database and the installed Chromium, so it is only valid on the machine that wro
 | `prime` | Cookies, localStorage and sessionStorage per side. `$now` becomes the current timestamp |
 | `settle` | Steps before the shot: `{"wait": ms}`, `{"waitFor": css}`, `{"click": css}`, `{"eval": js}` |
 | `budgets` | Overrides for `compare` and `regress`, see `lib/config.mjs` for the defaults |
-| `accept[]` | `{page, width?, section, type?, why}`. `section` is a region name or index, `type` limits it to `geometry`, `pixels` or `lines`. Reported as accepted by `compare` only |
+| `accept[]` | `{page, width?, section, type?, row?, why}`. `section` is a region name or index, `type` limits it to `geometry`, `pixels` or `lines`. Reported as accepted by `compare` only |
 | `allowFonts` | Font families that may render without a web font |
 | `fontAliases` | `{"reference name": "candidate name"}` in lower case without spaces, for one font file with two names |
 | `reel` | Per side selectors: `menuOpen`, optional `menuClose`, `link` |
 
 `masks` and `hide` entries are a selector for both sides, or `{ref, candidate}`. Mask the same
-box on both sides. Every accepted difference also gets a row in `.plans/lume-deviations.md`.
+box on both sides. Every accepted difference also gets a row in `.plans/lume-deviations.md`. Give the row an id and repeat it in `row`.
 
 ## Inventory
 
