@@ -4,6 +4,8 @@ import { overLume } from "./over-lume";
 import { booking } from "./booking";
 import { contact } from "./contact";
 import { consultGuidelines } from "./consult-guidelines";
+import { treatment } from "./behandeling-gentlemax";
+import { laserRemoval } from "./laser-removal";
 import { toDocument } from "../document";
 import type { MediaKit } from "../media";
 import { pricing } from "./pricing";
@@ -14,10 +16,10 @@ export type PageBuild = (kit: MediaKit) => Promise<DocumentData> | DocumentData;
  * Finished pages by slug; `home` is the home template. A page listed here is
  * rebuilt on every run. The others get a placeholder once and are then left alone.
  */
-export const builders: Record<string, PageBuild> = { "over-lume": overLume, pricing, booking, contact, "consult-guidelines": consultGuidelines };
+export const builders: Record<string, PageBuild> = { "laser-removal": laserRemoval, "behandeling-gentlemax": treatment, "over-lume": overLume, pricing, booking, contact, "consult-guidelines": consultGuidelines };
 
 /** Every page the navigation, the app and the redirects point at. The blog comes from its templates. */
-export const PAGES = ["behandeling-gentlemax", "booking", "pricing", "over-lume", "faq", "contact", "consult-guidelines", "pwa"];
+export const PAGES = ["behandeling-gentlemax", "laser-removal", "booking", "pricing", "over-lume", "faq", "contact", "consult-guidelines", "pwa"];
 
 /** One tall cream card, enough to check the shell around it. */
 export const placeholder = (slug: string, title: string): DocumentData =>

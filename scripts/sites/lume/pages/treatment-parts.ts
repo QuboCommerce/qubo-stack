@@ -22,6 +22,16 @@ export const flush = { base: { ml: 0, mr: 0, mt: 0 } };
 /** Text blocks avoid a short last line; the live site lets it happen. */
 export const plainWrap = ".qb-prose { text-wrap: wrap; }";
 
+/** A full-width section on the brown canvas. The theme has no spotlight in the middle of a section, so sections that have one add it. */
+export const onCanvas = { scheme: "canvas", shape: "band", width: "full", background: { surface: "grain-sand" } };
+export const spotlight = (at: string, alpha: number) => `background-image: radial-gradient(circle at ${at}, rgb(162 121 96 / ${alpha}), transparent 70%);`;
+
+/** Photos have a fine brown edge drawn inside their box. */
+export const pictureBorder = (alpha: number) => `.qb-image { border: 2px solid rgb(138 107 90 / ${alpha}); box-sizing: border-box; border-radius: inherit; }`;
+
+/** Images and videos have no shadow field. */
+export const mediaShadow = ".qb-media-frame { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }";
+
 /** The content column inside a full-width section: a side padding that becomes a fixed width. */
 export const inset = (side: number, width: number, from: Breakpoint = "lg"): TuneSteps => ({
   base: { ml: side, mr: side },
@@ -50,7 +60,10 @@ type TitleOptions = {
   [field: string]: unknown;
 };
 
-export function title(text: string, { level = "h2", size, mb, lines, breaks: lineBreaks, tune, ...fields }: TitleOptions): Block {
+/** Live line heights of a 24px title that becomes 30px. Needed where the same title has one or two lines within one step; such a title is `exact`. */
+export const exactLines = ".qb-heading { line-height: 32px; } @media (min-width: 768px) { .qb-heading { line-height: 36px; } }";
+
+export function title(text: string, { level = "h2", size, mb, lines, exact, breaks: lineBreaks, tune, ...fields }: TitleOptions): Block {
   const gap = typeof mb === "number" ? { base: mb } : mb;
   const count: Steps<number> = { base: 1, ...lines };
   const margins = Object.fromEntries(
@@ -58,7 +71,7 @@ export function title(text: string, { level = "h2", size, mb, lines, breaks: lin
       .filter((bp) => bp === "base" || size[bp] || gap[bp] !== undefined || count[bp] || tune?.[bp])
       .map((bp) => {
         const { size: font, line } = sizes[at(size, bp)];
-        const diff = line - font * (fields.font === "body" ? 1.5 : 1.2);
+        const diff = exact ? 0 : line - font * (fields.font === "body" ? 1.5 : 1.2);
         const round = (n: number) => Math.round(n * 100) / 100;
         return [bp, { mt: round(diff / 2), mb: round(diff * (at(count, bp) - 0.5) + at(gap, bp)), ...tune?.[bp] }];
       }),
@@ -100,6 +113,45 @@ type Cta = {
   extra?: number;
 };
 
+type Banner = {
+  anchorId: string;
+  height: number;
+  glow: number;
+  title: string;
+  titleBreaks?: Parameters<typeof breaks>[1];
+  level?: "h1" | "h2";
+  titleGap: number;
+  text: string;
+  textFields?: Record<string, unknown>;
+  /** Width of the text column from the medium and the large width up. */
+  widths: { md: number; lg: number };
+};
+
+/** A title and one line of text in the middle of a glow on the brown canvas. Titles keep the live line heights, which follow the size. */
+export const banner = (b: Banner): Block =>
+  section(
+    "Section",
+    {
+      align: "top",
+      gap: "none",
+      section: { ...onCanvas, spacingTop: "none", spacingBottom: "none", anchorId: b.anchorId },
+      css: `
+${spotlight("center", b.glow)}
+${plainWrap}
+.qb-heading { line-height: 36px; }
+p { line-height: 28px; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12)); }
+@media (min-width: 640px) { .qb-heading { line-height: 40px; } }
+@media (min-width: 768px) { .qb-heading { line-height: 48px; } }
+`,
+    },
+    [
+      block("Stack", { gap: "none", align: "center", tune: { base: { minHeight: px(b.height), ml: 32, mr: 32 }, md: { width: px(b.widths.md), ml: "auto", mr: "auto" }, lg: { width: px(b.widths.lg) } } }, [
+        block("Heading", { text: b.title, level: b.level ?? "h1", size: { base: "4", sm: "5", md: "6" }, weight: "500", shadow: "soft", align: "center", balance: false, ...(b.titleBreaks ? { breaks: breaks(b.title, b.titleBreaks) } : {}), tune: { base: { mb: b.titleGap } } }),
+        copyText(b.text, { size: { base: "1", md: "2" }, align: "center", ...b.textFields }),
+      ]),
+    ],
+  );
+
 const stacked = (b: Block): Block => ({ ...b, props: { ...b.props, stackOnMobile: true } });
 
 export function ctaSection(c: Cta): Block {
@@ -111,13 +163,13 @@ export function ctaSection(c: Cta): Block {
       gap: "none",
       section: { scheme: "cream", shape: "card", width: "full", corners: { top: false, bottom: false }, anchorId: "cta", ...c.section },
       tune: flush,
-      css: `${actionsCss}${plainWrap}`,
+      css: `${actionsCss}${plainWrap}${c.titleFields.exact ? exactLines : ""}`,
     },
     [
       block("Stack", { gap: "none", align: "top", tune: { base: { ml: 24, mr: 24 }, md: { mt: extra, mb: extra } } }, [
         title(c.title, { weight: "500", align: "center", mb: c.titleGap, ...c.titleFields }),
         copyText(c.text, { align: "center", tone: "80", mb: 32, ...c.textFields }),
-        bigButtons([{ label: c.buttons[0], page: "booking" }, { label: c.buttons[1], page: "pricing" }]),
+        bigButtons([{ label: c.buttons[0], page: "booking" }, { label: c.buttons[1], page: "pricing" }], { base: { maxWidth: px(360) }, sm: { maxWidth: full } }),
         stacked(arrowLinks(c.links.map((l) => ({ label: l.label, page: l.slug })), { base: { mt: 24 } })),
       ]),
     ],

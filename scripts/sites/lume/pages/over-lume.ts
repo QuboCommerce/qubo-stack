@@ -4,11 +4,7 @@ import { escapeHtml, pageCopy } from "../copy";
 import { toDocument } from "../document";
 import type { MediaKit } from "../media";
 import { contactSection } from "./contact-section";
-import { copyText, ctaSection, flush, full, inset, paragraphs, plainWrap, px, title } from "./treatment-parts";
-
-/** The theme has no spotlight in the middle of a section, only one attached to the page; sections that need their own paint the canvas over that one. */
-const onCanvas = { scheme: "canvas", shape: "band", width: "full", background: { surface: "grain-sand" } };
-const spotlight = (at: string, alpha: number) => `background-image: radial-gradient(circle at ${at}, rgb(162 121 96 / ${alpha}), transparent 70%);`;
+import { copyText, ctaSection, flush, full, inset, onCanvas, paragraphs, pictureBorder, plainWrap, px, spotlight, title } from "./treatment-parts";
 
 /** The largest type step is 48px; this title is 60px. */
 const heroCss = `
@@ -16,7 +12,6 @@ ${spotlight("center", 0.5)}
 @media (min-width: 768px) { h1 { font-size: 60px !important; } }
 `;
 
-const pictureBorder = (alpha: number) => `.qb-image { border: 2px solid rgb(138 107 90 / ${alpha}); box-sizing: border-box; border-radius: inherit; }`;
 const technologyCss = `border-radius: 24px 24px 0 0 !important; border-top: 1px solid rgb(162 121 96 / 0.1); ${pictureBorder(0.2)} ${plainWrap}`;
 
 /** The gallery has one grid: the first photo takes a full row in a frame of fixed height, the others are its thumbnails. */
@@ -28,7 +23,7 @@ ${spotlight("center", 0.3)}
 .qb-gallery { --frame: 520px; --thumb: 56px; grid-template-columns: repeat(5, var(--thumb)); justify-content: center; gap: 32px 8px !important; padding: 0 12px 8px; }
 .qb-gallery > li { height: calc(var(--thumb) * 1.2857); margin-top: 8px; }
 .qb-gallery > li:first-child { grid-column: 1 / -1; justify-self: center; display: grid; place-items: center; width: calc(100vw - 24px); height: var(--frame); margin: 0; }
-.qb-gallery > li:first-child img { display: block; width: auto; max-width: 100%; max-height: var(--frame); margin: auto; border-radius: 32px; outline: 2px solid rgb(250 241 226 / 0.4); outline-offset: -2px; box-shadow: 0 0 30px rgb(255 255 255 / 0.45); }
+.qb-gallery > li:first-child img { display: block; width: auto; height: min(var(--frame), (100vw - 28px) * 1.3896 + 4px); box-sizing: border-box; margin: auto; border-radius: 32px; border: 2px solid rgb(250 241 226 / 0.4); box-shadow: 0 0 30px rgb(255 255 255 / 0.45); }
 .qb-gallery > li:not(:first-child) :is(img, figure, button) { height: 100%; aspect-ratio: auto; border-radius: 12px; }
 .qb-gallery > li:nth-child(2) { scale: 1.04; }
 .qb-gallery > li:nth-child(2) img { box-shadow: 0 0 0 2px rgb(250 241 226); }
