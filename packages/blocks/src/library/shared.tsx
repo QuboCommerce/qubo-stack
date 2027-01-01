@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { mapResponsive, type Anchor, type NodeRoot, type Responsive } from "../core";
+import { breakpointNames, type Breakpoint } from "@qubo/stylekit";
+import { mapResponsive, valueAt, type Anchor, type NodeRoot, type Responsive } from "../core";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -18,11 +19,13 @@ export function anchorFlex(anchor: Anchor, direction: "column" | "row") {
   return { justifyContent: map[main], alignItems: map[cross] };
 }
 
-/** `anchorFlex` for an alignment that may differ per breakpoint. */
-export const anchorSteps = (align: Responsive<Anchor>, direction: "column" | "row") => ({
-  justify: mapResponsive(align, (a) => anchorFlex(a, direction).justifyContent),
-  items: mapResponsive(align, (a) => anchorFlex(a, direction).alignItems),
-});
+/** `anchorFlex` where the alignment, the direction or both differ per breakpoint. Widths that change nothing are left out. */
+export function anchorSteps(align: Responsive<Anchor>, direction: Responsive<"column" | "row">) {
+  const at = (bp: Breakpoint) => anchorFlex(valueAt(align, bp), valueAt(direction, bp));
+  const pick = (key: keyof ReturnType<typeof anchorFlex>) =>
+    Object.fromEntries(breakpointNames.filter((bp, i) => i === 0 || at(bp)[key] !== at(breakpointNames[i - 1]!)[key]).map((bp) => [bp, at(bp)[key]])) as Responsive<string>;
+  return { justify: pick("justifyContent"), items: pick("alignItems") };
+}
 
 export function anchorParts(anchor: Anchor): ["start" | "center" | "end", "start" | "center" | "end"] {
   const v = anchor.startsWith("top") ? "start" : anchor.startsWith("bottom") ? "end" : "center";

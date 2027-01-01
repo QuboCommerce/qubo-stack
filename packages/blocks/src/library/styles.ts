@@ -1,6 +1,7 @@
 import { linkActions, type LinkAction } from "../core/fields";
 import { headerBarCss, headerRailCss } from "./header-css";
 import { typeCss } from "./type";
+import { frameCss } from "./frame";
 import { responsivePropertyCss, stepRules, stepVarRegistrations } from "../core/responsive";
 
 /** Actions the site runtime always answers; their triggers show from the first paint. The others wait for a feature to register. */
@@ -74,13 +75,21 @@ ${stepRules("cols", { base: 1, md: 2, lg: 3 }, (cols, bp) => `.qb-rail { grid-au
 }
 .qb-button[data-size="sm"] { font-size: var(--qb-step-n1); padding: calc(var(--qb-btn-py) * 0.7) calc(var(--qb-btn-px) * 0.75); }
 .qb-button[data-size="lg"] { font-size: var(--qb-step-1); padding: calc(var(--qb-btn-py) * 1.25) calc(var(--qb-btn-px) * 1.25); }
+.qb-button:is([data-size="sm"], [data-size="lg"]) { min-height: auto; }
+.qb-button[data-size="xl"] { min-height: 48px; padding-block: 0.5em; }
+.qb-button[data-size="2xl"] { min-height: 56px; padding-block: 0.5em; padding-inline: calc(var(--qb-btn-px) * 1.25); font-size: var(--qb-step-1); }
+/* A square around the icon, as high as the same button with a label. */
+.qb-button[data-icon-only] { position: relative; aspect-ratio: 1; padding-inline: 0; min-width: calc(1lh + 2 * var(--qb-btn-py)); }
+.qb-button[data-icon-only][data-size="xl"] { min-width: 48px; }
+.qb-button[data-icon-only][data-size="2xl"] { min-width: 56px; }
 .qb-button-group { display: flex; flex-wrap: wrap; align-items: center; }
 @media (max-width: 767px) { .qb-stack-mobile { flex-direction: column; align-items: stretch; } .qb-stack-mobile .qb-button { width: 100%; } }
 .qb-figure { display: flex; flex-direction: column; gap: var(--qb-gap-2xs); }
 .qb-figure figcaption { font-size: var(--qb-step-n1); }
 .qb-image, .qb-video { display: block; width: 100%; height: auto; }
 .qb-video, .qb-embed { width: 100%; border: 0; object-fit: cover; }
-.qb-media-frame { position: relative; overflow: hidden; border-radius: var(--qb-frame-radius, 0); isolation: isolate; }
+${frameCss}
+.qb-media-frame { position: relative; overflow: hidden; isolation: isolate; }
 .qb-image[data-blend="multiply"] { mix-blend-mode: multiply; }
 .qb-media-frame:has(> .qb-image[data-blend], > .qb-media-link > .qb-image[data-blend]) { isolation: auto; background-color: var(--qb-blend-plate, transparent); }
 .qb-media-frame[data-ratio] :is(.qb-image, .qb-video) { height: 100%; }
@@ -250,9 +259,6 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-card-link:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; border-radius: inherit; }
 
 /* ---- video player ------------------------------------------------------- */
-.qb-media-frame:has(> .qb-video[data-shadow="sm"]) { box-shadow: var(--qb-shadow-sm, none); }
-.qb-media-frame:has(> .qb-video[data-shadow="md"]) { box-shadow: var(--qb-shadow-md, none); }
-.qb-media-frame:has(> .qb-video[data-shadow="lg"]) { box-shadow: var(--qb-shadow-lg, none); }
 .qb-video-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: var(--qb-gap-xs); padding: var(--qb-gap-md); }
 .qb-video-overlay:not([data-puck-dropzone]) { pointer-events: none; }
 .qb-video-overlay > * { max-width: 100%; pointer-events: auto; }
@@ -1388,7 +1394,6 @@ ${stepRules("cluster-w", { base: "300px" }, (w) => `.qb-cluster-stage { --qb-clu
 }
 /* The turn is on the face and the card itself stays flat, so two turned cards never cut through each other. */
 .qb-cluster-face { width: 100%; height: 100%; overflow: hidden; transform: rotateX(var(--qb-slot-rx)) rotateY(var(--qb-slot-ry)); transition: transform var(--qb-duration-slow) var(--qb-ease), translate var(--qb-duration-base) var(--qb-ease); }
-.qb-cluster-face[data-border] { border: 1px solid color-mix(in oklab, currentColor 20%, transparent); }
 .qb-cluster-face > img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
 .qb-cluster[data-live] { cursor: pointer; }
 .qb-cluster[data-live] :is(.qb-cluster-card, .qb-cluster-face) { transition-duration: 1s; transition-timing-function: cubic-bezier(0.35, 1, 0.5, 1); }

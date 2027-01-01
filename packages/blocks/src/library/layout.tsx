@@ -34,7 +34,7 @@ export const Stack = defineBlock({
   migrate: { 2: toResponsive("gap", "align") },
   render: ({ items: Items, direction, gap: g, align, wrap, maxWidth, ...own }, ctx) => {
     const enter = entranceStyle(own, ctx);
-    const responsive = responsiveStyle({ gap: mapResponsive(g, gap), ...anchorSteps(align, direction.base as "column" | "row") });
+    const responsive = responsiveStyle({ gap: mapResponsive(g, gap), ...anchorSteps(align, direction) });
     const style = {
       ...stepVars("dir", direction),
       ...responsive.style,
@@ -60,19 +60,22 @@ export const Grid = defineBlock({
       group: "layout",
       default: { base: 1, md: 2, lg: 3 },
     }),
-    gap: f.step("space", { label: "Gap", default: "md" }),
+    gap: f.responsive(f.step("space", { label: "Gap", default: "md" })),
     alignItems: f.select(["stretch", "start", "center", "end"], { label: "Vertical alignment", default: "stretch", group: "layout" }),
     itemEntrance: f.group(entranceFields, { label: "Entrance of each item", group: "style" }),
   },
+  version: 2,
+  migrate: { 2: toResponsive("gap") },
   render: ({ items: Items, columns, gap: g, alignItems, itemEntrance }, ctx) => {
     const enter = entranceStyle(itemEntrance, ctx, "items");
+    const responsive = responsiveStyle({ gap: mapResponsive(g, gap) });
     const style = {
       ...stepVars("cols", columns),
-      gap: gap(g),
+      ...responsive.style,
       alignItems,
       ...enter.style,
     } as CSSProperties;
-    return <Items {...slotRoot(ctx)} className={cx("qb-grid", enter.className)} style={style} />;
+    return <Items {...slotRoot(ctx)} className={cx("qb-grid", responsive.className, enter.className)} style={style} />;
   },
 });
 

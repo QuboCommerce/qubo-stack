@@ -1,7 +1,8 @@
 import { breakpointNames, breakpoints } from "@qubo/stylekit";
 import type { CSSProperties } from "react";
 import { defineBlock, f, imgSource, mapResponsive, nodeRoot, resolveMedia, stepVars, type Responsive } from "../core";
-import { aspectOptions, Empty, radiusOptions } from "./shared";
+import { frameFields, frameStyle, toFrame } from "./frame";
+import { aspectOptions, cx, Empty } from "./shared";
 
 /** Average card width in px. */
 const cardWidths = { sm: 200, md: 300, lg: 400, xl: 500 } as const;
@@ -132,9 +133,7 @@ export const ImageCluster = defineBlock({
       ),
     ),
     aspect: f.select(aspectOptions, { label: "Aspect ratio", default: "auto", group: "style" }),
-    radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
-    shadow: f.select(["none", "sm", "md", "lg"], { label: "Shadow", default: "md", group: "style" }),
-    border: f.toggle({ label: "Border", group: "style" }),
+    ...frameFields({ shadow: "md" }),
     spread: f.number({ label: "Spread", default: 65, min: 0, max: 100, step: 1, unit: "%", group: "layout", description: "How far apart the cards stand. Below 80 they overlap." }),
     depth: f.toggle({ label: "Depth", default: true, group: "layout", description: "One card larger and in front, the others smaller and behind." }),
     swapDepth: f.toggle({ label: "Swap front and back", group: "layout", description: "With three: the sides in front, the middle behind." }),
@@ -168,6 +167,8 @@ export const ImageCluster = defineBlock({
     ),
     interval: f.duration({ label: "Time between swaps", default: 8000, min: 2000, max: 20000 }),
   },
+  version: 2,
+  migrate: { 2: toFrame },
   render: ({ images, size, aspect, radius, shadow, border, spread, depth, swapDepth, drop, parallax, tilt, tiltX, tiltY, hover, rotate, interval }, ctx) => {
     const cards = images.flatMap(({ image }) => resolveMedia(image, ctx.metadata) ?? []).slice(0, 4);
     if (!cards.length) return <Empty label="Choose images" ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
@@ -176,6 +177,7 @@ export const ImageCluster = defineBlock({
     const layout = clusterLayout(ratios, { spread, depth, swapDepth, drop, parallax });
     const largest = Math.max(...layout.slots.map((s) => s.s));
     const moves = cards.length > 1;
+    const face = frameStyle({ radius, shadow, border });
     return (
       <div
         {...nodeRoot(ctx)}
@@ -219,11 +221,7 @@ export const ImageCluster = defineBlock({
                   } as CSSProperties
                 }
               >
-                <div
-                  className="qb-cluster-face"
-                  data-border={border || undefined}
-                  style={{ borderRadius: `var(--qb-radius-${radius})`, boxShadow: shadow !== "none" ? `var(--qb-shadow-${shadow}, none)` : undefined }}
-                >
+                <div className={cx("qb-cluster-face", face.className)} style={face.style}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     {...imgSource(card.src, sizesOf(size, layout.fit, share), card.width)}

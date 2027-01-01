@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { defineBlock, f, linkTarget, nodeRoot, spaceStepNames, whatsappHref, type RenderMetadata } from "../core";
 import { IconGlyph } from "./icons";
 import { Empty } from "./shared";
+import { trackingField, trackingStyle } from "./type";
 
 const platforms = [
   { value: "instagram", label: "Instagram", icon: "instagram", brand: "linear-gradient(135deg, #833ab4, #e1306c, #f77737)", profile: "https://www.instagram.com/" },
@@ -50,12 +51,14 @@ export const SocialLinks = defineBlock({
     size: f.select(["sm", "md", "lg"], { label: "Size", default: "md", group: "style" }),
     tone: f.select([{ value: "default", label: "Text colour" }, { value: "muted", label: "Muted" }, { value: "accent", label: "Link colour" }], { label: "Colour", default: "default", group: "style" }),
     gap: f.select([{ value: "auto", label: "Standard" }, ...spaceStepNames], { label: "Space between links", default: "auto", group: "layout", display: "select" }),
+    tracking: trackingField("Letter spacing of the names"),
     labelShadow: f.preset("textShadow", { label: "Shadow under the names" }),
   },
-  render: ({ items, look, size, tone, gap, labelShadow }, ctx) => {
+  render: ({ items, look, size, tone, gap, tracking, labelShadow }, ctx) => {
     const links = items.map((item) => ({ ...item, href: socialHref(item.platform, item.url), of: platforms.find((p) => p.value === item.platform)! })).filter((l) => l.href || ctx.isEditing);
     if (!links.length) return <Empty label="Add a social link" ctx={ctx} root={nodeRoot(ctx)} />;
     const spaced = gap === "auto" ? {} : { "data-gap": "", style: { "--qb-social-gap": `var(--qb-gap-${gap})` } as CSSProperties };
+    const name = trackingStyle(tracking);
     return (
       <ul {...nodeRoot(ctx)} className="qb-social" data-look={look} data-size={size} data-tone={tone} {...spaced}>
         {links.map(({ href, label, icon, of }, i) => (
@@ -68,7 +71,7 @@ export const SocialLinks = defineBlock({
               ) : (
                 <IconGlyph name={icon || of.icon} size="1.25em" />
               )}
-              {look !== "icon" ? <span data-text-shadow={labelShadow || undefined}>{label || of.label}</span> : null}
+              {look !== "icon" ? <span className={name.className} style={name.style} data-text-shadow={labelShadow || undefined}>{label || of.label}</span> : null}
             </a>
           </li>
         ))}

@@ -410,7 +410,7 @@ describe("decor", () => {
     const v1 = { id: "Heading-1", text: "Le froid professionnel", highlight: "froid", level: "h2", _v: 1 };
     const { data } = migrateDocument({ root: { props: {} }, content: [{ type: "Heading", props: v1 }] }, registry);
     const props = data.content[0]!.props as Record<string, unknown>;
-    expect(props._v).toBe(3);
+    expect(props._v).toBe(registry.get("Heading")!.version);
     expect(props.highlight).toBeUndefined();
     expect(props.decor).toEqual({ preset: "accent", match: "froid", ranges: [] });
     expect(renderToString(heading.component({ ...v1, puck: { metadata: { theme: hmFroidTheme } } }) as never)).toContain(
@@ -568,9 +568,9 @@ describe("media modifiers", () => {
   const image = { url: "https://example.com/a.jpg", alt: "Oven" };
 
   it("wraps images in a frame carrying shape, parallax and reveal", () => {
-    const out = render("Image", { image, mask: "arch", parallax: "subtle", reveal: "rise", hover: "zoom", radius: "md" });
+    const out = render("Image", { image, mask: "arch", parallax: "subtle", reveal: "rise", hover: "zoom", radius: { step: "md" } });
     expect(out).toMatch(/class="qb-figure" data-reveal="rise" data-hover="zoom"/);
-    expect(out).toMatch(/class="qb-media-frame" data-mask="arch" data-parallax="subtle"/);
+    expect(out).toMatch(/class="qb-media-frame qb-frame" data-mask="arch" data-parallax="subtle"/);
     expect(out).toContain("--qb-frame-radius:var(--qb-radius-md)");
     expect(out).toContain('class="qb-image"');
   });

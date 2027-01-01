@@ -75,7 +75,6 @@ const responsiveProperties = {
   aspect: "aspect-ratio",
   height: "height",
   leading: "--qb-type-leading",
-  tracking: "letter-spacing",
   radius: "--qb-frame-radius",
   columns: "grid-template-columns",
   "section-pt": "--qb-section-pt",
