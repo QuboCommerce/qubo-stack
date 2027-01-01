@@ -1,6 +1,7 @@
 import type { DocumentData } from "@qubo/blocks";
 import { block, section } from "../../lib/build";
 import { home } from "./home";
+import { article, blog } from "./blog";
 import { overLume } from "./over-lume";
 import { booking } from "./booking";
 import { contact } from "./contact";
@@ -15,10 +16,13 @@ import { pricing } from "./pricing";
 export type PageBuild = (kit: MediaKit) => Promise<DocumentData> | DocumentData;
 
 /**
- * Finished pages by slug; `home` is the home template. A page listed here is
+ * Finished pages by slug; `home`, `blog` and `article` are templates. A page listed here is
  * rebuilt on every run. The others get a placeholder once and are then left alone.
  */
-export const builders: Record<string, PageBuild> = { "laser-removal": laserRemoval, "behandeling-gentlemax": treatment, "over-lume": overLume, pricing, booking, contact, "consult-guidelines": consultGuidelines, faq, home };
+export const builders: Record<string, PageBuild> = { "laser-removal": laserRemoval, "behandeling-gentlemax": treatment, "over-lume": overLume, pricing, booking, contact, "consult-guidelines": consultGuidelines, faq, home, blog, article };
+
+/** Builders that fill a template and not a page. */
+export const TEMPLATES = ["home", "blog", "article"];
 
 /** Every page the navigation, the app and the redirects point at. The blog comes from its templates. */
 export const PAGES = ["behandeling-gentlemax", "laser-removal", "booking", "pricing", "over-lume", "faq", "contact", "consult-guidelines", "pwa"];

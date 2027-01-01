@@ -21,7 +21,7 @@
     "video:not([poster])",
     {"candidate": "#results video"},
     {"ref": "main.z-10 > div > div > section > div.relative > div:not(.text-center):not(.flex)", "candidate": "#reviews .qb-reviews"},
-    {"ref": "main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 > .w-full, main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 img", "candidate": "#hero [data-parity-mask]"}
+    {"ref": "main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 > .w-full, main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 img", "candidate": "#hero .qb-article-cover"}
   ],
   "reel": {
     "ref": {"menuOpen": "[data-slot=sheet-trigger]", "link": "header a[href='/over-lume']"},
@@ -67,7 +67,18 @@
     {"page": "/", "section": "hero", "type": "pixels", "width": 768, "why": "the live button row has wider shadows around the shining button"},
     {"page": "/", "section": "hero", "type": "pixels", "width": 1024, "why": "the live button row has wider shadows around the shining button"},
     {"page": "/", "section": "footer", "type": "geometry", "why": "the live footer box sits inside the page gutter here, its texts are in the same place"},
-    {"page": "/", "section": "footer", "type": "pixels", "why": "compared from another left edge, see the geometry row"}
+    {"page": "/", "section": "footer", "type": "pixels", "why": "compared from another left edge, see the geometry row"},
+    {"page": "/blog", "section": "hero", "type": "geometry", "why": "the three category buttons under the intro are missing: the storefront has no category filter"},
+    {"page": "/blog", "section": "hero", "type": "pixels", "why": "the three category buttons under the intro are missing: the storefront has no category filter, so the glow sits higher"},
+    {"page": "/blog", "section": "page", "type": "geometry", "why": "the site footer shows here, and the category buttons are missing"},
+    {"page": "/blog", "section": "posts", "type": "pixels", "why": "the category and the date share one pill, and the cards have no reading time, icons or featured badge"},
+    {"page": "/blog", "section": "cta", "type": "pixels", "why": "fine edge of the shining button and the grain behind it"},
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "page", "type": "geometry", "why": "the site footer shows here"},
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "article", "type": "geometry", "why": "the share row is a card of its own, joined under the text; together they have the live height and corners"},
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "article", "type": "pixels", "why": "the wave behind the first lines has another outline", "width": 430},
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "hero", "type": "pixels", "why": "one cover in place of the fan of three pictures, and no icons by the date"},
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "related", "type": "pixels", "why": "the live cards were still fading in when captured"},
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "cta", "type": "pixels", "why": "the glow fades out before the footer in place of ending at the page edge"}
   ],
   "pages": [
     {
@@ -178,7 +189,8 @@
         {"name": "header", "kind": "layout", "ref": "header"},
         {"name": "hero", "kind": "image", "ref": "main.min-h-screen > section:nth-of-type(1)"},
         {"name": "article", "kind": "text", "ref": "main.min-h-screen > section:nth-of-type(2)"},
-        {"name": "related", "kind": "image", "ref": "main.min-h-screen > section:nth-of-type(3)"}
+        {"name": "related", "kind": "image", "ref": "main.min-h-screen > section:nth-of-type(3) .grid", "candidate": "#related .qb-grid"},
+        {"name": "cta", "kind": "text", "ref": "main.min-h-screen > section:nth-of-type(3) > div:nth-of-type(2)", "candidate": "#cta .qb-container"}
       ]
     },
     {

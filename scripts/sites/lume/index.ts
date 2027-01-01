@@ -24,14 +24,15 @@ import {
 import { and, eq, isNull } from "drizzle-orm";
 import { readJson, readPage, readShell } from "./content";
 import { importMedia } from "./media";
-import { builders, PAGES, placeholder } from "./pages";
+import { builders, PAGES, placeholder, TEMPLATES } from "./pages";
+import { writePosts } from "./posts";
 import { footerDocument, headerDocument, overlayDocument } from "./shell";
 import { LOCALE, writeBusiness, writeIntegrations, writeKnowledge, writeRedirects, writeSettings } from "./settings";
 import { filledTheme } from "./theme";
 
 const SLUG = process.env.LUME_SITE_SLUG || "lume-laser";
 const LABEL = "Lumé build";
-/** `--only home,faq`: media and these documents, nothing else. */
+/** `--only home,faq,posts`: media and these documents, nothing else. */
 const only = process.argv.includes("--only") ? (process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : null;
 const wanted = (slug: string) => !only || only.includes(slug);
 
@@ -85,9 +86,14 @@ async function main() {
   console.log(`  media: ${(kit.bytes / 1e6).toFixed(1)} MB, ${kit.added} new files, fonts ${kit.fonts.map((f) => `${f.family} (${f.files.length})`).join(", ")}`);
   if (!only) await writeTheme(scope, filledTheme(kit, shell));
 
-  const [homeTemplate] = await db.select({ documentId: template.documentId }).from(template).where(and(eq(template.siteId, ids.siteId), eq(template.resourceKind, "home"))).limit(1);
-  if (!homeTemplate) throw new Error("The site has no home template");
-  if (wanted("home")) await writeDocument(scope, homeTemplate.documentId, "home", builders.home ? await builders.home(kit) : placeholder("home", shell.siteName));
+  if (wanted("posts")) console.log(`  ${await writePosts(scope, kit)} posts written`);
+
+  const templates = await db.select({ kind: template.resourceKind, documentId: template.documentId }).from(template).where(eq(template.siteId, ids.siteId));
+  for (const kind of TEMPLATES.filter(wanted)) {
+    const row = templates.find((t) => t.kind === kind);
+    if (!row) throw new Error(`The site has no ${kind} template`);
+    await writeDocument(scope, row.documentId, kind, await builders[kind]!(kit));
+  }
 
   const existing = await listPages(scope);
   for (const slug of PAGES.filter(wanted)) {
