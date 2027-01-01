@@ -71,3 +71,4 @@ export * from "./portal";
 export * from "./ai";
 export * from "./integrations";
 export * from "./screens";
+export * from "./composer";

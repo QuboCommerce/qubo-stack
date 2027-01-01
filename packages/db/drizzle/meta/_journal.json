@@ -239,6 +239,13 @@
       "when": 1798716342373,
       "tag": "0033_screens",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798804764802,
+      "tag": "0034_composer",
+      "breakpoints": true
     }
   ]
 }
