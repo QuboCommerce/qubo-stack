@@ -1310,6 +1310,73 @@ as drawn; that rule must match `contenteditable`. Lasting check:
 `sh .scratch/lume/t3-run.sh node .scratch/lume/inline-edit-check.mjs`. Run parity `regress`
 one at a time or from a private output folder.
 
+### 78. Screens with a per-plan quota (2026-12-31)
+
+A `screen` row holds a token, a page, an orientation and the site default (migration 0033).
+`/screen/<token>` plays a page of kind `screen` in a frame of exactly 1920 x 1080 or
+1080 x 1920, scaled to the TV, without header, footer, overlay, consent, chat or analytics;
+`/screen` plays the site's default. The player asks for the version every 30 seconds, which is
+also the "last seen" in the admin. `screensPerSite` (Free 1, Starter 3, Growth 6, Agency
+unlimited) is optional in the licence with a default of 1 and is checked inside the insert
+transaction. Screens over the limit keep playing; their settings are locked. **Release
+order:** instances first, then the portal branch `ali/feat-screens-quota` in `qubo-portal`
+(pushed, not merged). An instance on older code may reject the new licence and fall back to
+Free. Not built: playlists, schedules, QR code, offline caching.
+
+### 79. Studio settings panel, and the assistant's names (2027-01-01)
+
+The fields panel is built from the block registry, not Puck's field list. `core/panel.ts`
+holds the model (tabs from `meta.group`, changed values, summaries, search) without React;
+`components/studio/panel/**` draws it. Section Chrome fields sort into the same four tabs,
+Fine-tune closes Layout, the CSS box is on Advanced for builders. Breakpoint markers and the
+toolbar viewport share one state. A new field kind needs a case in `Control`
+(`panel/controls.tsx`) and, if its value is not plain, in `isChanged` and `valueText`. Every
+control must be disabled or `inert` when read-only. Rich text links are stored as
+`page:<slug>` and resolved at render by `core/body-links.ts`. The Studio assistant is not
+built yet; its place is the **Composer** and the agent that answers is **Qubit** (design in
+`.plans/lume-04-site-studio.md`: one Qubit, threads per document, one run per document,
+never publishes). One name per thing: no `v2`, `new`, `old` or `legacy` in names.
+
+### 80. AI providers (2027-01-01)
+
+Providers are entries in `packages/ai/src/index.ts`: request rules plus capabilities
+(`streaming`, `tools`). Features check `featureSupport`. OpenAI, Anthropic, Google Gemini,
+Meta, Mistral, xAI, Groq, OpenRouter and a custom OpenAI-compatible address are listed;
+each was checked against its documentation and a live invalid-key request, never with a real
+key. Tool calling, plain and streamed, works for both wire formats; callers using tools must
+send `Completion.turn` back unchanged. A saved key is bound to its provider and address.
+`AiError.code` maps to `studio.ai.errors.*`.
+
+### 81. Blocks and fields added for Lumé (2027-01-01)
+
+`SiteHeader` measures (logo, bar, links, buttons) are fields that write attributes only when
+they differ from the default. `Accordion`, `Table` and `Callout` are element blocks;
+`AccordionItems` is the only accordion implementation and `Faq` renders through it. `Tabs`
+and `SocialLinks` have a tiles look; the `Gallery` spotlight switches the main picture.
+Pictures, videos and cluster cards share `frameFields` (corners, shadow, border); `f.length`
+holds a theme step or exact px, and a bare value of a responsive field means every width.
+Section cards can override corners and side space and `join` the card above (colour
+continues, surfaces restart per section). Theme type steps carry a line height, button
+styles a least height and soft strength. `Reviews` has `showSources`, `dots`, `clamp`;
+`PostList` a category filter (plain links, filtered views are `noindex`); `ArticleHeader` a
+back link; pages a `footer: show | hide` setting. Inline scripts must use `InlineScript`,
+because a dynamic `notFound()` is rendered in the browser, where React does not run
+`<script>` tags. `{year}` in legal lines breaks regression baselines every January.
+
+### 82. Lumé Laser on dev (2027-01-01)
+
+The second customer site (owner Naim, Lumé Group BV) is built by
+`scripts/sites/lume/index.ts` from private content in `.private/lume` (never committed):
+theme `lume`, 74 assets, shell, settings and thirteen routes on
+`lume-laser.dev.by-ali.dev`. `--only` takes page slugs, template kinds and `posts`. Reruns
+are idempotent but overwrite Studio edits. The clinic TV plays the page `clinic-screen`
+through the default screen at `/screen`. Parity against the live site is measured with
+`node scripts/parity/run.mjs compare lume`; accepted differences are in the `accept` list of
+`scripts/parity/targets/lume.json` and in `.plans/lume-deviations.md`, all pending Ali's
+approval. Open at the time of writing: header 0.7 to 2 percent off at desktop widths,
+phone footer about 1.8 percent, 27 builder CSS boxes across the site, and the dev storefront
+running out of memory under page-heavy runs. Nothing of this is on a customer instance yet.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub
