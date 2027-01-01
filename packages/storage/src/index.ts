@@ -29,6 +29,8 @@ export const FILE_TYPES: Record<string, TypeRule> = {
   webp: { mime: "image/webp", kind: "image", sniff: (b) => ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP") },
   avif: { mime: "image/avif", kind: "image", sniff: (b) => ascii(b, 4, "ftypavi") },
   svg: { mime: "image/svg+xml", kind: "image", sniff: isSvg },
+  /** Browser tab icons. Never resized: it holds its own sizes. */
+  ico: { mime: "image/x-icon", kind: "image", sniff: (b) => b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0 },
   mp4: { mime: "video/mp4", kind: "video", sniff: (b) => ascii(b, 4, "ftyp") },
   mov: { mime: "video/quicktime", kind: "video", sniff: isMov },
   webm: { mime: "video/webm", kind: "video", sniff: (b) => b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 },
@@ -56,7 +58,7 @@ const MAX_DOCUMENT_BYTES = 20e6;
 /** Where a file is going decides what it may be. */
 export const UPLOAD_PROFILES = {
   /** Site media library: images, short videos and plain documents, public. Office files stay out until they have a story. */
-  media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "mp4", "webm", "mov", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: MAX_IMAGE_BYTES, video: MAX_VIDEO_BYTES, document: MAX_DOCUMENT_BYTES } },
+  media: { types: ["jpg", "png", "gif", "webp", "avif", "svg", "ico", "mp4", "webm", "mov", "pdf", "txt", "md", "csv", "json"], maxBytes: { image: MAX_IMAGE_BYTES, video: MAX_VIDEO_BYTES, document: MAX_DOCUMENT_BYTES } },
   /** Font files for the theme, public: a page loads them by URL. */
   fonts: { types: ["woff2", "woff", "ttf", "otf"], maxBytes: { image: 0, video: 0, document: 5e6 } },
   /** Files a visitor sends in chat: small, private, temporary. */

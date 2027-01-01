@@ -19,6 +19,15 @@ describe("checkFile", () => {
     expect(checkFile("media", "photo.jpeg", jpg).ok).toBe(true);
     expect(checkFile("media", "icon.svg", bytes('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')).ok).toBe(true);
   });
+  test("takes a tab icon as it is, in the library only", () => {
+    const ico = bytes(0, 0, 1, 0, 1, 0);
+    expect(checkFile("media", "favicon.ico", ico)).toEqual({ ok: true, file: { ext: "ico", mime: "image/x-icon", kind: "image" } });
+    expect(checkFile("media", "favicon.ico", png)).toEqual({ ok: false, problem: "content" });
+    expect(checkFile("chat", "favicon.ico", ico)).toEqual({ ok: false, problem: "type" });
+    const url = mediaUrl("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "ico");
+    expect(assetIdFromUrl(url)).toBe("22222222-2222-2222-2222-222222222222");
+    expect(mediaVariantUrl(url, 160)).toBeNull();
+  });
   test("rejects renamed files, wrong profiles, empty and huge files", () => {
     expect(checkFile("media", "evil.png", bytes("<html><script>"))).toEqual({ ok: false, problem: "content" });
     expect(checkFile("chat", "icon.svg", bytes("<svg/>"))).toEqual({ ok: false, problem: "type" });
