@@ -43,6 +43,8 @@ export function presetList(kind: PresetKind, theme: Theme | undefined): { id: st
       return theme.motion.transitions;
     case "textShadow":
       return theme.shape.textShadows;
+    case "shadow":
+      return theme.shape.shadows;
   }
 }
 
@@ -144,6 +146,7 @@ function editorField(def: AnyFieldDef, ctx: EditorFieldContext): Field {
         ...(def.max !== undefined ? { max: def.max } : {}),
       } as Field;
     }
+    case "length":
     case "breaks":
     case "tune":
       return { type: "custom", label, render: () => null as never } as Field;

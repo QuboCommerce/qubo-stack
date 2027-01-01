@@ -1,7 +1,7 @@
 import type { Breakpoint, Theme } from "@qubo/stylekit";
 import type { BlockRegistry } from "./define";
 import { getPath, slotPaths } from "./document";
-import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LinkValue, MediaValue, SlotNode } from "./fields";
+import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LengthValue, LinkValue, MediaValue, SlotNode } from "./fields";
 import { presetList } from "./puck";
 import { isResponsive, valueAt } from "./responsive";
 import { isTuned, tuneAt, type TuneValue } from "./tune";
@@ -173,6 +173,10 @@ function valueText(def: AnyFieldDef, value: unknown, ctx: SummaryContext): strin
       return "";
     case "list":
       return Array.isArray(value) && value.length ? ctx.words.items(value.length) : "";
+    case "length": {
+      const length = value as LengthValue;
+      return "px" in length ? `${length.px} px` : length.step;
+    }
     case "step":
     case "icon":
     case "anchorId":

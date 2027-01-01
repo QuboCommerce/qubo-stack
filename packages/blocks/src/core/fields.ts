@@ -1,6 +1,6 @@
-import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, LinkSchema, spaceSteps, typeSteps, type Breakpoint, type LinkKind } from "@qubo/stylekit";
+import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, LinkSchema, RadiusStepOrPx, SpaceStepOrPx, spaceSteps, typeSteps, type Breakpoint, type LinkKind } from "@qubo/stylekit";
 import { z } from "zod";
-import type { Responsive } from "./responsive";
+import { isBare, isResponsive, mapResponsive, type Responsive } from "./responsive";
 import { CUSTOM_CSS_MAX, sanitizeCss, tuneValueSchema, type TuneValue } from "./tune";
 
 /**
@@ -50,6 +50,10 @@ export type SelectDef<V extends string = string> = Def<
 >;
 export type StepScale = "space" | "type";
 export type StepDef = Def<"step", string, { scale: StepScale; steps: readonly string[] }>;
+/** A step of a theme scale, or an exact number of px. `null` follows what `empty` names. */
+export type LengthScale = "gap" | "radius";
+export type LengthValue = SpaceStepOrPx | RadiusStepOrPx;
+export type LengthDef = Def<"length", LengthValue | null, { scale: LengthScale; empty?: string }>;
 export const anchorPoints = [
   "top-left",
   "top",
@@ -139,7 +143,7 @@ export type DurationDef = Def<"duration", number, { min: number; max: number }>;
 export type EasingDef = Def<"easing", string>;
 
 /** Theme preset lists a field can point at. */
-export const presetKinds = ["gradient", "surface", "decor", "effect", "transition", "textShadow"] as const;
+export const presetKinds = ["gradient", "surface", "decor", "effect", "transition", "textShadow", "shadow"] as const;
 export type PresetKind = (typeof presetKinds)[number];
 const presetSources: Record<PresetKind, string> = {
   gradient: "surfaces.gradients",
@@ -148,6 +152,7 @@ const presetSources: Record<PresetKind, string> = {
   effect: "effects.presets",
   transition: "motion.transitions",
   textShadow: "shape.textShadows",
+  shadow: "shape.shadows",
 };
 /**
  * A preset id from the theme. "" = none or inherit, per `empty`; with
@@ -173,6 +178,7 @@ export type AnyFieldDef =
   | ToggleDef
   | SelectDef<any>
   | StepDef
+  | LengthDef
   | AnchorDef
   | SchemeRefDef
   | TokenRefDef
@@ -329,6 +335,20 @@ export const f = {
       meta: { group: "layout", ...m },
       scale,
       steps,
+    };
+  },
+
+  /** A theme step or exact px. With `empty` the field may be left unset (`null`). */
+  length(scale: LengthScale, o: Opts<LengthValue | null, { empty?: string }> = {}): LengthDef {
+    const m = meta(o, scale === "gap" ? "Spacing" : "Corners");
+    const value: z.ZodType<LengthValue> = scale === "gap" ? SpaceStepOrPx : RadiusStepOrPx;
+    return {
+      kind: "length",
+      schema: describe(o.empty ? value.nullable() : value, m),
+      default: o.default ?? (o.empty ? null : scale === "gap" ? { step: "md" } : { step: "lg" }),
+      meta: { group: "style", ...m },
+      scale,
+      ...(o.empty ? { empty: o.empty } : {}),
     };
   },
 
@@ -564,6 +584,8 @@ export const f = {
 
 // ---------------------------------------------------------------- utils ---
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
 /** Object schema that fills missing props from field defaults. */
 export function objectSchema(fields: FieldMap) {
   const shape: Record<string, z.ZodType> = {};
@@ -589,7 +611,11 @@ export function fillDefaults(fields: FieldMap, props: Record<string, unknown> | 
   for (const [key, def] of Object.entries(fields)) {
     const v = out[key];
     if (v === undefined) out[key] = structuredClone(def.default);
-    else if (def.kind === "responsive" && typeof v !== "object") out[key] = { base: v };
+    else if (def.kind === "responsive") {
+      const steps = isBare(v) ? { base: v } : v;
+      const { inner } = def;
+      out[key] = inner.kind === "group" && isResponsive(steps) ? mapResponsive(steps, (step) => (isObject(step) ? fillDefaults(inner.fields, step) : step)) : steps;
+    }
     else if (def.kind === "group" && v && typeof v === "object") out[key] = fillDefaults(def.fields, v as Record<string, unknown>);
     else if (def.kind === "list" && Array.isArray(v))
       out[key] = v.map((it) => (it && typeof it === "object" ? fillDefaults(def.item, it as Record<string, unknown>) : it));

@@ -1,4 +1,4 @@
-import { deepMerge, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
+import { mergeProps, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
 import { breakpointNames } from "@qubo/stylekit";
 import { fillDefaults, isTranslatable, type AnyFieldDef, type FieldMap, type LinkValue, type MediaValue, type SlotContent, type SlotNode } from "./fields";
 
@@ -181,8 +181,8 @@ export function instantiate(registry: BlockRegistry, type: string, opts: { prese
   if (!def) throw new Error(`Unknown block type "${type}"`);
   const preset = opts.preset ? def.presets.find((p) => p.id === opts.preset) : undefined;
   if (opts.preset && !preset) throw new Error(`Unknown preset "${opts.preset}" for ${type}`);
-  let props = deepMerge(structuredClone(def.defaults) as Record<string, unknown>, preset?.props);
-  props = { ...fillDefaults(def.fields, deepMerge(props, opts.props)), _v: def.version };
+  let props = mergeProps(def.fields, structuredClone(def.defaults) as Record<string, unknown>, preset?.props);
+  props = { ...fillDefaults(def.fields, mergeProps(def.fields, props, opts.props)), _v: def.version };
   const node: SlotNode = { type, props: { ...props, id: newNodeId(type) } };
   return withIds(node, registry);
 }
