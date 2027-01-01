@@ -184,6 +184,12 @@ export function ButtonsPage({ theme, update, mode }: { theme: Theme; update: (fn
                     </Field>
                     <SliderField label={t("paddingSides")} value={b.paddingX} min={1} max={12} step={0.1} onChange={(v) => setButton(b.id, { paddingX: v }, `bpx:${b.id}`)} />
                     <SliderField label={t("paddingHeight")} value={b.paddingY} min={1} max={8} step={0.1} onChange={(v) => setButton(b.id, { paddingY: v }, `bpy:${b.id}`)} />
+                    <Field label={t("minHeight")} hint={t("minHeightHint")}>
+                      <ToggleGroup type="single" variant="outline" size="sm" value={b.size} onValueChange={(v) => v && setButton(b.id, { size: v as ButtonStyle["size"] })} className="w-full" aria-label={t("minHeight")}>
+                        {(["md", "xl", "2xl"] as const).map((k) => <ToggleGroupItem key={k} value={k} className="flex-1 text-xs">{t(`minHeights.${k}`)}</ToggleGroupItem>)}
+                      </ToggleGroup>
+                    </Field>
+                    <SliderField label={t("softAlpha")} hint={t("softAlphaHint")} value={Math.round(b.softAlpha * 100)} min={0} max={100} format={(v) => `${v}%`} onChange={(v) => setButton(b.id, { softAlpha: v / 100 }, `bsa:${b.id}`)} />
                     <SliderField label={t("letterSpacing")} value={b.tracking} min={-0.05} max={0.2} step={0.01} format={(v) => `${v.toFixed(2)}em`} onChange={(v) => setButton(b.id, { tracking: v }, `btr:${b.id}`)} />
                     <Field label={t("allCaps")} inline>
                       <Switch checked={b.uppercase} onCheckedChange={(uppercase) => setButton(b.id, { uppercase })} aria-label={t("allCaps")} />

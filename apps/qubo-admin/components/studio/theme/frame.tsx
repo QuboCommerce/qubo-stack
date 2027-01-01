@@ -1,6 +1,6 @@
 "use client";
 
-import { SurfaceLayers, valueAt, type Responsive } from "@qubo/blocks";
+import { SurfaceLayers, valueAt, type LengthScale, type LengthValue, type Responsive } from "@qubo/blocks";
 import {
   applyMix,
   breakpoints,
@@ -8,76 +8,36 @@ import {
   frameLengthPx,
   normalizeRef,
   parseColor,
-  radiusSteps,
-  spaceSteps,
   tokenHex,
   type Frame,
   type Mode,
-  type RadiusStepOrPx,
   type Shadow,
-  type SpaceStep,
-  type SpaceStepOrPx,
   type Theme,
 } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BreakpointSteps, useCanvasBreakpoint } from "../breakpoint-steps";
+import { LengthControl } from "../length-control";
 import { Field, Group, TokenSelect } from "./controls";
 import { ThemeScope } from "./preview";
 import { swatchLayers } from "./surface-presets";
 
 const NONE = "__none";
-const EXACT = "__px";
-
-type Scale = "gap" | "radius";
-type Length = SpaceStepOrPx | RadiusStepOrPx;
-const stepsOf = { gap: Object.keys(spaceSteps) as SpaceStep[], radius: radiusSteps };
-const maxPx = { gap: 400, radius: 200 };
 
 /** Viewport width the current breakpoint is previewed at. */
 const previewWidth = (bp: keyof typeof breakpoints) => breakpoints[bp] || 375;
 
-/** A length per screen width: the theme's scale first, an exact number of px when the scale has no match. */
-function LengthField({ theme, label, hint, scale, value, onChange }: { theme: Theme; label: string; hint?: string; scale: Scale; value: Responsive<Length>; onChange: (v: Responsive<Length>) => void }) {
-  const t = useTranslations("studio.theme.frame");
+/** A length per screen width. */
+function LengthField({ theme, label, hint, scale, value, onChange }: { theme: Theme; label: string; hint?: string; scale: LengthScale; value: Responsive<LengthValue>; onChange: (v: Responsive<LengthValue>) => void }) {
   const { breakpoint } = useCanvasBreakpoint();
-  const current = valueAt(value, breakpoint);
-  const px = (v: Length) => frameLengthPx(theme, v, scale, previewWidth(breakpoint));
-  const set = (v: Length) => onChange({ ...value, [breakpoint]: v });
-  const exact = "px" in current;
   return (
     <div data-frame-field={label}>
       <Field label={label} hint={hint}>
-        <div className="flex gap-2">
-          <Select value={exact ? EXACT : current.step} onValueChange={(v) => set(v === EXACT ? { px: Math.min(maxPx[scale], Math.round(px(current))) } : ({ step: v } as Length))}>
-            <SelectTrigger size="sm" className="h-8 min-w-0 flex-1 text-xs" aria-label={label}><SelectValue /></SelectTrigger>
-            <SelectContent position="popper" className="max-h-80">
-              {stepsOf[scale].map((step) => (
-                <SelectItem key={step} value={step} className="text-xs">
-                  {step === "none" ? t("none") : step === "full" ? t("full") : t("step", { step, px: Math.round(px({ step } as Length)) })}
-                </SelectItem>
-              ))}
-              <SelectSeparator />
-              <SelectItem value={EXACT} className="text-xs">{t("exact")}</SelectItem>
-            </SelectContent>
-          </Select>
-          {exact && (
-            <Input
-              type="number"
-              min={0}
-              max={maxPx[scale]}
-              value={current.px}
-              aria-label={t("exactOf", { field: label })}
-              className="h-8 w-20 text-xs"
-              onChange={(e) => set({ px: Math.min(maxPx[scale], Math.max(0, Number(e.target.value) || 0)) })}
-            />
-          )}
-        </div>
+        <LengthControl theme={theme} label={label} scale={scale} width={previewWidth(breakpoint)} value={valueAt(value, breakpoint)} onChange={(v) => v && onChange({ ...value, [breakpoint]: v })} />
       </Field>
       <BreakpointSteps label={label} value={value} onChange={onChange} />
     </div>
@@ -127,7 +87,7 @@ function FrameMiniature({ theme, mode }: { theme: Theme; mode: Mode }) {
   const { frame } = theme;
   const width = previewWidth(breakpoint);
   const share = (px: number) => `${(px / width) * 100}cqw`;
-  const length = (value: Responsive<Length>, scale: Scale) => share(Math.min(frameLengthPx(theme, valueAt(value, breakpoint), scale, width), width));
+  const length = (value: Responsive<LengthValue>, scale: LengthScale) => share(Math.min(frameLengthPx(theme, valueAt(value, breakpoint), scale, width), width));
   const cards = frame.mode === "cards";
   const shadow = theme.shape.shadows.find((s) => s.id === frame.shadow);
   const card: CSSProperties = cards
@@ -194,12 +154,12 @@ export function FramePage({ theme, update, mode }: { theme: Theme; update: (fn: 
   const t = useTranslations("studio.theme.frame");
   const { frame } = theme;
   const set = (patch: Partial<Frame>, key?: string) => update((th) => ({ ...th, frame: { ...th.frame, ...patch } }), key);
-  const length = (name: "gutter" | "gap" | "radius" | "viewportRadius", scale: Scale) => ({
+  const length = (name: "gutter" | "gap" | "radius" | "viewportRadius", scale: LengthScale) => ({
     theme,
     scale,
     label: t(name),
-    value: frame[name] as Responsive<Length>,
-    onChange: (v: Responsive<Length>) => set({ [name]: v }, `frame:${name}`),
+    value: frame[name] as Responsive<LengthValue>,
+    onChange: (v: Responsive<LengthValue>) => set({ [name]: v }, `frame:${name}`),
   });
   const first = theme.palette[0]!.id;
   const last = theme.palette.at(-1)!.id;

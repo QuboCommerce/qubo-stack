@@ -177,7 +177,7 @@ function ComposerRow({ theme, entry, box, at, onChange }: { theme: Theme; entry:
           <ThemeScope theme={theme} mode={themeMode(theme)} className="overflow-hidden rounded-md px-3 py-3" style={{ background: "var(--qb-background)", color: "var(--qb-heading)" }}>
             {box ? (
               <Fitted width={box.width}>
-                <p data-composer-text style={{ ...box.style, margin: 0, textWrap: active.length ? "wrap" : box.wrap }}>
+                <p data-composer-text style={{ ...box.style, margin: 0, textWrap: (active.length ? "wrap" : box.wrap) as CSSProperties["textWrap"] }}>
                   <Gaps text={text} active={active} onToggle={toggle} />
                 </p>
               </Fitted>
@@ -281,7 +281,7 @@ function Fitted({ width, children }: { width: number; children: ReactNode }) {
 
 // ------------------------------------------------- measuring the canvas ---
 
-type TextBox = { width: number; wrap: "balance" | "wrap"; style: CSSProperties };
+type TextBox = { width: number; wrap: string; style: CSSProperties };
 const letters = (s: string | null) => (s ?? "").replace(/\s+/g, "");
 
 function findText(nodeId: string, text: string): HTMLElement | null {
@@ -302,7 +302,7 @@ function measureText(el: HTMLElement): TextBox {
   else el.style.removeProperty("inline-size");
   const { fontFamily, fontSize, fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, textAlign, textShadow } = css;
   const style = { fontFamily, fontSize, fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, textAlign, textShadow } as CSSProperties;
-  return { width, style, wrap: el.style.textWrap === "wrap" || !el.classList.contains("qb-heading") ? "wrap" : "balance" };
+  return { width, style, wrap: el.classList.contains("qb-heading") ? el.style.textWrap || "balance" : "wrap" };
 }
 
 /**

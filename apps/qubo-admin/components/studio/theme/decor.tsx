@@ -98,14 +98,14 @@ function DecorEditor({ theme, mode, decor: d, onChange, onBack }: { theme: Theme
             </SelectContent>
           </Select>
         </Field>
-        <PaintField theme={theme} mode={mode} label={t("colour")} value={d.color} onChange={(color) => set({ color }, "color")} />
+        {(d.kind !== "italic" || d.tintText) && <PaintField theme={theme} mode={mode} label={t("colour")} value={d.color} onChange={(color) => set({ color }, "color")} />}
         {lined.has(d.kind) && <SliderField label={t("lineWeight")} value={d.thickness} min={1} max={16} format={(v) => `${v}px`} onChange={(thickness) => set({ thickness }, "thickness")} />}
         {d.kind !== "color" && d.kind !== "gradient" && (
           <Field label={t("tintText")} inline>
             <Switch checked={d.tintText} onCheckedChange={(tintText) => set({ tintText })} />
           </Field>
         )}
-        {d.kind !== "color" && d.kind !== "gradient" && (
+        {d.kind !== "color" && d.kind !== "gradient" && d.kind !== "italic" && (
           <Field label={t("drawIn")} hint={t("drawInHint")} inline>
             <Switch checked={d.animate} onCheckedChange={(animate) => set({ animate })} />
           </Field>

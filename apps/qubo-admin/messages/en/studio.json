@@ -470,6 +470,15 @@
         "border": "Border",
         "paddingSides": "Padding · sides",
         "paddingHeight": "Padding · height",
+        "minHeight": "Least height",
+        "minHeightHint": "Applies to the normal button size. A button block can still pick its own size.",
+        "minHeights": {
+          "md": "Automatic",
+          "xl": "48 px",
+          "2xl": "56 px"
+        },
+        "softAlpha": "Soft strength",
+        "softAlphaHint": "How strong the background is on buttons set to Soft.",
         "letterSpacing": "Letter spacing",
         "allCaps": "All caps",
         "makeDefault": "Make default",
@@ -609,6 +618,10 @@
         "stepInherits": "from smaller",
         "stepFluid": "smooth",
         "stepReset": "Remove the size of step {step}",
+        "size": "Size",
+        "auto": "Auto",
+        "stepLineHeight": "Line height of step {step}",
+        "stepLineHeightHint": "A multiple of the size. Empty keeps the line height of the text style. Needs an exact size for the step.",
         "textShadows": {
           "title": "Text shadows",
           "description": "Soft shadows behind letters, for text on photos and surfaces. Pick one on a heading or text.",
@@ -683,7 +696,8 @@
           "box": "Box",
           "circle": "Circle",
           "marker": "Marker",
-          "gradient": "Gradient text"
+          "gradient": "Gradient text",
+          "italic": "Italic"
         },
         "new": "New highlight",
         "replay": "Replay",
@@ -896,6 +910,8 @@
             "stretch": "Stretch to the edges"
           },
           "position": "Position",
+          "minHeight": "Least height in px",
+          "minHeightHint": "Keeps the artwork from shrinking on short sections. 0 follows the section.",
           "flip": "Mirror",
           "flips": {
             "none": "No",

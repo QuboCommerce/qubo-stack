@@ -470,6 +470,15 @@
         "border": "Bordure",
         "paddingSides": "Marge intérieure · côtés",
         "paddingHeight": "Marge intérieure · hauteur",
+        "minHeight": "Hauteur minimale",
+        "minHeightHint": "S’applique à la taille normale des boutons. Un bloc bouton peut toujours choisir la sienne.",
+        "minHeights": {
+          "md": "Automatique",
+          "xl": "48 px",
+          "2xl": "56 px"
+        },
+        "softAlpha": "Intensité du style doux",
+        "softAlphaHint": "L’intensité du fond des boutons réglés sur Doux.",
         "letterSpacing": "Espacement des lettres",
         "allCaps": "Majuscules",
         "makeDefault": "Définir par défaut",
@@ -609,6 +618,10 @@
         "stepInherits": "de la largeur inférieure",
         "stepFluid": "progressif",
         "stepReset": "Retirer la taille du niveau {step}",
+        "size": "Taille",
+        "auto": "Auto",
+        "stepLineHeight": "Interligne du niveau {step}",
+        "stepLineHeightHint": "Un multiple de la taille. Vide, l’interligne du style de texte s’applique. Le niveau doit avoir une taille exacte.",
         "textShadows": {
           "title": "Ombres de texte",
           "description": "Des ombres douces derrière les lettres, pour le texte posé sur des photos ou des surfaces. Choisissez-en une sur un titre ou un texte.",
@@ -683,7 +696,8 @@
           "box": "Cadre",
           "circle": "Cercle",
           "marker": "Surligneur",
-          "gradient": "Texte en dégradé"
+          "gradient": "Texte en dégradé",
+          "italic": "Italique"
         },
         "new": "Nouvelle mise en valeur",
         "replay": "Rejouer",
@@ -896,6 +910,8 @@
             "stretch": "Étirer jusqu'aux bords"
           },
           "position": "Position",
+          "minHeight": "Hauteur minimale en px",
+          "minHeightHint": "Empêche l’illustration de rétrécir dans les sections courtes. 0 suit la section.",
           "flip": "Miroir",
           "flips": {
             "none": "Non",

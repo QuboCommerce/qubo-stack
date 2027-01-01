@@ -1,7 +1,7 @@
 "use client";
 
-import { anchorPoints, iconNames, IconGlyph, type AnyFieldDef } from "@qubo/blocks";
-import { buttonEmphases, fontRoles } from "@qubo/stylekit";
+import { anchorPoints, iconNames, IconGlyph, type AnyFieldDef, type LengthValue } from "@qubo/blocks";
+import { breakpoints, buttonEmphases, fontRoles } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
 import { ChevronsUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -14,6 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DecorField, PresetField } from "../design-fields";
+import { useCanvasBreakpoint } from "../breakpoint-steps";
+import { LengthControl } from "../length-control";
 import { BreaksField } from "../line-composer";
 import { LinkField } from "../link-field";
 import { MediaField } from "../media-field";
@@ -143,6 +145,7 @@ export function Control({ def, path, value, onChange, readOnly, ids }: ControlPr
   const t = useTranslations("studio");
   const site = usePanelSite();
   const theme = useContext(CanvasTheme);
+  const { breakpoint } = useCanvasBreakpoint();
   const label = def.meta.label;
   const text = typeof value === "string" ? value : "";
   const choice = { value: text, onChange, readOnly, ids };
@@ -159,6 +162,8 @@ export function Control({ def, path, value, onChange, readOnly, ids }: ControlPr
       return <Choice {...choice} options={[...def.options]} segmented={def.display !== "select"} />;
     case "step":
       return <Choice {...choice} options={def.steps.map((s) => ({ value: s, label: def.scale === "type" ? t("panel.typeStep", { step: s }) : s }))} />;
+    case "length":
+      return <LengthControl id={ids.control} theme={theme} label={label} scale={def.scale} width={breakpoints[breakpoint] || 375} value={value as LengthValue | null} empty={def.empty} onChange={onChange} disabled={readOnly} />;
     case "anchor":
       return <Choice {...choice} options={anchorPoints.map((a) => ({ value: a, label: t(`tune.origins.${a}`) }))} />;
     case "scheme":
