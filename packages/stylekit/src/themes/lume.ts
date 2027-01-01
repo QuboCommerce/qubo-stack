@@ -2,13 +2,16 @@ import { builtInGradients, builtInSurfaces, builtInTransitions, defineTheme, typ
 
 type SurfaceInput = NonNullable<NonNullable<ThemeInput["surfaces"]>["presets"]>[number];
 
-/** Slots for the wave artwork, by surface id. The site script fills them with the uploaded SVGs. */
+/**
+ * Slots for the wave artwork, by surface id. The site script fills them with the uploaded SVGs.
+ * The artwork is drawn for the top edge, so the bottom one is the same drawing turned round.
+ */
 const waveOpacity = { subtle: 0.25, medium: 0.3, full: 0.4 } as const;
 const waves: SurfaceInput[] = (["subtle", "medium", "full"] as const).flatMap((level) =>
   (["top", "bottom", "both"] as const).map((side) => ({
     id: `waves-${level}-${side}`,
     name: `Waves, ${level}, ${side === "both" ? "top and bottom" : side}`,
-    layers: [{ kind: "art" as const, fit: "stretch" as const, opacity: waveOpacity[level] }],
+    layers: [{ kind: "art" as const, fit: "stretch" as const, opacity: waveOpacity[level], ...(side === "bottom" ? { flip: "both" as const } : {}) }],
   })),
 );
 
