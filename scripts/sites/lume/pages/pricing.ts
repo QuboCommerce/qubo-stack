@@ -34,7 +34,7 @@ export async function pricing(): Promise<DocumentData> {
         fallbackLabel: copy.text("a"),
         height: px(800),
         section: { ...bare, spacingTop: "none", spacingBottom: "none", anchorId: "price-list" },
-        radius: "lg",
+        radius: { step: "lg" },
         tune: { base: { ml: 8, mr: 8 }, md: { ml: 48, mr: 48 }, xl: { width: px(1000), ml: "auto", mr: "auto" } },
       }),
       section("Section", { align: "top", gap: "md", section: { ...bare, spacingTop: "3xl", spacingBottom: { base: "xl", md: "4xl" }, anchorId: "prices-cta" } }, [

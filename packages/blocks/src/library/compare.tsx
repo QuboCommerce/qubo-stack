@@ -7,15 +7,17 @@ import { useState, type CSSProperties } from "react";
 export function CompareSlider({
   before,
   after,
+  className,
   style,
 }: {
   before: { src: string; alt: string };
   after: { src: string; alt: string };
+  className?: string;
   style?: CSSProperties;
 }) {
   const [pos, setPos] = useState(50);
   return (
-    <div className="qb-compare" style={{ ...style, "--qb-pos": `${pos}%` } as CSSProperties}>
+    <div className={className ? `qb-compare ${className}` : "qb-compare"} style={{ ...style, "--qb-pos": `${pos}%` } as CSSProperties}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img {...imgSource(after.src, "100vw")} alt={after.alt} />
       <div className="qb-compare-before">

@@ -160,7 +160,7 @@ function ComposerRow({ theme, entry, box, at, onChange }: { theme: Theme; entry:
   const smaller = breakpointNames[breakpointNames.indexOf(breakpoint) - 1];
   const own = at?.[breakpoint];
   const set = (offsets: number[] | undefined) => {
-    const { [breakpoint]: _old, ...rest } = at ?? {};
+    const { [breakpoint]: _removed, ...rest } = at ?? {};
     onChange(offsets ? { ...rest, [breakpoint]: offsets } : rest);
   };
   const toggle = (offset: number) => set(active.includes(offset) ? active.filter((o) => o !== offset) : [...active, offset].sort((a, b) => a - b));

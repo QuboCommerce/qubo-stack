@@ -106,8 +106,6 @@ export type AssistantContext = {
   waiting?: boolean;
 };
 
-export const HANDOVER_REASONS = ["requested", "not_covered"] as const;
-
 export function assistantPrompt(c: AssistantContext): ChatTurn[] {
   const system = [
     `You are "${c.name}", the AI assistant in the website chat of "${c.siteName}". You answer visitors; you are not a person and say so when asked.`,

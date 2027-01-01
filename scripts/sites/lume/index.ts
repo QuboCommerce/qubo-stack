@@ -27,7 +27,7 @@ import {
 import { and, eq, isNull } from "drizzle-orm";
 import { readJson, readPage, readShell } from "./content";
 import { importMedia } from "./media";
-import { builders, PAGES, placeholder, SCREEN_PAGE, TEMPLATES } from "./pages";
+import { builders, PAGES, SCREEN_PAGE, TEMPLATES } from "./pages";
 import { writePosts } from "./posts";
 import { footerDocument, headerDocument, overlayDocument } from "./shell";
 import { LOCALE, writeBusiness, writeIntegrations, writeKnowledge, writeRedirects, writeSettings } from "./settings";
@@ -111,12 +111,12 @@ async function main() {
     const { title: metaTitle, description: metaDescription } = await readPage(slug === SCREEN_PAGE ? "screen" : slug);
     const title = shell.nav.find((n) => n.page === slug)?.label ?? shell.siteName;
     const row = existing.find((p) => p.slug === slug);
-    const build = builders[slug];
+    const data = await builders[slug]!(kit);
     if (row) {
       await updatePage(scope, row.id, { metaTitle, metaDescription });
-      if (build) await writeDocument(scope, row.documentId!, `/${slug}`, await build(kit));
+      await writeDocument(scope, row.documentId!, `/${slug}`, data);
     } else {
-      const page = await createPage(scope, { title, slug, metaTitle, metaDescription, data: build ? await build(kit) : placeholder(slug, title) });
+      const page = await createPage(scope, { title, slug, metaTitle, metaDescription, data });
       await publish(scope, { id: page.documentId!, label: LABEL });
       console.log(`  created /${slug}`);
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hmFroidTheme } from "@qubo/stylekit";
 import { pageBlocksNative, pageEffect, pageOverlay, pageTransitionId } from "../page-settings";
-import { ARRIVAL_KEY, arrivalScript, inSchedule, overlayTransition, resolveEasing, runtimeTheme } from "../runtime";
+import { ARRIVAL_KEY, arrivalScript, inSchedule, resolveEasing, runtimeTheme } from "../runtime";
 
 describe("runtime helpers", () => {
   it("schedules wrap the new year", () => {
@@ -22,10 +22,10 @@ describe("runtime helpers", () => {
   it("picks the overlay preset, never native or a disabled profile", () => {
     const base = hmFroidTheme;
     const id = base.motion.transitions[0]!.id;
-    expect(overlayTransition({ motion: { ...base.motion, transition: "" } })).toBeNull();
-    expect(overlayTransition({ motion: { ...base.motion, transition: "native" } })).toBeNull();
-    expect(overlayTransition({ motion: { ...base.motion, transition: id } })?.id).toBe(id);
-    expect(overlayTransition({ motion: { ...base.motion, transition: id, profile: "none" } })).toBeNull();
+    expect(pageOverlay({ motion: { ...base.motion, transition: "" } })).toBeNull();
+    expect(pageOverlay({ motion: { ...base.motion, transition: "native" } })).toBeNull();
+    expect(pageOverlay({ motion: { ...base.motion, transition: id } })?.id).toBe(id);
+    expect(pageOverlay({ motion: { ...base.motion, transition: id, profile: "none" } })).toBeNull();
     const slim = runtimeTheme({ ...base, motion: { ...base.motion, transition: id } })!;
     expect(slim.motion.transitions.map((t) => t.id)).toEqual(base.motion.transitions.map((t) => t.id));
     expect(slim.motion.transition).toBe(id);

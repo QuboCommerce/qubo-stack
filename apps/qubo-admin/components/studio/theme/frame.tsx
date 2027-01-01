@@ -1,15 +1,17 @@
 "use client";
 
-import { SurfaceLayers, valueAt, type LengthScale, type LengthValue, type Responsive } from "@qubo/blocks";
+import { SurfaceLayers, valueAt, type Responsive } from "@qubo/blocks";
 import {
   applyMix,
   breakpoints,
   formatOklch,
-  frameLengthPx,
+  lengthPx,
   normalizeRef,
   parseColor,
   tokenHex,
   type Frame,
+  type LengthScale,
+  type LengthValue,
   type Mode,
   type Shadow,
   type Theme,
@@ -87,7 +89,7 @@ function FrameMiniature({ theme, mode }: { theme: Theme; mode: Mode }) {
   const { frame } = theme;
   const width = previewWidth(breakpoint);
   const share = (px: number) => `${(px / width) * 100}cqw`;
-  const length = (value: Responsive<LengthValue>, scale: LengthScale) => share(Math.min(frameLengthPx(theme, valueAt(value, breakpoint), scale, width), width));
+  const length = (value: Responsive<LengthValue>, scale: LengthScale) => share(Math.min(lengthPx(theme, valueAt(value, breakpoint), scale, width), width));
   const cards = frame.mode === "cards";
   const shadow = theme.shape.shadows.find((s) => s.id === frame.shadow);
   const card: CSSProperties = cards

@@ -76,6 +76,8 @@ const responsiveProperties = {
   height: "height",
   leading: "--qb-type-leading",
   radius: "--qb-frame-radius",
+  corners: "border-radius",
+  "media-radius": "--qb-media-radius",
   columns: "grid-template-columns",
   "section-pt": "--qb-section-pt",
   "section-pb": "--qb-section-pb",
@@ -119,3 +121,6 @@ export function responsiveStyle(values: Partial<Record<ResponsiveProperty, Respo
   }
   return { ...(classes.length ? { className: classes.join(" ") } : {}), style: style as CSSProperties };
 }
+
+/** CSS of a step of the theme's space scale. */
+export const gap = (step: string) => `var(--qb-gap-${step})`;

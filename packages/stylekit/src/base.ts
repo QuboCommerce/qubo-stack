@@ -165,7 +165,7 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-section[data-width="content"] { --${p}-container: 72rem; }
 .${p}-section[data-width="wide"] { --${p}-container: 88rem; }
 .${p}-section[data-width="full"] { --${p}-container: none; }
-.${p}-section[data-width="full"] > .${p}-container { padding-inline: 0; }
+.${p}-section[data-width="full"]:where(:not([data-inset])) > .${p}-container { padding-inline: 0; }
 .${p}-section-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .${p}-section-bg > img, .${p}-section-bg > video { width: 100%; height: 100%; object-fit: cover; }
 .${p}-section-gradient { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -198,8 +198,9 @@ ${["display", "heading", "body", "accent", "mono"]
 :root[data-${p}-display="standalone"] [data-hide-standalone="true"] { display: none !important; }
 
 /* ---- page frame: sections as cards on a canvas. The var() fallbacks repeat the defaults of FrameSchema. */
-/* With viewport-fit=cover the page reaches under the notch; this keeps its content where it was. */
-:where([data-frame]) { padding-inline: var(--${p}-safe-left, 0px) var(--${p}-safe-right, 0px); }
+/* With viewport-fit=cover the page reaches under the notch; the padding keeps its content where it was. */
+/* Under an overlay header the first section comes first in the flow: flow-root keeps its top margin on the canvas instead of pushing the canvas down. */
+:where([data-frame]) { display: flow-root; padding-inline: var(--${p}-safe-left, 0px) var(--${p}-safe-right, 0px); }
 /* No header or footer to do it: an app screen keeps its own content clear of the notch and the home indicator. */
 [data-page-kind="app"] { box-sizing: border-box; padding-block: var(--${p}-safe-top, 0px) var(--${p}-safe-bottom, 0px); }
 .${p}-section[data-shape="card"] {

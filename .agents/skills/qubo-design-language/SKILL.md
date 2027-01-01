@@ -30,7 +30,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Page transitions | `theme.motion.transitions` | theme default | `runtime/transition.ts` |
 | Intro (cover, or a staged opening with video, links, brand exit) | `theme.motion.intro` | theme only | `Intro` in `theme.tsx`; `introStaged` picks the plain CSS cover or the staged one, `runtime/intro.ts` runs the stages and sets `data-qb-intro-stage` on `<html>`. Anything that waits for the intro watches `data-qb-intro-seen` |
 | Effects (snow, particles...), schedule | `theme.effects` | Chrome `effect`, theme page effect | `runtime/effects.ts`, `PageEffect` |
-| Nav patterns (position, hide on scroll, active link, sheet look) | SiteHeader `pattern`, `menu`, `side`, `position`, `collapseAt`, sheet fields, footer slot; measures `logoHeight`, `logoShift`, `barHeight`, `sideSpacing`, `corners`, `linksAlign`, `linksShift`, `linkSpacingPx`, `ctaSize`, `menuButton`; page setting `headerTone` | `theme.motion.nav` | native `popover` + `runtime/nav.ts`; in the Studio canvas a plain element, so the selection frame stays on top |
+| Nav patterns (position, hide on scroll, active link, sheet look) | SiteHeader `pattern`, `menu`, `side`, `position`, `collapseAt`, sheet fields, footer slot; measures `logoHeight`, `logoShift`, `barHeight`, `sideSpacing`, `corners`, `linksAlign` (`center-bar` centres in the whole bar), `linksShift`, `linkSpacing`, `ctaSize`, `menuButton`; page setting `headerTone` | `theme.motion.nav` | native `popover` + `runtime/nav.ts`; in the Studio canvas a plain element, so the selection frame stays on top |
 | Media modifiers | Image/Video `mask`, `hover`, `reveal`, `parallax`; Card `hover` | | `.qb-media-frame` CSS + `runtime/media.ts` |
 | Actions (share, copy, back to top, back, open chat...), toasts | link value `{ kind: "action", value, arg }`; `theme.frame.toast` | any `f.link` | `linkTarget` writes `data-qb-action`, `registerAction` in `runtime/actions.ts` answers, `showToast` in `runtime/toast.ts` |
 | Tabs, numbered documents | `Tabs` block (`tabs[]` with a slot each); `Text` `numbered`, `measure` | `#anchor` in any link | stacked panels in HTML, `runtime/tabs.ts`, CSS counters |
@@ -64,6 +64,24 @@ resolved by `page-settings.ts`; header and footer groups do not get them.
 
 Before adding a feature, name its row. If no row fits, add a row here and in the plan first,
 then build it. Never add the same idea as a per-block field in two places.
+
+## One helper per job
+
+Use these, never a second copy. All paths are in `packages/blocks/src`.
+
+| Job | Helper |
+| --- | --- |
+| Value per breakpoint on a block | `f.responsive(...)`, with `responsiveStyle` in `core/responsive.ts` for the CSS |
+| Theme step or own length | `f.length(scale)`, stored `{ step }` or `{ v, u }`; `lengthCss` and `lengthPx` from stylekit |
+| Corners | `cornersField` and `cornersCss` in `library/frame.tsx`; a border, shadow and corners together are `f.frame` |
+| Width or height in px, vh, % | `sizeField` and `sizeCss` in `library/size.ts` |
+| Space between items | `gap` in `core/responsive.ts` |
+| Built-in words per language | `wordsFor` and `wordsIn` in `core/words.ts` |
+| Structured data | `JsonLd` and `faqPage` in `json-ld.tsx` |
+| Apple devices | `isIos` and `isIpad` in `runtime/device.ts` |
+| Came from a page of this site | `referredBySite` in `core/arrival.ts` |
+
+A stored shape that changes needs a new block `version` and a `migrate`, with a test on an old document.
 
 ## Adding a concept
 

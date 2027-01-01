@@ -1,4 +1,4 @@
-import { instantiate, type BlockRegistry, type Capability, type DocumentData, type SiteType, type SlotNode } from "../core";
+import { instantiate, languageOf, wordsIn, type BlockRegistry, type Capability, type DocumentData, type SiteType, type SlotNode } from "../core";
 import { registry as defaultRegistry } from "../library";
 
 export type ResourceKind =
@@ -160,7 +160,7 @@ export function templateStarter(kind: ResourceKind, registry: BlockRegistry = de
       ];
       break;
     case "article": {
-      const words = articleWords[locale.slice(0, 2).toLowerCase() as keyof typeof articleWords] ?? articleWords.en;
+      const words = wordsIn(articleWords, languageOf(locale));
       content = [
         make("ArticleHeader", { props: { align: "center" } }),
         make("ArticleBody"),

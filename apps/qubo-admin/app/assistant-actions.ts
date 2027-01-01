@@ -2,23 +2,24 @@
 
 import { assistantSettings, type AssistantSettings, type HandoverReason } from "@qubo/ai";
 import { db } from "@qubo/db/client";
-import { page, siteLocale, siteSettings } from "@qubo/db/schema";
+import { page, siteSettings } from "@qubo/db/schema";
 import { testAnswer } from "@qubo/inbox/assistant";
 import { deleteKnowledge, KNOWLEDGE_LIMITS, NotFoundError, notifyRevalidate, saveKnowledge, setKnowledgeEnabled, syncKnowledge, type SyncResult } from "@qubo/studio";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { canManage } from "@/components/settings/read-only-note";
 import type { ActionState } from "@/lib/action-state";
 import { requireSiteFromForm } from "@/lib/admin";
 import { aiErrorMessage } from "@/lib/ai-error";
-import { emitEntity } from "@/lib/events";
-import { assistantSpec, assistantValues } from "@/lib/form-specs";
-import { RACE, reconcile, unchangedSince } from "@/lib/merge-server";
+import { assistantSpec, assistantValues } from "@/lib/assistant-form";
+import { RACE, reconcile } from "@/lib/merge-server";
+import { saveSiteSettings, siteLocaleCodes } from "@/lib/site-settings";
 
 async function requireManager(formData: FormData) {
   const ctx = await requireSiteFromForm(formData);
-  if (ctx.site.memberRole !== "OWNER" && ctx.site.memberRole !== "ADMIN") throw new Error((await getTranslations("settings"))("actions.noPermission"));
+  if (!canManage(ctx.site.memberRole)) throw new Error((await getTranslations("settings"))("actions.noPermission"));
   return ctx;
 }
 
@@ -35,12 +36,11 @@ export async function saveAssistantAction(_prev: ActionState, submitted: FormDat
   const t = await getTranslations("settings");
   try {
     const { siteId, site } = await requireManager(submitted);
-    const [row, localeRows, pages] = await Promise.all([
+    const [row, locales, pages] = await Promise.all([
       db.query.siteSettings.findFirst({ where: eq(siteSettings.siteId, siteId) }),
-      db.select({ locale: siteLocale.locale }).from(siteLocale).where(eq(siteLocale.siteId, siteId)),
+      siteLocaleCodes(site),
       db.select({ id: page.id, title: page.title }).from(page).where(eq(page.siteId, siteId)),
     ]);
-    const locales = localeRows.length ? localeRows.map((l) => l.locale) : [site.locale];
     const current = assistantSettings(row?.assistant);
     const r = await reconcile(submitted, assistantSpec(t, locales, new Map(pages.map((p) => [p.id, p.title]))), assistantValues(current, locales), { siteId, table: "site_settings", id: siteId });
     if ("conflict" in r) return { conflict: r.conflict };
@@ -76,19 +76,7 @@ export async function saveAssistantAction(_prev: ActionState, submitted: FormDat
       handover: { onRequest: on("onRequest"), onNoAnswer: on("onNoAnswer"), onContact: on("onContact") },
       pages: r.formData.getAll("pages").map(String).filter((id) => known.has(id)),
     };
-    const values = { assistant, updatedAt: new Date() };
-    if (row) {
-      const saved = await db
-        .update(siteSettings)
-        .set(values)
-        .where(and(eq(siteSettings.siteId, siteId), unchangedSince(siteSettings.updatedAt, row.updatedAt)))
-        .returning({ id: siteSettings.id });
-      if (!saved.length) return { error: RACE };
-    } else {
-      const saved = await db.insert(siteSettings).values({ siteId, ...values }).onConflictDoNothing().returning({ id: siteSettings.id });
-      if (!saved.length) return { error: RACE };
-    }
-    await emitEntity(siteId, "site_settings", siteId);
+    if (!(await saveSiteSettings(siteId, row, { assistant }))) return { error: RACE };
     // The widget reads its assistant from the cached layout of every page.
     await notifyRevalidate(site.slug, []);
     revalidatePath(`/${site.slug}`, "layout");

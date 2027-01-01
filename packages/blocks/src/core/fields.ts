@@ -1,4 +1,4 @@
-import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, LinkSchema, RadiusStepOrPx, SpaceStepOrPx, spaceSteps, typeSteps, type Breakpoint, type LinkKind } from "@qubo/stylekit";
+import { breakpointNames, buttonEmphases, entrancePresets, fontRoles, LinkSchema, RadiusStepOrPx, SpaceStepOrPx, spaceSteps, typeSteps, type Breakpoint, type LengthScale, type LengthValue, type LinkKind } from "@qubo/stylekit";
 import { z } from "zod";
 import { isBare, isResponsive, mapResponsive, type Responsive } from "./responsive";
 import { CUSTOM_CSS_MAX, sanitizeCss, tuneValueSchema, type TuneValue } from "./tune";
@@ -51,8 +51,6 @@ export type SelectDef<V extends string = string> = Def<
 export type StepScale = "space" | "type";
 export type StepDef = Def<"step", string, { scale: StepScale; steps: readonly string[] }>;
 /** A step of a theme scale, or an exact number of px. `null` follows what `empty` names. */
-export type LengthScale = "gap" | "radius";
-export type LengthValue = SpaceStepOrPx | RadiusStepOrPx;
 export type LengthDef = Def<"length", LengthValue | null, { scale: LengthScale; empty?: string }>;
 export const anchorPoints = [
   "top-left",

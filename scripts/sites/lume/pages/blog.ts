@@ -36,7 +36,7 @@ const postsCss = `
 .qb-grid ~ * { order: 3; }
 .qb-card { border-radius: 24px; overflow: hidden; border: 1px solid rgb(162 121 96 / 0.1); background: radial-gradient(circle at top right, rgb(162 121 96 / 0.15), transparent 70%) top right / 50% 50% no-repeat, rgb(250 241 226 / 0.8); ${arrow("rgb(162 121 96 / 0.1)", "#a27960")} }
 .qb-card-body { gap: 16px; padding: 24px !important; }
-.qb-card .qb-badge { ${smallPill} padding: 4px 12px; border: 0; border-radius: 999px; background: rgb(162 121 96 / 0.1); color: rgb(162 121 96 / 0.9); font-size: 12px; }
+.qb-card .qb-badge { ${smallPill} padding: 4px 12px; border: 0; border-radius: 999px; background: rgb(162 121 96 / 0.1); color: rgb(162 121 96 / 0.8); font-size: 12px; }
 .qb-card .qb-small { order: 1; gap: 16px; margin-top: 8px; color: rgb(92 74 61 / 0.6); font-size: 14px; line-height: 20px; opacity: 1; }
 .qb-card .qb-heading { font-size: 20px !important; line-height: 28px; text-wrap: wrap; hyphens: manual; }
 .qb-card .qb-heading + p { ${clamp(3)} font-size: 14px; line-height: 20px; color: rgb(92 74 61 / 0.7); opacity: 1; }
@@ -139,9 +139,9 @@ const relatedCss = `
 .qb-card { border: 1px solid rgb(162 121 96 / 0.1); border-radius: 16px; overflow: hidden; background: #faf1e2; color: #5c4a3d; }
 .qb-card-body { gap: 0; padding: 24px !important; }
 .qb-post-labels { margin: 3px 0 12px; }
-.qb-card .qb-badge { ${smallPill} padding: 2px 8px; border: 0; border-radius: 4px; background: rgb(162 121 96 / 0.1); color: rgb(162 121 96 / 0.9); font-size: 12px; }
+.qb-card .qb-badge { ${smallPill} padding: 2px 8px; border: 0; border-radius: 4px; background: rgb(162 121 96 / 0.1); color: rgb(162 121 96 / 0.7); font-size: 12px; }
 .qb-card .qb-heading { color: #5c4a3d; font-size: 18px !important; line-height: 28px; text-wrap: wrap; hyphens: manual; }
-.qb-card .qb-heading + p { ${clamp(2)} margin-top: 8px; font-size: 14px; line-height: 20px; color: rgb(92 74 61 / 0.7); opacity: 1; }
+.qb-card .qb-heading + p { ${clamp(2)} margin-top: 8px; font-size: 14px; line-height: 20px; color: rgb(92 74 61 / 0.6); opacity: 1; }
 @media (min-width: 768px) { .qb-container { padding-inline: 32px !important; } .qb-section-header .qb-heading { font-size: 30px !important; line-height: 36px; } }
 `;
 

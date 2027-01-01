@@ -1,4 +1,4 @@
-import type { RenderMetadata } from "../core";
+import { wordsFor, type RenderMetadata } from "../core";
 
 /**
  * Built-in wording for catalog chrome (search, pagination). Fields that hold
@@ -37,7 +37,4 @@ const words = {
 
 export type CatalogWords = (typeof words)["en"];
 
-export function catalogWords(meta: RenderMetadata): CatalogWords {
-  const lang = (meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase();
-  return words[lang as keyof typeof words] ?? words.en;
-}
+export const catalogWords = (meta: RenderMetadata) => wordsFor<(typeof words)["en"]>(words, meta);

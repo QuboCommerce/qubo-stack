@@ -1377,6 +1377,30 @@ approval. Open at the time of writing: header 0.7 to 2 percent off at desktop wi
 phone footer about 1.8 percent, 27 builder CSS boxes across the site, and the dev storefront
 running out of memory under page-heavy runs. Nothing of this is on a customer instance yet.
 
+### 83. Norms after the Lumé phase, dev memory, toolbox fixes (2027-01-01)
+
+Norms (extend a helper before writing a second one; the helper table is in the
+`qubo-design-language` skill): a measure on a block is `f.length`, stored as `{ step }` or
+`{ v, u }`, wrapped in `f.responsive` when it can differ per screen; corners come from
+`cornersField` and `cornersCss`; a block's shadow is a theme shadow id, empty for none; sizes
+in px, vh or percent use `sizeField` and `sizeCss`; built-in words per language go through
+`wordsFor` or `wordsIn`; structured data is written with `JsonLd`; device checks in blocks
+live in `runtime/device.ts`; admin forms that write the site settings row use
+`saveSiteSettings`, so an older tab never overwrites a newer save; a changed stored shape
+gets a new block version, a `migrate` and a test on an old document; names never say old,
+new, legacy or v2.
+
+Toolbox fixes: blocks in list item slots are built or refused, never dropped; text on a type
+step takes that step's line height through `typeStep`; the canvas is a `flow-root`; sections
+have `inset` for full width with side space; headings with fixed breaks are typed on the
+page (the Puck field always stays mounted in `.qb-lines`).
+
+Dev memory: React's debug channel in Next 16.3 could copy the same debug entries millions of
+times in one render and fill the heap. Storefront and admin turn it off with
+`experimental.reactDebugChannel: false` (dev only) and have a 4 GB heap ceiling in
+`dev.config.json`. Production builds and the API were measured under load and stay bounded
+(about 400 MB over 200 rounds). Remove the switch after moving to Next 16.4 or later.
+
 ## Roadmap
 
 - [x] Rename/restructure to `qubo-stack`, push to GitHub

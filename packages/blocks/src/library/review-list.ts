@@ -1,4 +1,4 @@
-import { textOf, type RenderMetadata } from "../core";
+import { textOf, wordsFor, type RenderMetadata } from "../core";
 
 export type Review = { quote: string; author: string; rating: number; date: string; source: "manual" | "google" | "salonized" | "other"; sourceLabel: string };
 
@@ -50,7 +50,4 @@ const words = {
   de: { list: "Bewertungen", previous: "Vorherige Bewertungen", next: "Nächste Bewertungen", stars: (n: number) => `${n} von 5`, go: (n: number) => `Zu Bewertung ${n}`, sources: "Bewertungen geschrieben auf" },
 };
 
-export function reviewWords(meta: RenderMetadata): (typeof words)["en"] {
-  const lang = (meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase();
-  return words[lang as keyof typeof words] ?? words.en;
-}
+export const reviewWords = (meta: RenderMetadata) => wordsFor<(typeof words)["en"]>(words, meta);

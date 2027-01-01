@@ -193,18 +193,16 @@ export function withIds(node: SlotNode, registry: BlockRegistry): SlotNode {
   let props = { ...node.props, id: node.props.id ?? newNodeId(node.type) };
   if (def) {
     for (const s of slotPaths(def.fields, props)) {
-      props = setPath(
-        props,
-        s.path,
-        s.content.map((child) => {
-          const childDef = registry.get(child.type);
-          const filled = childDef ? { ...fillDefaults(childDef.fields, child.props), _v: childDef.version } : child.props;
-          return withIds({ ...child, props: filled }, registry);
-        }),
-      );
+      props = setPath(props, s.path, s.content.map((child) => completeNode(child, registry)));
     }
   }
   return { ...node, props };
+}
+
+/** A node written by hand, as in a slot's default content: fills its defaults and gives it and its descendants ids. */
+export function completeNode(node: SlotNode, registry: BlockRegistry): SlotNode {
+  const def = registry.get(node.type);
+  return withIds(def ? { ...node, props: { ...fillDefaults(def.fields, node.props), _v: def.version } } : node, registry);
 }
 
 // ----------------------------------------------------------- custom css ---

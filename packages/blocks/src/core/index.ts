@@ -18,3 +18,4 @@ export * from "./panel";
 export * from "./page-fields";
 export * from "./image";
 export * from "./arrival";
+export * from "./words";

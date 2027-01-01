@@ -1,5 +1,5 @@
 import type { Decor, DecorKind } from "@qubo/stylekit";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { lineBreaks } from "./breaks";
 import type { RenderMetadata } from "./context";
 import { textOf } from "./context";
@@ -56,8 +56,8 @@ export function DecorMark({ preset, children }: { preset: Decor; children: React
 
 /**
  * Text with decor marks and composed line breaks. In the editor `text` may be
- * Puck's inline-edit element; text with either trades inline editing for an
- * exact preview. A `<br>` lists the breakpoints it is active at; CSS hides it elsewhere.
+ * Puck's inline-edit element; marks trade it for an exact preview, composed
+ * lines cover it until it has focus. A `<br>` lists the breakpoints it is active at; CSS hides it elsewhere.
  */
 export function Decorated({
   text,
@@ -75,7 +75,8 @@ export function Decorated({
   const raw = textOf(text);
   const ranges = preset ? decorRanges(raw, decor) : [];
   const forced = lineBreaks(raw, breaks);
-  if (!ranges.length && !forced.length) return text;
+  const typed = isValidElement(text) && !!breaks?.ranges?.length;
+  if (!typed && !ranges.length && !forced.length) return text;
   const plain = (from: number, to: number): ReactNode[] => {
     const out: ReactNode[] = [];
     let cursor = from;
@@ -101,5 +102,16 @@ export function Decorated({
     cursor = b;
   });
   parts.push(...plain(cursor, raw.length));
-  return <>{parts}</>;
+  if (!typed) return <>{parts}</>;
+  // The same wrapper whether or not the breaks still fit the text: the field would lose focus on the first letter otherwise.
+  return (
+    <span className="qb-lines">
+      <span className="qb-lines-edit">{text}</span>
+      {ranges.length || forced.length ? (
+        <span className="qb-lines-shown" aria-hidden="true">
+          {parts}
+        </span>
+      ) : null}
+    </span>
+  );
 }

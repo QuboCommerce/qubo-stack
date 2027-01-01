@@ -55,7 +55,7 @@ function details(html: string): Block[] {
     const content = lines.length % 2
       ? [text(`<p>${lines.join("<br>")}</p>`, { weight: "500" })]
       : [block("Grid", { columns: { base: 1, md: 2, lg: 2 }, gap: "sm" }, lines.flatMap((label, n) => (n % 2 ? [] : [text(`<p>${label}</p><p>${lines[n + 1]}</p>`, { weight: "500", leading: "normal" })])))];
-    return [block("Container", { scheme: "cream", surface: "panel", padding: "md", radius: "md", border: true, gap: "sm" }, [heading(name!), ...content]), ...note];
+    return [block("Container", { scheme: "cream", surface: "panel", padding: "md", radius: { step: "md" }, border: true, gap: "sm" }, [heading(name!), ...content]), ...note];
   });
 }
 
@@ -78,7 +78,7 @@ export const legalTab = (doc: LegalDocument) => ({ label: doc.label, shortLabel:
 export const legalText = async (doc: LegalDocument, updated: string): Promise<Block[]> => [
   title(doc.title, { size: { base: 3, md: 4 }, weight: "700", align: "center", mb: -4 }),
   lead(doc.subtitle, { size: { base: "-1", md: "0" }, tone: "70" }),
-  ...(doc.lastUpdated ? [copyText(`${updated}${doc.lastUpdated}`, { align: "center", size: "-2", tone: "50", leading: "inherit", tune: { base: { mt: -5 } } })] : []),
-  rule({ mt: 19, mb: 20 }),
+  ...(doc.lastUpdated ? [copyText(`${updated}${doc.lastUpdated}`, { align: "center", size: "-2", tone: "50", leading: "inherit", tune: { base: { mt: -4 } } })] : []),
+  rule({ mt: 20, mb: 20 }),
   ...(await body(doc)),
 ];

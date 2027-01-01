@@ -1,4 +1,4 @@
-import { defineBlock, f, nodeRoot, resolveLink, SurfaceLayers, type LinkValue, type RenderMetadata } from "../core";
+import { defineBlock, f, nodeRoot, resolveLink, SurfaceLayers, wordsFor, type LinkValue, type RenderMetadata } from "../core";
 import type { NudgeConfig, NudgeTrigger } from "../runtime/nudges";
 
 const words = {
@@ -6,7 +6,6 @@ const words = {
   fr: { close: "Fermer", name: "Message" },
   nl: { close: "Sluiten", name: "Bericht" },
 };
-const wordsOf = (meta: RenderMetadata) => words[(meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase() as keyof typeof words] ?? words.en;
 
 const node = (type: string, props: Record<string, unknown>) => ({ type, props });
 const text = (body: string) => node("Text", { body: `<p>${body}</p>` });
@@ -184,7 +183,7 @@ export const Nudge = defineBlock({
     },
   ],
   render: ({ content: Content, label, form, position, scheme, surface, when, who, frequency, dismiss, closeOnAction, hideAfter }, ctx) => {
-    const w = wordsOf(ctx.metadata);
+    const w = wordsFor(words, ctx.metadata);
     const [edge, side] = position.split("-");
     const config: NudgeConfig = {
       id: ctx.id ?? "",

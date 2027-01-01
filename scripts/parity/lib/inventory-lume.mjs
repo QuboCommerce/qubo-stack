@@ -61,7 +61,10 @@ export function markdownToHtml(source) {
   return out.join("\n");
 }
 
-/** The wave art as files: one per intensity, position and screen variant, plus the home cards' own copy. */
+/** The drawings the live pages show. The home cards carry a copy of "full, both" and the sheet one of "subtle, both". */
+const WAVES = { subtle: ["top", "bottom", "both"], medium: ["top", "bottom"], full: ["top", "both"] };
+
+/** The wave art as files: one per intensity, position and screen variant. */
 function waves(source, out) {
   mkdirSync(join(out, "art"), { recursive: true });
   const component = readFileSync(join(source, "components/ui/wave-background.tsx"), "utf8");
@@ -75,28 +78,16 @@ function waves(source, out) {
   const list = [];
   const shapes = svgsOf(component).map((svg) => [...svg.matchAll(/<path\s+d="([^"]+)"\s+fill=\{colors\.(wave\d)\}/g)].map(([, d, wave]) => ({ d, wave })));
   if (shapes.length !== 2 || shapes.some((s) => s.length !== 4)) throw new Error("wave-background.tsx no longer holds two drawings of four waves");
-  for (const intensity of ["subtle", "medium", "full"]) {
+  for (const [intensity, positions] of Object.entries(WAVES)) {
     const colors = Object.fromEntries([...new RegExp(`${intensity}: \\{([^}]*)\\}`).exec(component)[1].matchAll(/(wave\d): "(#\w+)"/g)].map(([, k, v]) => [k, v]));
     const opacity = Number(new RegExp(`${intensity}: "opacity-(\\d+)"`).exec(component)[1]) / 100;
-    for (const position of ["top", "bottom", "both"]) {
+    for (const position of positions) {
       variants.forEach((screen, i) => {
         const paths = shapes[i].filter(({ wave }) => (wave === "wave1" ? position !== "bottom" : wave === "wave4" ? intensity === "full" && position !== "top" : true)).map(({ d, wave }) => ({ d, fill: colors[wave] }));
         list.push(write(`wave-${intensity}-${position}-${screen}.svg`, paths, { intensity, position, screen, opacity, from: "components/ui/wave-background.tsx" }));
       });
     }
   }
-  const home = svgsOf(readFileSync(join(source, "components/home-content-v2.tsx"), "utf8"));
-  const homePaths = home.map((svg) => [...svg.matchAll(/<path d="([^"]+)" fill="(#\w+)"/g)].map(([, d, fill]) => ({ d, fill })));
-  if (homePaths.length < 2 || homePaths.some((p) => !p.length)) throw new Error("no wave art found in home-content-v2.tsx");
-  const seen = new Set();
-  homePaths.forEach((paths, i) => {
-    const key = JSON.stringify(paths);
-    if (seen.has(key)) return;
-    seen.add(key);
-    const screen = /lg:hidden/.test(home[i]) ? "mobile" : "desktop";
-    const n = list.filter((w) => w.from.includes("home") && w.screen === screen).length;
-    list.push(write(`wave-home${n ? `-${n + 1}` : ""}-${screen}.svg`, paths, { screen, opacity: Number(/opacity-(\d+)/.exec(home[i])[1]) / 100, from: "components/home-content-v2.tsx" }));
-  });
   return list;
 }
 

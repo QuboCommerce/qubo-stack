@@ -2,13 +2,17 @@ import type { CSSProperties, ReactNode } from "react";
 import { breakpointNames, type Breakpoint } from "@qubo/stylekit";
 import { mapResponsive, valueAt, type Anchor, type NodeRoot, type Responsive } from "../core";
 
+export { gap } from "../core";
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
-export const gap = (step: string) => `var(--qb-gap-${step})`;
 export const typeSize = (step: string | number) => {
   const n = Number(step);
   return `var(--qb-step-${n < 0 ? `n${-n}` : n})`;
 };
+
+/** Inline styles of a type step: its size, and the line height the theme gives it, if any. */
+export const typeStep = (step: string | number) => ({ fontSize: typeSize(step), "--qb-type-leading": stepLeadingVar(step) }) as CSSProperties;
+export const stepLeadingVar = (step: string | number) => typeSize(step).replace(/\)$/, "-leading)");
 
 /** Maps a 9-point anchor to flex alignment for a given direction. */
 export function anchorFlex(anchor: Anchor, direction: "column" | "row") {
@@ -44,8 +48,6 @@ export const textAlign = (a: AlignOption): CSSProperties["textAlign"] => (a === 
 
 export const aspectRatios = ["auto", "1/1", "4/3", "3/2", "16/9", "21/9", "4/5", "3/4", "2/3", "9/16"] as const;
 export const aspectOptions = aspectRatios.map((r) => ({ value: r, label: r === "auto" ? "Original" : r.replace("/", ":") }));
-
-export const radiusOptions = ["none", "sm", "md", "lg", "xl", "full"] as const;
 
 /** `root`: the node handle, when this placeholder stands in for a whole block. */
 export function Empty({ label, ctx, minHeight = 96, root }: { label: string; ctx: { isEditing: boolean }; minHeight?: number; root?: NodeRoot }) {

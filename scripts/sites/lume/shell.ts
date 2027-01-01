@@ -28,14 +28,13 @@ export function headerDocument(kit: MediaKit, shell: Shell): DocumentData {
         indicator: "underline-slide",
         separators: true,
         linkShadow: "nav",
-        linkSpacing: { base: "md", lg: "xl", xl: "custom" },
-        linkSpacingPx: { base: 32, xl: 105, "2xl": 153 },
+        linkSpacing: { base: { step: "md" }, lg: { step: "xl" }, xl: { px: 104.8 }, "2xl": { px: 152.8 } },
         linkWeight: "400",
-        // Centred in the room between the logo and the button, then moved to where the live bar has them.
-        linksAlign: "center",
-        linksShift: { base: 0, xl: 60 },
+        // Centred in the whole bar, whether the button is there or not. Live has 48px more on the left.
+        linksAlign: "center-bar",
+        linksShift: { base: 0, xl: 24 },
         logoHeight: { base: 30.5, md: 22 },
-        logoShift: { base: { x: 3, y: -1.5 }, md: { x: 0, y: -4 }, lg: { x: 8, y: -4 } },
+        logoShift: { base: { x: 3, y: -1.75 }, md: { x: 0, y: -4 }, lg: { x: 8, y: -4 } },
         barHeight: { base: 44, md: 50 },
         sideSpacing: { base: "md", lg: "sm", xl: "lg" },
         corners: "md",
@@ -54,7 +53,7 @@ export function headerDocument(kit: MediaKit, shell: Shell): DocumentData {
         ctaMobile: "icon",
         ctaHideOnTarget: true,
         ctaInMenu: false,
-        sheet: { width: { base: { v: 75, u: "vw" }, sm: { v: 384, u: "px" } }, radius: "custom", radiusPx: 32, scheme: "cream", surface: "sheet", blur: 12, showLogo: true, itemEntrance: "stagger", activeStyle: "pill" },
+        sheet: { width: { base: { v: 75, u: "vw" }, sm: { v: 384, u: "px" } }, radius: { px: 32 }, scheme: "cream", surface: "sheet", blur: 12, showLogo: true, itemEntrance: "stagger", activeStyle: "pill" },
         section: { scheme: "header", width: "full", spacingTop: { base: "md", lg: "sm", xl: "lg" }, spacingBottom: { base: "md", lg: "sm", xl: "lg" }, anchorId: "header" },
       },
       { "sheet.footer": [block("Button", { label: shell.menuButton, link: { kind: "action", value: "install-app" }, buttonStyle: "shine", size: "sm", fullWidth: true })] },
@@ -71,7 +70,7 @@ export function footerDocument(shell: Shell): DocumentData {
       [
         // Links are 44px high to tap; the margins put the text where 24px links would have it.
         block("SocialLinks", {
-          tune: { base: { mt: 6.5, mb: -10 }, md: { mt: 6, mb: -10 } },
+          tune: { base: { mt: 6, mb: -10 } },
           look: "icon-label",
           gap: "md",
           labelShadow: "softer",
@@ -81,7 +80,7 @@ export function footerDocument(shell: Shell): DocumentData {
           ],
         }),
         block("Text", { body: `<p><a href="/${shell.footer.termsPage}">${escape(shell.footer.terms)}</a></p>`, size: "-1", leading: "normal", align: "center", tune: { base: { mb: 7 } } }),
-        ...shell.footer.lines.map((line, i, all) => block("Text", { body: paragraph(line), size: "-2", leading: "snug", tracking: { base: "normal", md: "wide" }, align: "center", ...(i === all.length - 1 ? { tune: { base: { mt: 7, mb: 16 } } } : {}) })),
+        ...shell.footer.lines.map((line, i, all) => block("Text", { body: paragraph(line), size: "-2", leading: "snug", tracking: { base: "normal", md: "wide" }, align: "center", ...(i === all.length - 1 ? { tune: { base: { mt: 7.5, mb: 15.5 }, md: { mt: 7, mb: 16 } } } : {}) })),
       ],
     ),
   ]);

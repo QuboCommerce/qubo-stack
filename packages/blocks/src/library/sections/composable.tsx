@@ -1,7 +1,8 @@
 import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, mapResponsive, resolveLink, resolveMedia, responsiveStyle, textOf, toResponsive, type SlotNode } from "../../core";
-import { anchorFlex, anchorParts, anchorSteps, aspectOptions, cx, Empty, gap, radiusOptions } from "../shared";
+import { changeProps, cornersCss, cornersField, cornersFromStep } from "../frame";
+import { anchorFlex, anchorParts, anchorSteps, aspectOptions, cx, Empty, gap, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 
 const node = (type: string, props: Record<string, unknown> = {}): SlotNode => ({ type, props });
@@ -86,6 +87,8 @@ export const Hero = defineSection({
   icon: "panel-top",
   keywords: ["banner", "header", "intro", "above the fold"],
   chrome: { spacingTop: "2xl", spacingBottom: "2xl" },
+  version: 3,
+  migrate: { 3: changeProps({ mediaRadius: cornersFromStep }) },
   fields: {
     content: f.slot({ label: "Content", default: heroContent() }),
     media: f.media({ label: "Image or video", accept: "any" }),
@@ -101,8 +104,8 @@ export const Hero = defineSection({
     mediaPosition: f.select(["end", "start"], { label: "Media side", default: "end", group: "layout" }),
     contentAnchor: f.anchor({ label: "Content position", default: "left", description: "Used by the overlay layout." }),
     minHeight: f.select(["auto", "60vh", "80vh", "100vh"], { label: "Minimum height", default: "auto", group: "layout" }),
-    mediaAspect: f.select(aspectOptions.map((o) => o), { label: "Media ratio", default: "4/3", group: "style" }),
-    mediaRadius: f.select(radiusOptions, { label: "Media corners", default: "xl", group: "style" }),
+    mediaAspect: f.select(aspectOptions, { label: "Media ratio", default: "4/3", group: "style" }),
+    mediaRadius: cornersField("xl", "Media corners"),
     overlay: f.number({ label: "Overlay darkness", min: 0, max: 90, step: 5, unit: "%", default: 40, group: "style" }),
   },
   presets: [
@@ -129,6 +132,7 @@ export const Hero = defineSection({
     { id: "banner", label: "Image banner", props: { layout: "overlay", minHeight: "60vh", contentAnchor: "center" } },
   ],
   render: ({ content: Content, media, layout, mediaPosition, contentAnchor, minHeight, mediaAspect, mediaRadius, overlay }, ctx) => {
+    const corners = responsiveStyle({ "media-radius": cornersCss(mediaRadius) });
     const m = resolveMedia(media, ctx.metadata);
     const isVideo = m && /\.(mp4|webm|mov)(\?|$)/i.test(m.src);
     const mediaEl = m ? (
@@ -157,14 +161,14 @@ export const Hero = defineSection({
     );
     return (
       <div
-        className="qb-hero"
+        className={cx("qb-hero", corners.className)}
         data-layout={layout}
         data-media-position={mediaPosition}
         style={
           {
             minHeight: minHeight === "auto" ? undefined : `calc(${minHeight} - var(--qb-section-pt) - var(--qb-section-pb))`,
             "--qb-media-aspect": mediaAspect === "auto" ? "auto" : mediaAspect,
-            "--qb-media-radius": `var(--qb-radius-${mediaRadius})`,
+            ...corners.style,
             "--qb-overlay": overlay / 100,
             ...(layout === "overlay" ? anchorFlex(contentAnchor, "column") : {}),
           } as CSSProperties
@@ -267,6 +271,8 @@ export const SplitMedia = defineSection({
   category: "sections",
   icon: "columns-2",
   keywords: ["image with text", "split", "media", "about"],
+  version: 3,
+  migrate: { 3: changeProps({ mediaRadius: cornersFromStep }) },
   fields: {
     media: f.media({ label: "Image or video", accept: "any" }),
     content: f.slot({
@@ -281,17 +287,18 @@ export const SplitMedia = defineSection({
     mediaPosition: f.select(["start", "end"], { label: "Media side", default: "start", group: "layout" }),
     ratio: f.select(["1:1", "3:2", "2:3"], { label: "Media : text", default: "1:1", group: "layout" }),
     verticalAlign: f.select(["start", "center", "end"], { label: "Vertical alignment", default: "center", group: "layout" }),
-    mediaAspect: f.select(aspectOptions.map((o) => o), { label: "Media ratio", default: "4/3", group: "style" }),
-    mediaRadius: f.select(radiusOptions, { label: "Media corners", default: "lg", group: "style" }),
+    mediaAspect: f.select(aspectOptions, { label: "Media ratio", default: "4/3", group: "style" }),
+    mediaRadius: cornersField("lg", "Media corners"),
     bleed: f.toggle({ label: "Media bleeds to the edge", group: "style", audience: "builder" }),
   },
   render: ({ media, content: Content, mediaPosition, ratio, verticalAlign, mediaAspect, mediaRadius, bleed }, ctx) => {
+    const corners = responsiveStyle({ "media-radius": cornersCss(mediaRadius) });
     const m = resolveMedia(media, ctx.metadata);
     const isVideo = m && /\.(mp4|webm|mov)(\?|$)/i.test(m.src);
     const [a, b] = ratio.split(":").map(Number) as [number, number];
     return (
       <div
-        className="qb-split"
+        className={cx("qb-split", corners.className)}
         data-media-position={mediaPosition}
         data-bleed={bleed || undefined}
         style={
@@ -300,7 +307,7 @@ export const SplitMedia = defineSection({
             "--qb-col-b": `${b}fr`,
             alignItems: verticalAlign,
             "--qb-media-aspect": mediaAspect === "auto" ? "auto" : mediaAspect,
-            "--qb-media-radius": `var(--qb-radius-${mediaRadius})`,
+            ...corners.style,
           } as CSSProperties
         }
       >
@@ -445,7 +452,7 @@ export const Slideshow = defineSection({
             <div className={cx("qb-slide-content", "qb-stack")} style={{ "--qb-dir": "column", gap: gap("xs") } as CSSProperties}>
               {s.eyebrow ? <p className="qb-eyebrow qb-font-accent">{s.eyebrow}</p> : null}
               {s.title ? (
-                <h2 className="qb-heading qb-font-display" style={{ fontSize: "var(--qb-step-5)" }}>
+                <h2 className="qb-heading qb-font-display" style={typeStep(5)}>
                   {s.title}
                 </h2>
               ) : null}

@@ -1,4 +1,4 @@
-import type { RenderMetadata } from "../core";
+import { wordsFor, type RenderMetadata } from "../core";
 
 /** Wording the blog blocks write themselves, in the language of the page. */
 const words = {
@@ -8,7 +8,4 @@ const words = {
   de: { minutes: (n: number) => `${n} Min. Lesezeit`, noPosts: "Noch keine Beiträge.", all: "Alle", categories: "Kategorien", featured: "Empfohlen" },
 };
 
-export function blogWords(meta: RenderMetadata): (typeof words)["en"] {
-  const lang = (meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase();
-  return words[lang as keyof typeof words] ?? words.en;
-}
+export const blogWords = (meta: RenderMetadata) => wordsFor<(typeof words)["en"]>(words, meta);

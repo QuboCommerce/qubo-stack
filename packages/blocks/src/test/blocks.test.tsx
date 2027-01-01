@@ -8,7 +8,7 @@ import {
   blueprintNode,
   collectAssetIds,
   collectTranslatableStrings,
-  embedSrc,
+  embedOf,
   instantiate,
   library,
   decorRanges,
@@ -172,6 +172,15 @@ describe("rendering", () => {
       expect(tag(cards, "SiteHeader", { shape: "bare" })).toContain('data-shape="bare"');
     });
 
+    it("keeps full width content off the screen edge only when asked", () => {
+      const full = { width: { base: "full" } }, stepped = { width: { base: "full", lg: "content" } };
+      expect(tag(cards, "Hero", full)).not.toContain("data-inset");
+      expect(tag(cards, "Hero", { ...full, inset: true })).toContain('data-inset="true"');
+      expect(tag(cards, "Hero", { inset: true })).not.toContain("data-inset");
+      expect(tag(cards, "Hero", stepped)).toContain("--qb-r-gutter:0px");
+      expect(tag(cards, "Hero", { ...stepped, inset: true })).toContain("--qb-r-gutter:var(--qb-gap-sm)");
+    });
+
     it("lets one card choose its corners, its side space and to join the card above", () => {
       expect(tag(cards, "Hero")).not.toMatch(/section-radius|data-gutter|data-join/);
       const own = { radius: { base: { px: 12 } }, gutter: "none", join: "previous" };
@@ -320,11 +329,11 @@ describe("puck & AI contracts", () => {
   });
 
   it("embeds are allow-listed", () => {
-    expect(embedSrc("https://www.youtube.com/watch?v=abc")).toBe("https://www.youtube-nocookie.com/embed/abc");
-    expect(embedSrc("https://youtu.be/abc")).toBe("https://www.youtube-nocookie.com/embed/abc");
-    expect(embedSrc("https://evil.example.com/x")).toBeNull();
-    expect(embedSrc("http://www.youtube.com/watch?v=abc")).toBeNull();
-    expect(embedSrc("javascript:alert(1)")).toBeNull();
+    expect(embedOf("https://www.youtube.com/watch?v=abc")?.src).toBe("https://www.youtube-nocookie.com/embed/abc");
+    expect(embedOf("https://youtu.be/abc")?.src).toBe("https://www.youtube-nocookie.com/embed/abc");
+    expect(embedOf("https://evil.example.com/x")).toBeNull();
+    expect(embedOf("http://www.youtube.com/watch?v=abc")).toBeNull();
+    expect(embedOf("javascript:alert(1)")).toBeNull();
   });
 });
 
@@ -526,7 +535,7 @@ describe("SiteHeader navigation patterns", () => {
       links, ...cta,
       logoHeight: { base: 30.5, md: 22 }, logoShift: { base: { x: 3, y: -2 } }, barHeight: { base: 44 }, sideSpacing: { base: "md", lg: "sm" }, corners: "md",
       linksAlign: "center", linksShift: { base: 0, xl: 60 }, linkWeight: "400", linkSize: { base: "inherit", lg: "-1" },
-      linkSpacing: { base: "auto", lg: "2xl", xl: "custom" }, linkSpacingPx: { base: 32, xl: 104, "2xl": 152 },
+      linkSpacing: { base: null, lg: { step: "2xl" }, xl: { px: 104 }, "2xl": { px: 152 } },
       ctaSize: "md", ctaIconSize: { base: "lg", md: "md" }, ctaInMenu: false, menuButton: "outline", actionsSpacing: "2xs",
     });
     for (const [name, value] of Object.entries({
@@ -537,6 +546,13 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain('data-align="center"');
     expect(out).toMatch(/qb-site-menu-toggle" data-look="outline"/);
     expect(out.match(/qb-site-cta/g)).toHaveLength(1);
+  });
+
+  it("centres the links in the bar whatever the logo and the button measure, and keeps a stacked header as it is", () => {
+    expect(html({ links })).not.toContain("data-links-center");
+    expect(html({ links, linksAlign: "center" })).not.toContain("data-links-center");
+    expect(html({ links, linksAlign: "center-bar" })).toContain('data-links-center="true"');
+    expect(html({ links, linksAlign: "center-bar", stacked: true })).not.toContain("data-links-center");
   });
 
   it("offers the light/dark switch only on dual themes", () => {
@@ -558,11 +574,11 @@ describe("SiteHeader navigation patterns", () => {
   const bar = (out: string) => out.slice(out.indexOf('class="qb-site-nav"'), out.indexOf("qb-site-actions"));
   const menu = (out: string) => out.slice(out.indexOf('class="qb-site-menu-panel"'));
 
-  it("turns the old sticky switch into a position", () => {
-    const { position: _p, ...old } = header.defaults as Record<string, unknown>;
-    const v2 = (sticky: boolean) => renderToString(header.component({ ...old, sticky, _v: 2, id: "SiteHeader-o", puck: { metadata: {} } }) as never);
-    expect(v2(true)).toContain('data-sticky="true"');
-    expect(v2(false)).not.toContain("data-sticky");
+  it("turns a stored sticky switch into a position", () => {
+    const { position: _p, ...rest } = header.defaults as Record<string, unknown>;
+    const stored = (sticky: boolean) => renderToString(header.component({ ...rest, sticky, _v: 2, id: "SiteHeader-o", puck: { metadata: {} } }) as never);
+    expect(stored(true)).toContain('data-sticky="true"');
+    expect(stored(false)).not.toContain("data-sticky");
     expect(html({ position: "overlay" })).toContain('data-overlay="true"');
   });
 
@@ -607,7 +623,7 @@ describe("SiteHeader navigation patterns", () => {
   });
 
   it("styles the side sheet only, and keeps px and rem sheets narrower than the screen", () => {
-    const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: "custom", radiusPx: 32, blur: 12, itemEntrance: "stagger" };
+    const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: { px: 32 }, blur: 12, itemEntrance: "stagger" };
     const out = html({ menu: "sheet", sheet });
     expect(out).toContain("--qb-sheet-w:75vw");
     expect(out).toContain("--qb-sheet-w-md:min(480px, 88vw)");

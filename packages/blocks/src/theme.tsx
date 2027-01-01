@@ -1,7 +1,7 @@
 import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, themeFontUses, introStaged, type CompileOptions, type Theme } from "@qubo/stylekit";
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
-import { cameFromSite, currentLink, linkTarget, localHref, resolveLink, resolveMedia, SurfaceLayers, type RenderMetadata } from "./core";
+import { cameFromSite, currentLink, linkTarget, localHref, resolveLink, resolveMedia, SurfaceLayers, wordsFor, type RenderMetadata } from "./core";
 import { InlineScript } from "./inline-script";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
@@ -96,8 +96,7 @@ export function stagedIntroScript(frequency: "session" | "visit" | "load", inter
 const STAGED_GIVE_UP = 10000;
 const quickLinks = { en: "Quick links", fr: "Liens rapides", nl: "Snelle links" };
 
-/** The first-visit brand intro of a page (theme.motion.intro). Storefront only: the editor never passes `intro`. */
-/** The theme's first-visit cover. `contained` plays it inside the nearest positioned box (Studio preview). */
+/** First-visit brand intro of a page (`theme.motion.intro`). Storefront only. `contained` plays it inside the nearest positioned box (Studio preview). */
 export function Intro({ theme, contained = false, metadata = { theme } }: { theme: Theme; contained?: boolean; metadata?: RenderMetadata }) {
   const i = theme.motion.intro;
   if (!contained && (!i.enabled || theme.motion.profile === "none")) return null;
@@ -137,7 +136,6 @@ export function Intro({ theme, contained = false, metadata = { theme } }: { them
       return label && href ? [{ label, href, attrs: linkTarget(link) }] : [];
     });
     const half = Math.ceil(links.length / 2);
-    const lang = (metadata.locale || metadata.site?.locale || "en").slice(0, 2).toLowerCase();
     return (
       <>
         <div
@@ -169,7 +167,7 @@ export function Intro({ theme, contained = false, metadata = { theme } }: { them
           ) : null}
           {doors}
           {links.length ? (
-            <nav className="qb-intro-links" aria-label={quickLinks[lang as keyof typeof quickLinks] ?? quickLinks.en}>
+            <nav className="qb-intro-links" aria-label={wordsFor(quickLinks, metadata)}>
               {[links.slice(0, half), links.slice(half)].map((row, n) =>
                 row.length ? (
                   <div key={n}>

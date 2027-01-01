@@ -98,8 +98,7 @@ function FieldsPanel({ id, type, fields, base, children }: { id: string; type: s
   const panel = useMemo(() => panelOf(fields, audience), [fields, audience]);
   const tabs = panelTabs.filter((tab) => panel[tab].length > 0);
   const fixedLines = fixedLineTexts(fields, props);
-  // Such a text cannot be typed on the page, so its block opens where it can.
-  const [stored, setStored] = useState<Tab | undefined>(() => (fixedLines.length ? "content" : readTabs()[type]));
+  const [stored, setStored] = useState<Tab | undefined>(() => readTabs()[type]);
   const tab = stored && tabs.includes(stored) ? stored : (tabs[0] ?? "content");
   const setTab = (next: Tab) => {
     setStored(next);

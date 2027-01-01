@@ -130,8 +130,8 @@ export function readFont(bytes: Uint8Array, filename: string): FontFacts {
     if (names) {
       const typographic = nameOf(names, 16);
       // Without a typographic family, name 1 carries the weight too ("Brand Light").
-      const legacy = typographic ? null : nameOf(names, 1);
-      facts.family = (typographic ?? (legacy && fromWords(legacy).family)) || facts.family;
+      const family = typographic ? null : nameOf(names, 1);
+      facts.family = (typographic ?? (family && fromWords(family).family)) || facts.family;
       // "Black Outline" is a drawing of its own; in the plain family it would replace Black.
       // Short words there are weight codes ("Bd", "It").
       const drawing = fromWords((typographic && nameOf(names, 17)) ?? nameOf(names, 2) ?? "").family.replace(/(?<!\S)\S{1,3}(?!\S)/g, "").trim();

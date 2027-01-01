@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { defineBlock, f, linkTarget, nodeRoot, spaceStepNames, whatsappHref, type RenderMetadata } from "../core";
+import { defineBlock, f, linkTarget, nodeRoot, spaceStepNames, whatsappHref, wordsFor } from "../core";
 import { IconGlyph } from "./icons";
 import { Empty } from "./shared";
 import { trackingField, trackingStyle } from "./type";
@@ -80,8 +80,7 @@ export const SocialLinks = defineBlock({
   },
 });
 
-const topWords: Record<string, string> = { en: "Back to top", fr: "Retour en haut", nl: "Terug naar boven" };
-const topWord = (meta: RenderMetadata) => topWords[(meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase()] ?? topWords.en!;
+const topWords = { en: "Back to top", fr: "Retour en haut", nl: "Terug naar boven" };
 
 export const ScrollTop = defineBlock({
   name: "ScrollTop",
@@ -104,7 +103,7 @@ export const ScrollTop = defineBlock({
       {...nodeRoot(ctx)}
       className="qb-button qb-scroll-top"
       href={ctx.isEditing ? undefined : "#"}
-      aria-label={label || topWord(ctx.metadata)}
+      aria-label={label || wordsFor(topWords, ctx.metadata)}
       data-position={position}
       data-size={size === "md" ? undefined : size}
       style={offset === 20 ? undefined : ({ "--qb-top-offset": `${offset}px` } as CSSProperties)}

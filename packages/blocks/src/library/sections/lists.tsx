@@ -1,11 +1,13 @@
 import { imgSource } from "../../core";
+import { faqPage, JsonLd } from "../../json-ld";
 import type { CSSProperties } from "react";
-import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type BlockContext, type ResolvedMedia } from "../../core";
+import { defineSection, f, linkTarget, resolveLink, resolveMedia, responsiveStyle, textOf, type BlockContext, type ResolvedMedia } from "../../core";
 import { AccordionItems } from "../accordion";
 import { CompareSlider } from "../compare";
 import { documentWords } from "../document-words";
+import { changeProps, cornersCss, cornersField, cornersFromStep } from "../frame";
 import { IconGlyph } from "../icons";
-import { aspectOptions, cx, Empty, radiusOptions } from "../shared";
+import { aspectOptions, cx, Empty, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 
 export const FeatureGrid = defineSection({
@@ -58,7 +60,7 @@ export const FeatureGrid = defineSection({
                   <IconGlyph name={it.icon} size="1em" />
                 </span>
               ) : null}
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {it.title}
               </h3>
               {it.text ? <p className="qb-muted">{it.text}</p> : null}
@@ -204,17 +206,6 @@ export const Faq = defineSection({
     structuredData: f.toggle({ label: "FAQ rich results (SEO)", default: true, group: "advanced" }),
   },
   render: ({ header: h, items, layout, openFirst, structuredData }, ctx) => {
-    const jsonLd = structuredData
-      ? JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: items.map((it) => ({
-            "@type": "Question",
-            name: textOf(it.question),
-            acceptedAnswer: { "@type": "Answer", text: textOf(it.answer) },
-          })),
-        }).replace(/</g, "\\u003c")
-      : null;
     return (
       <div className="qb-faq" data-layout={layout}>
         <SectionHeader value={{ ...h, align: layout === "side" ? "start" : h.align }} ctx={ctx} />
@@ -234,7 +225,7 @@ export const Faq = defineSection({
             ctx={ctx}
           />
         </div>
-        {jsonLd && !ctx.isEditing ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
+        {structuredData && !ctx.isEditing ? <JsonLd data={faqPage(items)} /> : null}
       </div>
     );
   },
@@ -279,7 +270,7 @@ export const Marquee = defineSection({
         className="qb-marquee qb-font-display"
         data-speed={speed}
         data-reverse={reverse || undefined}
-        style={{ fontSize: `var(--qb-step-${size})` }}
+        style={typeStep(size)}
       >
         {run(false)}
         {run(true)}
@@ -357,7 +348,7 @@ export const LogoCloud = defineSection({
 type GalleryItem = { media: ResolvedMedia | null; caption?: string };
 
 /** One gallery picture with its caption and, when wanted, its lightbox. */
-function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768px) 50vw, 100vw", ctx }: { item: GalleryItem; index: number; lightbox: boolean; sizes?: string; ctx: BlockContext }) {
+function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768px) 50vw, 100vw", ratio, ctx }: { item: GalleryItem; index: number; lightbox: boolean; sizes?: string; ratio?: CSSProperties; ctx: BlockContext }) {
   const pid = `${ctx.id || "g"}-lb-${i}`;
   return (
     <>
@@ -366,7 +357,7 @@ function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768
           lightbox && !ctx.isEditing ? (
             <button type="button" popoverTarget={pid} className="qb-gallery-open" aria-label={it.media.alt || `Open image ${i + 1}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...imgSource(it.media.src, sizes, it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
+              <img {...imgSource(it.media.src, sizes, it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition, ...ratio }} />
             </button>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -391,15 +382,16 @@ function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768
 }
 
 /** The gallery's image grid with its lightbox; post galleries use it too. */
-export function GalleryImages({ items, layout, style, lightbox, ctx }: {
+export function GalleryImages({ items, layout, className, style, lightbox, ctx }: {
   items: GalleryItem[];
   layout: "grid" | "masonry" | "carousel";
+  className?: string;
   style: CSSProperties;
   lightbox: boolean;
   ctx: BlockContext;
 }) {
   return (
-    <ul className={cx(layout === "carousel" ? "qb-rail" : "qb-grid", "qb-gallery")} data-layout={layout} style={style}>
+    <ul className={cx(layout === "carousel" ? "qb-rail" : "qb-grid", "qb-gallery", className)} data-layout={layout} style={style}>
       {items.map((it, i) => (
         <li key={i}>
           <GalleryPicture item={it} index={i} lightbox={lightbox} ctx={ctx} />
@@ -413,23 +405,25 @@ export function GalleryImages({ items, layout, style, lightbox, ctx }: {
 const spotlightSizes = (media: ResolvedMedia | null, aspect: string) =>
   aspect === "auto" && media?.width && media.height ? `min(100vw, ${Math.ceil((704 * media.width) / media.height)}px)` : "(min-width: 1024px) 1024px, 100vw";
 
+const ratioVar = (media: ResolvedMedia | null) => (media?.width && media.height ? ({ "--qb-ratio": media.width / media.height } as CSSProperties) : undefined);
+
 /**
  * One large picture and a row of thumbnails linking to the files;
  * `runtime/gallery.ts` turns the links into a switch. The frame is as tall as
  * the tallest picture needs, so switching never moves the page.
  */
-function GallerySpotlight({ items, aspect, style, lightbox, ctx }: { items: GalleryItem[]; aspect: string; style: CSSProperties; lightbox: boolean; ctx: BlockContext }) {
+function GallerySpotlight({ items, aspect, className, style, lightbox, ctx }: { items: GalleryItem[]; aspect: string; className?: string; style: CSSProperties; lightbox: boolean; ctx: BlockContext }) {
   const shown = ctx.isEditing ? items : items.filter((it) => it.media);
   if (!shown.length) return <Empty label="Add an image" ctx={ctx} minHeight={240} />;
   const ratios = shown.flatMap(({ media }) => (media?.width && media.height ? [media.width / media.height] : []));
   const frame = aspect !== "auto" ? aspect : ratios.length ? String(Math.round(Math.min(...ratios) * 1000) / 1000) : "4/3";
   const word = documentWords(ctx.metadata).image;
   return (
-    <div className="qb-spotlight" data-fit={aspect === "auto" ? "contain" : undefined} style={{ ...style, "--qb-spotlight-frame": frame } as CSSProperties}>
+    <div className={cx("qb-spotlight", className)} data-fit={aspect === "auto" ? "contain" : undefined} style={{ ...style, "--qb-spotlight-frame": frame } as CSSProperties}>
       <ul className="qb-gallery qb-spotlight-stage">
         {shown.map((it, i) => (
           <li key={i} hidden={i > 0}>
-            <GalleryPicture item={it} index={i} lightbox={lightbox} sizes={spotlightSizes(it.media, aspect)} ctx={ctx} />
+            <GalleryPicture item={it} index={i} lightbox={lightbox} sizes={spotlightSizes(it.media, aspect)} ratio={aspect === "auto" ? ratioVar(it.media) : undefined} ctx={ctx} />
           </li>
         ))}
       </ul>
@@ -456,6 +450,8 @@ export const Gallery = defineSection({
   category: "sections",
   icon: "images",
   keywords: ["photos", "portfolio", "projects", "lightbox", "before after"],
+  version: 3,
+  migrate: { 3: changeProps({ radius: cornersFromStep }) },
   fields: {
     header: header({ title: "Our work" }),
     images: f.list(
@@ -467,16 +463,17 @@ export const Gallery = defineSection({
     ),
     layout: f.select(["grid", "masonry", "carousel", "spotlight", "before-after"], { label: "Layout", default: "grid", group: "layout" }),
     columns: columnsField(2, 3, 3),
-    aspect: f.select(aspectOptions.map((o) => o), { label: "Image ratio", default: "1/1", group: "style" }),
-    radius: f.select(radiusOptions, { label: "Corners", default: "md", group: "style" }),
+    aspect: f.select(aspectOptions, { label: "Image ratio", default: "1/1", group: "style" }),
+    radius: cornersField("md"),
     lightbox: f.toggle({ label: "Open images in a lightbox", default: true, group: "advanced" }),
   },
   render: ({ header: h, images, layout, columns, aspect, radius, lightbox }, ctx) => {
     const resolved = images.map((it) => ({ ...it, media: resolveMedia(it.image, ctx.metadata) }));
+    const corners = responsiveStyle({ "media-radius": cornersCss(radius) });
     const style = {
       ...colsStyle(columns, "xs"),
       "--qb-media-aspect": aspect === "auto" || layout === "masonry" ? "auto" : aspect,
-      "--qb-media-radius": `var(--qb-radius-${radius})`,
+      ...corners.style,
     } as CSSProperties;
 
     if (layout === "before-after") {
@@ -485,7 +482,7 @@ export const Gallery = defineSection({
       return (
         <>
           <SectionHeader value={h} ctx={ctx} />
-          <CompareSlider before={before.media} after={after.media} style={style} />
+          <CompareSlider before={before.media} after={after.media} className={corners.className} style={style} />
         </>
       );
     }
@@ -494,9 +491,9 @@ export const Gallery = defineSection({
       <>
         <SectionHeader value={h} ctx={ctx} />
         {layout === "spotlight" ? (
-          <GallerySpotlight items={resolved} aspect={aspect} style={style} lightbox={lightbox} ctx={ctx} />
+          <GallerySpotlight items={resolved} aspect={aspect} className={corners.className} style={style} lightbox={lightbox} ctx={ctx} />
         ) : (
-          <GalleryImages items={resolved} layout={layout} style={style} lightbox={lightbox} ctx={ctx} />
+          <GalleryImages items={resolved} layout={layout} className={corners.className} style={style} lightbox={lightbox} ctx={ctx} />
         )}
       </>
     );
@@ -537,7 +534,7 @@ export const Process = defineSection({
               {s.icon ? <IconGlyph name={s.icon} size="1em" /> : i + 1}
             </span>
             <div>
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {s.title}
               </h3>
               <p className="qb-muted">{s.text}</p>
@@ -588,7 +585,7 @@ export const PricingTable = defineSection({
           return (
             <article key={i} className="qb-plan" data-highlighted={p.highlighted || undefined}>
               {p.badge ? <span className="qb-badge qb-font-accent" data-tone="accent">{p.badge}</span> : null}
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {p.name}
               </h3>
               <p className="qb-price" data-size="lg">
@@ -664,7 +661,7 @@ export const Team = defineSection({
               ) : (
                 <Empty label="Photo" ctx={ctx} minHeight={160} />
               )}
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {href && !ctx.isEditing ? (
                   <a href={href} {...linkTarget(m.link)}>
                     {m.name}

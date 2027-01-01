@@ -34,9 +34,7 @@ The other media come from the live site's files, listed in `.private/lume/conten
 A second run without changes uploads nothing and adds no revisions. The script compares files by
 content and publishes a document or the theme only when it changed.
 
-A rerun does overwrite Studio edits to the theme, header, footer, overlay, settings and every page
-that has a builder. Pages without a builder get a placeholder once and are then left alone. The home
-page is rewritten on every run.
+A rerun does overwrite Studio edits to the theme, header, footer, overlay, settings, pages and templates.
 
 ## Files
 
@@ -50,14 +48,14 @@ page is rewritten on every run.
 | `document.ts` | gives blocks fixed ids and checks the document |
 | `shell.ts` | header, footer, overlay |
 | `settings.ts` | business details, SEO, consent, app, integrations, redirects, knowledge |
-| `pages/index.ts` | page list, builders, placeholders |
+| `pages/index.ts` | page list and builders |
 
 ## Add a page
 
 1. Write `pages/<slug>.ts` that exports a builder: it takes the media kit and returns
    `toDocument("lume-<slug>", [...])`, with the sections made by `section()` and `block()` from
    `../lib/build`.
-2. Add it to `builders` in `pages/index.ts`, with the page slug as key (`home` for the home page).
+2. Add it to `builders` in `pages/index.ts`, with the page slug as key, and to `PAGES`.
 3. Give each section the `anchorId` that `scripts/parity/targets/lume.json` uses as region name.
 4. Run the script, then
    `node scripts/parity/run.mjs compare lume --page /<slug> --width 1440`.

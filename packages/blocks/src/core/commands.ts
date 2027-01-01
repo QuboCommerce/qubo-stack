@@ -2,6 +2,7 @@ import { breakpointNames } from "@qubo/stylekit";
 import type { Capability } from "./context";
 import { mergeProps, newNodeId, type BlockDefinition, type BlockRegistry } from "./define";
 import {
+  completeNode,
   getPath,
   instantiate,
   mapNodes,
@@ -29,7 +30,10 @@ import { pageFields, pageRootSchema } from "./page-fields";
 export type Command =
   /** `parent: null, slot: null` is the page itself. No `index` appends. `props` may carry slot content. */
   | { op: "add"; parent: string | null; slot: string | null; index?: number; type: string; preset?: string; props?: Record<string, unknown>; id?: string }
-  /** Deep-merged patch. Lists are replaced whole, and children only change through add, move and remove. */
+  /**
+   * Deep-merged patch. Lists are replaced whole, and children only change through add, move and
+   * remove: a list item keeps the blocks at its position, and one that holds blocks cannot be dropped.
+   */
   | { op: "set"; id: string; props: Record<string, unknown> }
   /** Dotted prop paths back to the block's default, e.g. `section.spacingTop` or `items.0.icon`. */
   | { op: "unset"; id: string; paths: string[] }
@@ -321,6 +325,9 @@ function checkPatch(fields: FieldMap, patch: Record<string, unknown>, ctx: Apply
   }
 }
 
+/** What a stored node may hold; `readOnly` is Puck's. */
+const nodeKeys = new Set(["type", "props", "readOnly"]);
+
 function checkChild(child: unknown, ctx: Parameters<typeof checkPatch>[2], path: string) {
   if (!isObject(child) || typeof child.type !== "string" || !isObject(child.props)) {
     ctx.report("command", path, `"${path}" is not a block; expected { type, props }`);
@@ -330,6 +337,9 @@ function checkChild(child: unknown, ctx: Parameters<typeof checkPatch>[2], path:
   if (!def) {
     ctx.report("structure", path, `Unknown block type "${child.type}"`);
     return;
+  }
+  for (const key of Object.keys(child)) {
+    if (!nodeKeys.has(key)) ctx.report("command", `${path}.${key}`, `"${key}" is not part of a block; expected { type, props }, with its id and the blocks inside it in props`);
   }
   const { id, _v, ...props } = child.props;
   if (id !== undefined && !isNodeId(id)) ctx.report("command", `${path}.id`, badId(id));
@@ -402,11 +412,25 @@ function run(data: DocumentData, registry: BlockRegistry, command: Command, opts
   }
   const { node, parentId, slot } = hit;
   const fields = registry.get(node.type)?.fields ?? {};
+  // A list that gains an item also gains the default content of the item's slots.
+  const completed = (props: Record<string, unknown>) =>
+    slotPaths(fields, props).reduce((acc, s) => setPath(acc, s.path, s.content.map((n) => (n.props.id ? n : completeNode(n, registry)))), props);
 
   if (command.op === "set") {
-    if (!isObject(command.props)) fail("command", "props", "Props must be an object");
-    else checkPatch(fields, command.props, patchContext(false));
-    return failed ? stay : { data: editNode(data, registry, command.id, (props) => fillDefaults(fields, mergeProps(fields, props, structuredClone(command.props)))) };
+    if (!isObject(command.props)) {
+      fail("command", "props", "Props must be an object");
+      return stay;
+    }
+    checkPatch(fields, command.props, patchContext(false));
+    let patch = structuredClone(command.props);
+    for (const s of slotPaths(fields, node.props)) {
+      const list = s.path.split(/\.\d+\./)[0]!;
+      const item = s.path.split(".").slice(0, -1).join(".");
+      if (list === s.path || getPath(patch, list) === undefined) continue;
+      if (isObject(getPath(patch, item))) patch = setPath(patch, s.path, s.content);
+      else if (s.content.length) fail("command", item, `"${item}" holds blocks and would be dropped; move or remove them first`);
+    }
+    return failed ? stay : { data: editNode(data, registry, command.id, (props) => completed(fillDefaults(fields, mergeProps(fields, props, patch)))) };
   }
 
   if (command.op === "unset") {
@@ -419,10 +443,11 @@ function run(data: DocumentData, registry: BlockRegistry, command: Command, opts
       else if (!field) fail("command", path, `Unknown field "${path}"`);
       else if (opts.audience === "merchant" && field.chain.some(isBuilder)) fail("audience", path, `${field.def.meta.label}: only a site builder can change this`);
       else if (field.def.kind === "slot") fail("command", path, `"${path}" holds blocks; use remove to take them out`);
+      else if (slotPaths(fields, props).some((s) => s.content.length && s.path.startsWith(`${path}.`))) fail("command", path, `"${path}" holds blocks that a reset would drop; move or remove them first`);
       else if (parentPath && !isObject(getPath(props, parentPath))) fail("command", path, `There is nothing at "${path}" to reset`);
       else props = setPath(props, path, structuredClone(field.fallback));
     }
-    return failed ? stay : { data: editNode(data, registry, command.id, () => props) };
+    return failed ? stay : { data: editNode(data, registry, command.id, () => completed(props)) };
   }
 
   if (opts.audience === "merchant" && getPath(node.props, "section.locked") === true) {

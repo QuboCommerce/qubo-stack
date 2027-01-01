@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@qubo/blocks";
 import { RenderView, resolveCollection, saleTitle, tidyName, viewMetadata, type CollectionHit } from "@/lib/render";
-import { JsonLd, breadcrumbLd, categoryCrumbs } from "@/lib/seo";
+import { breadcrumbLd, categoryCrumbs } from "@/lib/seo";
 import { getStorefront, hostFromParam, notFoundOrRedirect, type Storefront } from "@/lib/site";
 import { pagedRobots, pageParam } from "@/lib/template-page";
 

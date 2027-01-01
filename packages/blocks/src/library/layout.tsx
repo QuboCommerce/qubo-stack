@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { defineBlock, f, hasOverrides, mapResponsive, nodeRoot, responsiveStyle, slotRoot, stepVars, SurfaceLayers, toResponsive, valueAt } from "../core";
 import { entranceFields, entranceStyle } from "./entrance";
+import { changeProps, cornersCss, cornersField, cornersFromStep, shadowFromName } from "./frame";
 import { anchorSteps, cx, gap } from "./shared";
 
 const directionField = f.select(
@@ -140,14 +141,16 @@ export const Container = defineBlock({
   description: "Box with its own color scheme, padding, corners and border — a panel inside a section.",
   category: "layout",
   icon: "square-dashed",
+  version: 2,
+  migrate: { 2: changeProps({ radius: cornersFromStep, shadow: shadowFromName }) },
   fields: {
     content: f.slot({ label: "Content" }),
     scheme: f.scheme({ label: "Color scheme" }),
     surface: f.preset("surface", { label: "Surface", description: "Theme surface painted over the box colour: grain, spotlights, layered artwork.", group: "style" }),
     padding: f.responsive(f.step("space", { label: "Padding", default: "lg" }), { label: "Padding" }),
-    radius: f.select(["none", "sm", "md", "lg", "xl"], { label: "Corners", default: "lg", group: "style" }),
+    radius: cornersField(),
     border: f.toggle({ label: "Border", group: "style" }),
-    shadow: f.select(["none", "sm", "md", "lg"], { label: "Shadow", default: "none", group: "style" }),
+    shadow: f.preset("shadow", { label: "Shadow" }),
     gap: f.step("space", { label: "Gap", default: "sm" }),
     maxWidth: f.select(["none", ...(Object.keys(maxWidths) as (keyof typeof maxWidths)[])], {
       label: "Max width",
@@ -158,18 +161,19 @@ export const Container = defineBlock({
   },
   render: ({ content: Content, scheme, surface, padding, radius, border, shadow, gap: g, maxWidth, ...own }, ctx) => {
     const enter = entranceStyle(own, ctx);
+    const corners = responsiveStyle({ corners: cornersCss(radius) });
     return (
       <div
         {...nodeRoot(ctx)}
-        className={cx("qb-box", enter.className)}
+        className={cx("qb-box", corners.className, enter.className)}
         data-scheme={scheme || undefined}
         data-border={border || undefined}
         data-surface-host={surface ? "" : undefined}
         style={
           {
             ...stepVars("box-p", mapResponsive(padding, gap)),
-            borderRadius: `var(--qb-radius-${radius})`,
-            boxShadow: shadow === "none" ? undefined : `var(--qb-shadow-${shadow}, none)`,
+            ...corners.style,
+            boxShadow: shadow ? `var(--qb-shadow-${shadow}, none)` : undefined,
             ...(maxWidth !== "none" ? { maxWidth: maxWidths[maxWidth], marginInline: "auto" } : {}),
             ...enter.style,
           } as CSSProperties

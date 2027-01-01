@@ -2,7 +2,7 @@ import { hmFroidTheme } from "@qubo/stylekit";
 import { createElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { instantiate, library, registry, type FieldMap } from "../index";
+import { hashText, instantiate, library, registry, type FieldMap } from "../index";
 
 /**
  * In the editor, Puck replaces inline-editable text props with a React element
@@ -67,6 +67,17 @@ describe("inline editing", () => {
       }
     }
     expect([...new Set(failures)]).toEqual([]);
+  });
+
+  it("keeps a heading with composed lines editable, in the same place when its words change", () => {
+    const heading = registry.get("Heading")!;
+    const breaks = { ranges: [{ hash: hashText("Le froid professionnel"), at: { base: [8] } }] };
+    const at = (text: string, isEditing: boolean) =>
+      renderToString(createElement(() => heading.component({ ...heading.defaults, text: isEditing ? inlineElement(text) : text, breaks, puck: { isEditing, metadata: { theme: hmFroidTheme } } }) as ReactNode));
+    const field = (text: string) => `<span class="qb-lines"><span class="qb-lines-edit"><span data-inline="" value="${text}">${text}</span></span>`;
+    expect(at("Le froid professionnel", true)).toContain(`${field("Le froid professionnel")}<span class="qb-lines-shown" aria-hidden="true">Le froid<br`);
+    expect(at("Le froid pro", true)).toContain(`${field("Le froid pro")}</span>`);
+    expect(at("Le froid professionnel", false)).not.toContain("qb-lines");
   });
 
   it("decorated headings keep their mark while editing", () => {

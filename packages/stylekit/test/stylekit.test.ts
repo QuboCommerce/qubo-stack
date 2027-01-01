@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  baseCss,
   builtInThemes,
   collapseMode,
   compileTheme,
@@ -13,7 +14,7 @@ import {
   expandToDual,
   extraFontUrls,
   fontPreloads,
-  frameLengthPx,
+  lengthPx,
   googleFontsUrl,
   parseColor,
   renameToken,
@@ -408,7 +409,7 @@ describe("surfaces", () => {
 
   it("turns the bottom waves of the Lumé theme round and leaves the top ones", () => {
     const layer = (id: string) => lumeTheme.surfaces.presets.find((s) => s.id === id)!.layers[0];
-    expect(layer("waves-full-bottom")).toMatchObject({ flip: "both" });
+    expect(layer("waves-medium-bottom")).toMatchObject({ flip: "both" });
     expect(layer("waves-full-top")).toMatchObject({ flip: "none" });
   });
 
@@ -472,11 +473,15 @@ describe("page frame", () => {
   it("measures a frame value at a viewport width", () => {
     // Space unit 4px to 6px between 360 and 1440; `lg` is 8 units.
     const theme = framed({}, { space: { unitMin: 4, unitMax: 6 }, shape: { radius: 8 }, typeset: { ...minimal.typeset, scale: { viewportMin: 360, viewportMax: 1440 } } });
-    expect(frameLengthPx(theme, { step: "lg" }, "gap", 320)).toBe(32);
-    expect(frameLengthPx(theme, { step: "lg" }, "gap", 900)).toBe(40);
-    expect(frameLengthPx(theme, { step: "lg" }, "gap", 1920)).toBe(48);
-    expect(frameLengthPx(theme, { step: "xl" }, "radius", 900)).toBe(20);
-    expect(frameLengthPx(theme, { px: 11 }, "radius", 900)).toBe(11);
+    expect(lengthPx(theme, { step: "lg" }, "gap", 320)).toBe(32);
+    expect(lengthPx(theme, { step: "lg" }, "gap", 900)).toBe(40);
+    expect(lengthPx(theme, { step: "lg" }, "gap", 1920)).toBe(48);
+    expect(lengthPx(theme, { step: "xl" }, "radius", 900)).toBe(20);
+    expect(lengthPx(theme, { px: 11 }, "radius", 900)).toBe(11);
+  });
+
+  it("keeps the top margin of the first section on the canvas", () => {
+    expect(baseCss).toMatch(/:where\(\[data-frame\]\) \{ display: flow-root;/);
   });
 
   it("rounds the page only where the viewport radius is set", () => {

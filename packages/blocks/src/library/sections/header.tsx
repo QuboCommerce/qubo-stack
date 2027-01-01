@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Decorated, f, linesAttribute, resolveLink, linkTarget, stepVars, textOf, type BlockContext, type BreaksValue, type LinkValue, type Responsive } from "../../core";
-import { cx, gap } from "../shared";
+import { cx, gap, typeStep } from "../shared";
 import { breaksHelp } from "../type";
 
 /**
@@ -57,7 +57,7 @@ export function SectionHeader({
     <header className={cx("qb-section-header", className)} data-align={value.align} style={style}>
       {value.eyebrow ? <p className="qb-eyebrow qb-font-accent">{value.eyebrow}</p> : null}
       {value.title ? (
-        <Tag className="qb-heading qb-font-heading" {...linesAttribute(textOf(value.title), value.breaks)} style={{ fontSize: `var(--qb-step-${value.titleSize})` }}>
+        <Tag className="qb-heading qb-font-heading" {...linesAttribute(textOf(value.title), value.breaks)} style={typeStep(value.titleSize)}>
           <Decorated text={value.title} breaks={value.breaks} metadata={ctx.metadata} />
         </Tag>
       ) : null}

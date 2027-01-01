@@ -1,7 +1,7 @@
 /** Run from the repo root: `bun test scripts/sites`. */
 import { describe, expect, it } from "vitest";
 import { apply, outline, registry, validateDocument, type DocumentData } from "@qubo/blocks";
-import { addCommands, block, clearCommands, section } from "./build";
+import { addCommands, block, section } from "./build";
 
 const empty: DocumentData = { root: { props: { title: "Wooster" } }, content: [] };
 const chrome = (o: Record<string, unknown>) => ({ section: { entrance: "inherit", ...o } });
@@ -68,7 +68,7 @@ describe("site script builder", () => {
 
   it("rebuilds a page in one batch", () => {
     const first = apply(empty, registry, addCommands(woosterHome())).data;
-    const again = apply(first, registry, [...clearCommands(first), ...addCommands(woosterHome())]);
+    const again = apply(first, registry, [...first.content.map((n) => ({ op: "remove" as const, id: n.props.id! })), ...addCommands(woosterHome())]);
     expect(again.issues).toEqual([]);
     expect(again.data.content).toHaveLength(5);
   });
@@ -77,5 +77,25 @@ describe("site script builder", () => {
     expect(() => section("Heading")).toThrow("not a section");
     expect(() => block("Columns", {}, [block("Text")])).toThrow("left, right");
     expect(() => block("Heading", {}, [block("Text")])).toThrow("no slot");
+  });
+
+  it("builds the blocks inside list items, however deep", () => {
+    const panel = (text: string) => block("Stack", {}, [block("Heading", { text }, undefined, { id: text })]);
+    for (const tabs of [
+      block("Tabs", { tabs: [{ label: "One", content: [panel("a")] }, { label: "Two", content: [panel("b"), { type: "Text", props: { body: "<p>c</p>" } }] }] }),
+      block("Tabs", { tabs: [{ label: "One" }, { label: "Two" }] }, { "tabs.0.content": [panel("a")], "tabs.1.content": [panel("b"), block("Text", { body: "<p>c</p>" })] }),
+    ]) {
+      const { data, issues } = apply(empty, registry, addCommands([section("Section", {}, [tabs])]));
+      expect(issues).toEqual([]);
+      const children = outline(data, registry)[0]!.children.content![0]!.children;
+      expect(children["tabs.0.content"]!.map((n) => [n.type, n.children.items?.map((h) => h.id)])).toEqual([["Stack", ["a"]]]);
+      expect(children["tabs.1.content"]!.map((n) => n.type)).toEqual(["Stack", "Text"]);
+    }
+  });
+
+  it("fills the list of a block that names only the slots of its items", () => {
+    const { data } = apply(empty, registry, addCommands([section("Section", {}, [block("Tabs", {}, { "tabs.0.content": [block("Heading", { text: "A" })] })])]));
+    const [tabs] = (data.content[0]!.props as { content: { props: { tabs: { label: string }[] } }[] }).content;
+    expect(tabs!.props.tabs).toHaveLength((registry.get("Tabs")!.defaults as { tabs: unknown[] }).tabs.length);
   });
 });

@@ -1,8 +1,10 @@
-import { defineSection, f, linkTarget, mapResponsive, resolveLink, responsiveStyle, textOf, type BlockContext } from "../../core";
+import { defineSection, f, linkTarget, mapResponsive, pageLanguage, resolveLink, responsiveStyle, textOf, type BlockContext } from "../../core";
 import { bookingPlan, bookingProviders, type BookingPlan } from "../booking";
 import { consentGate } from "../consent";
 import { IconGlyph } from "../icons";
-import { cx, radiusOptions } from "../shared";
+import { changeProps, cornersCss, cornersField, cornersFromStep } from "../frame";
+import { cx } from "../shared";
+import { sizeCss, sizeField } from "../size";
 import { header, SectionHeader } from "./header";
 
 /** What the canvas shows instead of a widget it does not load, or of one that has no account. */
@@ -28,7 +30,7 @@ function Frame({ plan, title, label, href, ctx }: { plan: BookingPlan; title: st
         data-qb-booking={widget.provider}
         data-script={widget.script}
         data-company={widget.company}
-        data-language={(ctx.metadata.locale ?? "en").slice(0, 2).toLowerCase()}
+        data-language={pageLanguage(ctx.metadata)}
         suppressHydrationWarning
       >
         {href ? (
@@ -51,6 +53,8 @@ export const Booking = defineSection({
   requires: ["booking"],
   icon: "calendar",
   keywords: ["appointment", "reservation", "salonized", "calendly", "schedule", "agenda"],
+  version: 3,
+  migrate: { 3: changeProps({ radius: cornersFromStep }) },
   fields: {
     header: header({ title: "Book an appointment" }),
     provider: f.select(bookingProviders, { label: "Booking tool", default: "salonized" }),
@@ -69,14 +73,8 @@ export const Booking = defineSection({
     ),
     fallbackLabel: f.text({ label: "Link text", default: "Book online", inline: false, description: "On the button, and on the link for visitors who do not load the widget." }),
     fallbackLink: f.link({ label: "Link", description: "Empty opens the booking page of the tool." }),
-    height: f.responsive(
-      f.group({
-        v: f.number({ label: "Height", min: 10, max: 2000, default: 800 }),
-        u: f.select(["px", "vh", "svh"].map((u) => ({ value: u, label: u })), { label: "Unit", default: "px" }),
-      }),
-      { label: "Height", group: "layout" },
-    ),
-    radius: f.select(radiusOptions.filter((r) => r !== "full"), { label: "Corners", default: "lg", group: "style" }),
+    height: sizeField(["px", "vh", "svh"], { label: "Height", min: 10, max: 2000, default: 800 }, { group: "layout" }),
+    radius: cornersField(),
     border: f.toggle({ label: "Border", default: true, group: "style" }),
   },
   render: ({ header: h, provider, account, mode, fallbackLabel, fallbackLink, height, radius, border }, ctx) => {
@@ -86,12 +84,12 @@ export const Booking = defineSection({
     const label = fallbackLabel || plan?.name || "";
     const embeds = Boolean(plan?.frame || plan?.widget);
     const note = ctx.isEditing && mode !== "link" ? editorNote(plan, provider, mode) : null;
-    const size = responsiveStyle({ minh: mapResponsive(height, ({ v, u }) => `${v}${u}`) });
+    const size = responsiveStyle({ minh: mapResponsive(height, sizeCss), corners: cornersCss(radius) });
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
         {note || embeds ? (
-          <div className={cx("qb-booking-frame", size.className)} data-border={border || undefined} style={{ ...size.style, borderRadius: `var(--qb-radius-${radius})` }}>
+          <div className={cx("qb-booking-frame", size.className)} data-border={border || undefined} style={size.style}>
             {note ? (
               <p className="qb-booking-note">
                 <IconGlyph name="calendar" size="1.5em" />

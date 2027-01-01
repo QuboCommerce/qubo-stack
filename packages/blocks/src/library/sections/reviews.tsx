@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { defineSection, f, textOf } from "../../core";
+import { JsonLd } from "../../json-ld";
 import { IconGlyph } from "../icons";
 import { mergeReviews, reviewWords, type Review, type ReviewsData } from "../review-list";
 import { Empty } from "../shared";
@@ -163,9 +164,7 @@ export const Reviews = defineSection({
           </div>
         )}
         {showSources ? <SourceRow reviews={reviews} label={t.sources} /> : null}
-        {structuredData && data?.structuredData ? (
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data.structuredData).replace(/</g, "\\u003c") }} />
-        ) : null}
+        {structuredData && data?.structuredData ? <JsonLd data={data.structuredData} /> : null}
       </>
     );
   },

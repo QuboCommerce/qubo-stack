@@ -2,7 +2,7 @@ import { lumeTheme, type Theme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { migrateDocument } from "../core";
-import { documentFontUses, registry } from "../library";
+import { blockCss, documentFontUses, registry } from "../library";
 
 const image = { url: "https://example.com/a.jpg", alt: "Room" };
 const html = (type: string, props: Record<string, unknown>, theme: Theme = lumeTheme) => {
@@ -35,6 +35,30 @@ describe("picture frame", () => {
     expect(migrated("ImageCluster", { radius: "xl", shadow: "none", border: true })).toMatchObject({ radius: { base: { step: "xl" } }, shadow: "", border: { width: 1, color: "" } });
     expect(migrated("ImageCluster", { border: false })).toMatchObject({ border: { width: 0 } });
   });
+
+  it("gives every block with corners the same shape", () => {
+    const now = { base: { step: "sm" } };
+    for (const type of ["Container", "Embed", "Booking", "Gallery", "ArticleGallery"]) expect(migrated(type, { radius: "sm" }), type).toMatchObject({ radius: now });
+    for (const type of ["Hero", "SplitMedia"]) expect(migrated(type, { mediaRadius: "sm" }), type).toMatchObject({ mediaRadius: now });
+    expect(migrated("Container", { shadow: "none", border: true })).toMatchObject({ shadow: "", border: true });
+
+    const steps = { base: { step: "none" }, lg: { px: 28 } };
+    expect(html("Container", { radius: steps, content: () => null })).toMatch(/qb-box qb-r-corners[^>]*--qb-r-corners-lg:28px/);
+    expect(html("Gallery", { radius: steps, images: [{ image }] })).toMatch(/qb-gallery qb-r-media-radius[^>]*--qb-r-media-radius-lg:28px/);
+  });
+
+  it("joins the header's steps and own sizes into one length", () => {
+    const header = (props: Record<string, unknown>) => migrated("SiteHeader", { _v: 3, ...props });
+    expect(header({ linkSpacing: { base: "md", lg: "xl", xl: "custom" }, linkSpacingPx: { base: 32, md: 40, xl: 105, "2xl": 153 } }).linkSpacing).toEqual({
+      base: { step: "md" }, lg: { step: "xl" }, xl: { px: 105 }, "2xl": { px: 153 },
+    });
+    expect(header({ linkSpacing: { base: "custom" } }).linkSpacing).toEqual({ base: { px: 32 } });
+    expect(header({ linkSpacing: { base: "auto" }, linkSpacingPx: { base: 20 } }).linkSpacing).toEqual({ base: null });
+    expect(header({ sheet: { radius: "custom", radiusPx: 24, blur: 8 } }).sheet).toMatchObject({ radius: { px: 24 }, blur: 8 });
+    expect(header({ sheet: { radius: "auto", radiusPx: 24 } }).sheet).toMatchObject({ radius: null });
+    expect(header({ sheet: { radius: "none" } }).sheet).toMatchObject({ radius: { step: "none" } });
+    expect(header({ sheet: { radius: "lg" } }).sheet).not.toHaveProperty("radiusPx");
+  });
 });
 
 describe("type and wrapping", () => {
@@ -46,6 +70,14 @@ describe("type and wrapping", () => {
     expect(html("Heading", { text: "A", size: { base: "4" } }, withLeading)).toContain("--qb-type-leading:var(--qb-step-4-leading)");
     expect(html("Text", { body: "A", size: { base: "-1", md: "4" } }, withLeading)).toContain("--qb-r-leading:var(--qb-step-n1-leading)");
     expect(html("Heading", { text: "A", size: { base: "4" } }, withoutLeading)).not.toContain("--qb-type-leading");
+  });
+
+  it("gives text at a step the line height of that step, unless the block sets its own", () => {
+    for (const cls of [".qb-prose", ".qb-intro", ".qb-quote-text"]) expect(blockCss).toMatch(new RegExp(`:where\\([^)]*\\${cls}[,)].*line-height: var\\(--qb-type-leading, inherit\\)`));
+    expect(blockCss).toContain("--qb-type-leading: var(--qb-step-1-leading)");
+    expect(blockCss).toContain(".qb-t-leading.qb-t-leading { line-height: var(--qb-t-leading); }");
+    expect(html("Process", { header: { ...registry.get("Process")!.defaults.header as object, title: "Explore", titleSize: "3" } })).toContain("font-size:var(--qb-step-3);--qb-type-leading:var(--qb-step-3-leading)");
+    expect(html("Process", {})).toContain("font-size:var(--qb-step-1);--qb-type-leading:var(--qb-step-1-leading)");
   });
 
   it("chooses wrapping and hyphens, and migrates the balance switch", () => {

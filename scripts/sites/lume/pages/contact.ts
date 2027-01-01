@@ -38,7 +38,7 @@ export async function contact(): Promise<DocumentData> {
     block("Stack", { direction: "row", gap: "xs", align: "left" }, [text(`<p><a href="${link.href}">${escapeHtml(link.label)}</a></p>`), copyButton(label, link.label)]);
   const item = (icon: string, i: number, content: Block[]) =>
     block("Stack", { direction: "row", gap: "sm", align: "top-left", tune: { base: { mt: 16 } } }, [
-      block("Container", { surface: "tile-accent", padding: "xs", radius: "md", gap: "none", tune: { base: { width: px(48), minWidth: px(48), minHeight: px(48) } } }, [
+      block("Container", { surface: "tile-accent", padding: "xs", radius: { step: "md" }, gap: "none", tune: { base: { width: px(48), minWidth: px(48), minHeight: px(48) } } }, [
         block("Icon", { icon, size: "md", framed: false, tone: "text", tune: { base: { ml: 2, mt: 2, scale: 1.2 } } }),
       ]),
       block("Stack", { gap: "3xs" }, [block("Heading", { text: details.text("h3", i), level: "h3", size: "0", font: "body", weight: "600" }), ...content]),
@@ -73,7 +73,7 @@ export async function contact(): Promise<DocumentData> {
               block("SocialLinks", { look: "tiles", items: [{ platform: "instagram", url: details.link("https://instagram.com").href, label: "" }, { platform: "whatsapp", url: details.link("https://wa.me").href, label: "" }] }),
             ]),
           ],
-          right: [block("Embed", { url: MAP_URL, title: `${b.line1}, ${b.postalCode} ${b.city}`, height: { base: px(400), md: px(656), lg: px(616) }, radius: "xl" })],
+          right: [block("Embed", { url: MAP_URL, title: `${b.line1}, ${b.postalCode} ${b.city}`, height: { base: px(400), md: px(656), lg: px(616) }, radius: { step: "xl" } })],
         }),
       ],
     ),

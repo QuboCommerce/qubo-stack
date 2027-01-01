@@ -1,12 +1,12 @@
 import type { Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { permanentRedirect } from "next/navigation";
-import { InlineScript, instantiate, registry } from "@qubo/blocks";
+import { InlineScript, JsonLd, instantiate, registry } from "@qubo/blocks";
 import { appScript, arrivalScript, mayArriveCovered } from "@qubo/blocks/runtime";
 import { tokenHex } from "@qubo/stylekit";
 import { manifestUrl } from "@/lib/app";
 import { RenderView } from "@/lib/render";
-import { JsonLd, siteLd } from "@/lib/seo";
+import { siteLd } from "@/lib/seo";
 import { getStorefront, hostFromParam, requestPath, type Storefront } from "@/lib/site";
 
 const escapeHtml = (v: string) => v.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

@@ -1,8 +1,8 @@
-import type { Breakpoint, Theme } from "@qubo/stylekit";
+import type { Breakpoint, LengthValue, Theme } from "@qubo/stylekit";
 import { lineBreaks } from "./breaks";
 import type { BlockRegistry } from "./define";
 import { getPath, slotPaths } from "./document";
-import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LengthValue, LinkValue, MediaValue, SlotNode } from "./fields";
+import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LinkValue, MediaValue, SlotNode } from "./fields";
 import { presetList } from "./puck";
 import { isResponsive, valueAt } from "./responsive";
 import { isTuned, tuneAt, type TuneValue } from "./tune";
@@ -47,7 +47,7 @@ export function panelPaths(fields: PanelField[], audience: Audience): string[] {
   });
 }
 
-/** Text fields whose lines are broken by hand. They are typed in the panel only, not on the page. */
+/** Text fields whose lines are broken by hand. The breaks belong to the exact words, so other words lose them. */
 export function fixedLineTexts(fields: FieldMap, props: unknown, prefix = ""): PanelField[] {
   const values = (props ?? {}) as Record<string, unknown>;
   return Object.entries(fields).flatMap(([key, def]): PanelField[] => {

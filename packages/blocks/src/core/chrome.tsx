@@ -1,9 +1,9 @@
-import { frameLength } from "@qubo/stylekit";
+import { lengthCss } from "@qubo/stylekit";
 import { imgSource } from "./image";
 import type { CSSProperties, ReactNode } from "react";
 import { nodeRoot, resolveMedia, type BlockContext } from "./context";
 import { entranceOptions, f, type InferValues } from "./fields";
-import { hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
+import { gap, hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
 import { SurfaceLayers } from "./surface";
 
 /**
@@ -22,6 +22,7 @@ export type EdgeShape = (typeof edgeShapes)[number];
 export const sectionChromeFields = {
   scheme: f.scheme({ label: "Color scheme", description: "Named palette from the theme. Empty inherits the page scheme." }),
   width: f.responsive(f.select(["narrow", "content", "wide", "full"], { label: "Width", default: "content", group: "layout" })),
+  inset: f.toggle({ label: "Keep content off the screen edge", description: "For full width: text keeps the side space of other sections, backgrounds still run to the edge.", default: false, group: "layout" }),
   spacingTop: f.responsive(f.step("space", { label: "Top spacing", default: "xl", group: "layout" })),
   spacingBottom: f.responsive(f.step("space", { label: "Bottom spacing", default: "xl", group: "layout" })),
   shape: f.select(sectionShapes, {
@@ -110,7 +111,6 @@ const chromeMigration = toResponsive("width", "spacingTop", "spacingBottom");
 export const chromeToResponsive = (props: Record<string, unknown>) =>
   props.section && typeof props.section === "object" ? { ...props, section: chromeMigration(props.section as Record<string, unknown>) } : props;
 
-const spaceVar = (step: string) => `var(--qb-gap-${step})`;
 const containers = { narrow: "44rem", content: "72rem", wide: "88rem", full: "none" } as const;
 
 // Edge paths in a 100×10 box, drawn in the section's own background colour
@@ -183,20 +183,20 @@ export function SectionChrome({
   // One width for the whole page keeps the attribute the theme CSS reads.
   const steppedWidth = hasOverrides(v.width);
   const responsive = responsiveStyle({
-    "section-pt": mapResponsive(v.spacingTop, spaceVar),
-    "section-pb": mapResponsive(v.spacingBottom, spaceVar),
-    ...(card ? { "section-radius": mapResponsive(v.radius, (r) => (r ? frameLength(r, "radius") : undefined)) } : {}),
+    "section-pt": mapResponsive(v.spacingTop, gap),
+    "section-pb": mapResponsive(v.spacingBottom, gap),
+    ...(card ? { "section-radius": mapResponsive(v.radius, (r) => (r ? lengthCss(r, "radius") : undefined)) } : {}),
     ...(steppedWidth
       ? {
           container: mapResponsive(v.width, (w) => containers[w]),
-          gutter: mapResponsive(v.width, (w) => (w === "full" ? "0px" : "var(--qb-gap-sm)")),
+          gutter: mapResponsive(v.width, (w) => (w === "full" && !v.inset ? "0px" : "var(--qb-gap-sm)")),
           backdrop: mapResponsive(v.width, (w) => (w === "full" ? "0px" : "var(--qb-media-radius)")),
         }
       : {}),
   });
   const style = {
     ...responsive.style,
-    ...(hasEdges ? { "--qb-edge-height": `var(--qb-gap-${edges?.height ?? "lg"})` } : {}),
+    ...(hasEdges ? { "--qb-edge-height": gap(edges?.height ?? "lg") } : {}),
   } as CSSProperties;
 
   return (
@@ -212,6 +212,7 @@ export function SectionChrome({
       data-join={(card && v.join === "previous") || undefined}
       data-clip={(card && v.clip !== false) || undefined}
       data-width={steppedWidth ? undefined : v.width.base}
+      data-inset={(!steppedWidth && v.width.base === "full" && v.inset) || undefined}
       data-entrance={v.entrance === "inherit" ? undefined : v.entrance}
       data-edges={hasEdges || undefined}
       data-hide-mobile={v.hideOn?.mobile || undefined}
