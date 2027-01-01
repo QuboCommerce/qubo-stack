@@ -407,6 +407,11 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-review-by { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .qb-review-source { display: inline-flex; align-items: center; gap: 0.4em; margin-inline-start: auto; flex: none; font-size: var(--qb-step-n1); }
 .qb-review-text { white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+.qb-review-text[data-clamp] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--qb-lines); line-clamp: var(--qb-lines); overflow: hidden; }
+.qb-review-sources { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--qb-gap-xs) var(--qb-gap-md); margin: var(--qb-gap-md) 0 0; padding: var(--qb-gap-sm) 0 0; border-top: var(--qb-border-width, 1px) solid var(--qb-border); list-style: none; font-size: var(--qb-step-n1); }
+.qb-review-sources li { display: inline-flex; align-items: center; gap: 0.5em; }
+.qb-review-mark { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--qb-primary); color: var(--qb-on-primary); font-size: 0.85em; font-weight: 700; line-height: 1; }
+.qb-review-mark[data-source="salonized"] { background: #ff6b6b; color: #1a1a1a; }
 .qb-reviews { min-width: 0; }
 .qb-reviews[data-live] .qb-rail { scrollbar-width: none; }
 .qb-reviews .qb-rail:focus-visible { outline: 2px solid var(--qb-primary); outline-offset: 4px; }
@@ -414,8 +419,15 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-reviews-nav { display: flex; justify-content: flex-end; gap: var(--qb-gap-xs); margin-top: var(--qb-gap-sm); visibility: hidden; }
 .qb-reviews[data-live] .qb-reviews-nav { visibility: visible; }
 .qb-reviews[data-fits] .qb-reviews-nav { display: none; }
-.qb-reviews-nav button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: var(--qb-border-width, 1px) solid var(--qb-border); border-radius: 9999px; background: none; color: inherit; cursor: pointer; }
-@media (hover: hover) { .qb-reviews-nav button:hover { background: var(--qb-surface); color: var(--qb-on-surface); } }
+.qb-reviews-nav[data-dots] { justify-content: center; align-items: center; }
+.qb-reviews-dots { display: flex; flex-wrap: wrap; justify-content: center; min-width: 0; }
+.qb-reviews-nav button[data-step] { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: var(--qb-border-width, 1px) solid var(--qb-border); border-radius: 9999px; background: none; color: inherit; cursor: pointer; }
+/* The tap area is wider than the dot. */
+.qb-reviews-dots button { display: grid; place-items: center; min-width: 1.5rem; height: 2.75rem; padding: 0 4px; border: 0; background: none; color: inherit; cursor: pointer; }
+.qb-reviews-dots button[hidden] { display: none; }
+.qb-reviews-dots button::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: currentColor; opacity: 0.3; transition: width var(--qb-duration-fast) var(--qb-ease), opacity var(--qb-duration-fast); }
+.qb-reviews-dots button[aria-current]::before { width: 1.5rem; background: var(--qb-primary); opacity: 1; }
+@media (hover: hover) { .qb-reviews-dots button:hover::before { opacity: 0.7; } .qb-reviews-dots button[aria-current]:hover::before { opacity: 1; } .qb-reviews-nav button[data-step]:hover { background: var(--qb-surface); color: var(--qb-on-surface); } }
 [dir="rtl"] .qb-reviews-nav svg { transform: scaleX(-1); }
 
 .qb-faq { display: grid; gap: var(--qb-gap-lg); }

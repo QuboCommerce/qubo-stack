@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { instantiate, mergeReviews, type Review, type ReviewsData } from "..";
 import { registry } from "../library";
 import { QuboRender } from "../render";
-import { stepTarget } from "../runtime";
+import { nearestPlace, restingPlaces, stepTarget } from "../runtime";
 
 const own = (author: string, patch: Partial<Review> = {}): Review => ({ author, quote: `${author} says`, rating: 5, date: "", source: "manual", sourceLabel: "", ...patch });
 const live = (author: string, rating = 5) => ({ author, quote: `${author} on Google`, rating, date: "" });
@@ -55,6 +55,14 @@ describe("Reviews section", () => {
     expect(render({ sources: { manual: true, google: false }, items }, { seed: 1, google: [live("Bo")] })).not.toContain("Bo on Google");
   });
 
+  it("names each place the shown reviews come from once, and only on request", () => {
+    const list = [own("An", { source: "salonized" }), own("Bo"), own("Cy", { source: "salonized" }), own("Di", { source: "other", sourceLabel: "Treatwell" })];
+    const row = (props: Record<string, unknown>) => /<ul class="qb-review-sources".*?<\/ul>/.exec(render({ items: list, ...props }, { seed: 1, google: [live("Ed")] }))?.[0].replace(/<svg.*?<\/svg>|<span.*?<\/span>/g, "").match(/>([^<]+)</g);
+    expect(row({ showSources: true, sources: { manual: true, google: true } })).toEqual([">Salonized<", ">Treatwell<", ">Google<"]);
+    expect(row({ showSources: true, sources: { manual: true, google: false }, max: 3 })).toEqual([">Salonized<"]);
+    expect(row({})).toBeUndefined();
+  });
+
   it("leaves nothing behind on the site without reviews", () => {
     expect(render({ sources: { manual: false, google: true }, items }, { seed: 1, google: [] })).not.toContain("qb-reviews");
   });
@@ -69,5 +77,11 @@ describe("carousel steps", () => {
     expect(stepTarget(starts, 250, 0, -1)).toBe(250);
     expect(stepTarget(starts, 250, 250, -1)).toBe(200);
     expect(stepTarget(starts, 250, 100.6, -1)).toBe(0);
+  });
+
+  it("has one dot per resting position and marks the nearest", () => {
+    const places = restingPlaces(starts, 250);
+    expect(places).toEqual([0, 100, 200, 250]);
+    expect([0, 40, 60, 240, 250].map((at) => nearestPlace(places, at))).toEqual([0, 0, 1, 3, 3]);
   });
 });

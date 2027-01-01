@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { defineSection, f, textOf } from "../../core";
 import { IconGlyph } from "../icons";
 import { mergeReviews, reviewWords, type Review, type ReviewsData } from "../review-list";
@@ -16,8 +17,32 @@ const GoogleMark = () => (
 
 const sourceNames: Record<Review["source"], string> = { manual: "", google: "Google", salonized: "Salonized", other: "" };
 
+const sourceLabel = (review: Review) => review.sourceLabel || sourceNames[review.source];
+
+/** Where the reviews on show were written, each place once. */
+function SourceRow({ reviews, label }: { reviews: Review[]; label: string }) {
+  const places = new Map(reviews.flatMap((r) => (sourceLabel(r) ? [[sourceLabel(r), r.source] as const] : [])));
+  if (!places.size) return null;
+  return (
+    <ul className="qb-review-sources" aria-label={label}>
+      {[...places].map(([name, source]) => (
+        <li key={name}>
+          {source === "google" ? (
+            <GoogleMark />
+          ) : (
+            <span className="qb-review-mark" data-source={source} aria-hidden="true">
+              {Array.from(name.trim())[0]?.toUpperCase()}
+            </span>
+          )}
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Source({ review }: { review: Review }) {
-  const label = review.sourceLabel || sourceNames[review.source];
+  const label = sourceLabel(review);
   if (!label) return null;
   return (
     <span className="qb-review-source">
@@ -65,6 +90,7 @@ export const Reviews = defineSection({
     layout: f.select(["carousel", "grid"], { label: "Layout", default: "carousel", group: "layout" }),
     columns: columnsField(1, 2, 3),
     autoplay: f.duration({ label: "Move on by itself every (0 is off)", description: "Carousel only. Waits while a visitor points at or tabs through the reviews.", default: 0, max: 30000, group: "layout" }),
+    dots: f.toggle({ label: "Dots between the arrows", description: "Carousel only. One per position, and a tap goes there.", group: "layout" }),
     shuffle: f.toggle({ label: "New order on every visit", group: "advanced" }),
     minRating: f.number({ label: "Lowest rating shown", min: 1, max: 5, step: 1, default: 1, group: "advanced" }),
     max: f.number({ label: "Most reviews shown", min: 3, max: 30, step: 1, default: 12, group: "advanced" }),
@@ -75,9 +101,11 @@ export const Reviews = defineSection({
       group: "advanced",
     }),
     showSource: f.toggle({ label: "Show where it was written", description: "Google asks for its name beside its reviews.", default: true, group: "style" }),
+    showSources: f.toggle({ label: "Name the sources under the reviews", description: "One line with every place the reviews come from.", group: "style" }),
+    clamp: f.number({ label: "Lines per review (0 shows everything)", description: "Keeps cards the same height. A longer review ends in three dots.", min: 0, max: 12, step: 1, default: 0, group: "style" }),
     look: f.select(["card", "plain"], { label: "Look", default: "card", group: "style" }),
   },
-  render: ({ header: h, sources, items, layout, columns, autoplay, shuffle, minRating, max, structuredData, showSource, look }, ctx) => {
+  render: ({ header: h, sources, items, layout, columns, autoplay, shuffle, minRating, max, structuredData, showSource, showSources, dots, clamp, look }, ctx) => {
     const data = ctx.metadata.data?.[ctx.id] as ReviewsData | undefined;
     const reviews = mergeReviews(sources.manual ? items : [], (sources.google && data?.google) || [], {
       minRating,
@@ -102,7 +130,7 @@ export const Reviews = defineSection({
           {showSource ? <Source review={review} /> : null}
         </figcaption>
         <Stars rating={review.rating} label={t.stars(review.rating)} />
-        <blockquote className="qb-review-text">{review.quote}</blockquote>
+        <blockquote className="qb-review-text" style={clamp ? ({ "--qb-lines": clamp } as CSSProperties) : undefined} data-clamp={clamp ? true : undefined}>{review.quote}</blockquote>
       </figure>
     ));
     return (
@@ -113,10 +141,17 @@ export const Reviews = defineSection({
             <div className="qb-rail" style={colsStyle(columns, "md")} role="group" aria-label={t.list} tabIndex={ctx.isEditing ? undefined : 0}>
               {cards}
             </div>
-            <div className="qb-reviews-nav">
+            <div className="qb-reviews-nav" data-dots={dots || undefined}>
               <button type="button" data-step="-1" aria-label={t.previous}>
                 <IconGlyph name="chevron-left" size="1.25em" />
               </button>
+              {dots ? (
+                <div className="qb-reviews-dots">
+                  {reviews.map((_, i) => (
+                    <button key={i} type="button" data-go={i} aria-label={t.go(i + 1)} aria-current={i === 0 || undefined} />
+                  ))}
+                </div>
+              ) : null}
               <button type="button" data-step="1" aria-label={t.next}>
                 <IconGlyph name="chevron-right" size="1.25em" />
               </button>
@@ -127,6 +162,7 @@ export const Reviews = defineSection({
             {cards}
           </div>
         )}
+        {showSources ? <SourceRow reviews={reviews} label={t.sources} /> : null}
         {structuredData && data?.structuredData ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data.structuredData).replace(/</g, "\\u003c") }} />
         ) : null}

@@ -44,10 +44,10 @@ export function mergeReviews(manual: Review[], google: ReviewsData["google"], o:
 
 /** Wording the Reviews section writes itself, in the language of the page. */
 const words = {
-  en: { list: "Reviews", previous: "Previous reviews", next: "Next reviews", stars: (n: number) => `${n} out of 5` },
-  fr: { list: "Avis", previous: "Avis précédents", next: "Avis suivants", stars: (n: number) => `${n} sur 5` },
-  nl: { list: "Beoordelingen", previous: "Vorige beoordelingen", next: "Volgende beoordelingen", stars: (n: number) => `${n} van 5` },
-  de: { list: "Bewertungen", previous: "Vorherige Bewertungen", next: "Nächste Bewertungen", stars: (n: number) => `${n} von 5` },
+  en: { list: "Reviews", previous: "Previous reviews", next: "Next reviews", stars: (n: number) => `${n} out of 5`, go: (n: number) => `Go to review ${n}`, sources: "Reviews written on" },
+  fr: { list: "Avis", previous: "Avis précédents", next: "Avis suivants", stars: (n: number) => `${n} sur 5`, go: (n: number) => `Aller à l'avis ${n}`, sources: "Avis publiés sur" },
+  nl: { list: "Beoordelingen", previous: "Vorige beoordelingen", next: "Volgende beoordelingen", stars: (n: number) => `${n} van 5`, go: (n: number) => `Ga naar beoordeling ${n}`, sources: "Beoordelingen geschreven op" },
+  de: { list: "Bewertungen", previous: "Vorherige Bewertungen", next: "Nächste Bewertungen", stars: (n: number) => `${n} von 5`, go: (n: number) => `Zu Bewertung ${n}`, sources: "Bewertungen geschrieben auf" },
 };
 
 export function reviewWords(meta: RenderMetadata): (typeof words)["en"] {
