@@ -38,13 +38,13 @@ test("complete reports refused keys", async () => {
 
 test("private URLs are refused only when the instance says so", async () => {
   const { assertAllowedUrl } = await import("./server");
-  await expect(assertAllowedUrl("ftp://x")).rejects.toMatchObject({ code: "not_configured" });
+  await expect(assertAllowedUrl("ftp://x")).rejects.toMatchObject({ code: "address_invalid" });
   await assertAllowedUrl("http://127.0.0.1:11434/v1");
   process.env.AI_PRIVATE_URLS = "deny";
   try {
-    await expect(assertAllowedUrl("http://127.0.0.1:11434/v1")).rejects.toMatchObject({ code: "not_configured" });
-    await expect(assertAllowedUrl("http://[::1]/v1")).rejects.toMatchObject({ code: "not_configured" });
-    await expect(assertAllowedUrl("http://192.168.1.4/v1")).rejects.toMatchObject({ code: "not_configured" });
+    await expect(assertAllowedUrl("http://127.0.0.1:11434/v1")).rejects.toMatchObject({ code: "address_private" });
+    await expect(assertAllowedUrl("http://[::1]/v1")).rejects.toMatchObject({ code: "address_private" });
+    await expect(assertAllowedUrl("http://192.168.1.4/v1")).rejects.toMatchObject({ code: "address_private" });
     await assertAllowedUrl("http://8.8.8.8/v1");
   } finally {
     delete process.env.AI_PRIVATE_URLS;

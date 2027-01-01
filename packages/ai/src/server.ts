@@ -5,37 +5,18 @@ import { access } from "@qubo/portal-client";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { and, eq, gte, sql } from "drizzle-orm";
-import { AI_LIMITS, estimateTokens, monthStart, overBudget, PROVIDERS, providerById, type AiFeature, type ChatTurn, type ProviderKind } from "./index";
+import { AI_LIMITS, estimateTokens, featureSupport, monthStart, overBudget, PROVIDERS, providerById, type AiFeature, type ChatTurn } from "./index";
+import { AiError, maskKeys, providerError } from "./errors";
+import { buildRequest, embeddedError, readAnswer, streamReader, withoutRefused, type CompleteOptions, type Completion, type Endpoint } from "./wire";
 
 export * from "./index";
+export { AiError, type AiErrorCode } from "./errors";
+export type { CompleteOptions, Completion, Endpoint } from "./wire";
 export { openSecret, sealSecret } from "@qubo/db/seal";
 
 // ------------------------------------------------------------ providers ---
 
-export type Endpoint = { kind: ProviderKind; baseUrl: string; apiKey: string | null; model: string };
-export type Completion = { text: string; inputTokens: number; outputTokens: number };
-
-export class AiError extends Error {
-  constructor(
-    message: string,
-    readonly code: "not_entitled" | "not_configured" | "disabled" | "budget" | "key" | "provider" | "timeout" | "bad_output",
-  ) {
-    super(message);
-  }
-}
-
 const PROVIDER_HOSTS = new Set(PROVIDERS.flatMap((p) => (p.baseUrl ? [new URL(p.baseUrl).origin] : [])));
-const trimSlash = (u: string) => u.replace(/\/+$/, "");
-
-async function readError(res: Response) {
-  const text = await res.text().catch(() => "");
-  try {
-    const j = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
-    const m = typeof j.error === "string" ? j.error : (j.error?.message ?? j.message);
-    if (m) return m.slice(0, 300);
-  } catch {}
-  return text.slice(0, 300) || res.statusText;
-}
 
 const PRIVATE = [/^127\./, /^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^169\.254\./, /^0\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^::1$/, /^f[cd]/i, /^fe80/i, /^::ffff:(127|10|192\.168|169\.254)\./i];
 
@@ -49,82 +30,56 @@ export async function assertAllowedUrl(raw: string) {
   try {
     u = new URL(raw);
   } catch {
-    throw new AiError("The server address isn't a valid URL.", "not_configured");
+    throw new AiError("The server address isn't a valid URL.", "address_invalid");
   }
-  if (u.protocol !== "https:" && u.protocol !== "http:") throw new AiError("The server address must start with http:// or https://.", "not_configured");
+  if (u.protocol !== "https:" && u.protocol !== "http:") throw new AiError("The server address must start with http:// or https://.", "address_invalid");
   if (process.env.AI_PRIVATE_URLS?.trim().toLowerCase() !== "deny") return;
   const host = u.hostname.replace(/^\[|\]$/g, "");
   const ips = isIP(host) ? [host] : await lookup(host, { all: true }).then((r) => r.map((a) => a.address)).catch(() => []);
   if (!ips.length || host === "localhost" || ips.some((ip) => PRIVATE.some((re) => re.test(ip))))
-    throw new AiError("This instance only allows AI servers on the public internet.", "not_configured");
+    throw new AiError("This instance only allows AI servers on the public internet.", "address_private");
 }
 
-type CompleteOptions = { maxTokens?: number; temperature?: number; json?: boolean; signal?: AbortSignal };
-
 const isAbort = (e: unknown) => e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
-const TIMED_OUT = "The AI provider took too long to answer.";
 
-/** Mistral refuses unknown fields and reports usage in the last chunk anyway. */
-const wantsUsageOption = (baseUrl: string) => new URL(baseUrl).hostname !== "api.mistral.ai";
+/** fetch and the stream reader fail with their own words, which can quote a header. */
+function connectionError(e: unknown, what: string, ep: Endpoint) {
+  if (isAbort(e)) return new AiError("The AI provider took too long to answer.", "timeout");
+  const cause = e instanceof Error && e.cause instanceof Error ? `${e.message} (${e.cause.message})` : e instanceof Error ? e.message : String(e);
+  return new AiError(`${what}: ${maskKeys(cause, ep.apiKey)}`, "network");
+}
 
 /** POSTs one chat request in the provider's wire format; throws AiError unless it answered 2xx. */
 async function send(ep: Endpoint, turns: ChatTurn[], opts: CompleteOptions, stream: boolean): Promise<Response> {
   const signal = opts.signal ?? AbortSignal.timeout(AI_LIMITS.requestTimeoutMs);
-  const maxTokens = opts.maxTokens ?? 800;
   if (!PROVIDER_HOSTS.has(new URL(ep.baseUrl).origin)) await assertAllowedUrl(ep.baseUrl);
-  let res: Response;
-  try {
-    if (ep.kind === "anthropic") {
-      res = await fetch(`${trimSlash(ep.baseUrl)}/messages`, {
-        method: "POST",
-        signal,
-        headers: { "content-type": "application/json", "x-api-key": ep.apiKey ?? "", "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({
-          model: ep.model,
-          max_tokens: maxTokens,
-          temperature: opts.temperature ?? 0.3,
-          system: turns.filter((t) => t.role === "system").map((t) => t.content).join("\n\n") || undefined,
-          messages: turns.filter((t) => t.role !== "system").map((t) => ({ role: t.role, content: t.content })),
-          ...(stream ? { stream: true } : {}),
-        }),
-      });
-    } else {
-      const headers: Record<string, string> = { "content-type": "application/json" };
-      if (ep.apiKey) headers.authorization = `Bearer ${ep.apiKey}`;
-      res = await fetch(`${trimSlash(ep.baseUrl)}/chat/completions`, {
-        method: "POST",
-        signal,
-        headers,
-        body: JSON.stringify({
-          model: ep.model,
-          max_tokens: maxTokens,
-          temperature: opts.temperature ?? 0.3,
-          messages: turns,
-          ...(opts.json ? { response_format: { type: "json_object" } } : {}),
-          ...(stream ? { stream: true, ...(wantsUsageOption(ep.baseUrl) ? { stream_options: { include_usage: true } } : {}) } : {}),
-        }),
-      });
+  const { url, headers, body } = buildRequest(ep, turns, opts, stream);
+  let next: Record<string, unknown> = body;
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    let text = "";
+    try {
+      res = await fetch(url, { method: "POST", signal, headers, body: JSON.stringify(next) });
+      if (!res.ok) text = await res.text();
+    } catch (e) {
+      throw connectionError(e, "Could not reach the AI provider", ep);
     }
-  } catch (e) {
-    const timeout = isAbort(e);
-    throw new AiError(timeout ? TIMED_OUT : `Could not reach the AI provider: ${e instanceof Error ? e.message : String(e)}`, timeout ? "timeout" : "provider");
+    if (res.ok) return res;
+    const leaner = attempt < 3 && (res.status === 400 || res.status === 422) ? withoutRefused(next, text) : null;
+    if (!leaner) throw providerError(res.status, text || res.statusText, ep.apiKey);
+    next = leaner;
   }
-  if (!res.ok) {
-    const msg = await readError(res);
-    throw new AiError(`${res.status === 401 || res.status === 403 ? "The API key was refused" : `The AI provider answered ${res.status}`}: ${msg}`, res.status === 401 || res.status === 403 ? "key" : "provider");
-  }
-  return res;
+}
+
+function throwEmbedded(ep: Endpoint, j: Record<string, any> | null) {
+  const error = j && embeddedError(j);
+  if (error) throw providerError(200, JSON.stringify(error), ep.apiKey);
 }
 
 async function readCompletion(ep: Endpoint, res: Response): Promise<Completion> {
   const j = (await res.json().catch(() => null)) as Record<string, any> | null;
-  if (!j) throw new AiError("The AI provider sent an unreadable answer.", "bad_output");
-  if (ep.kind === "anthropic") {
-    const text = Array.isArray(j.content) ? j.content.filter((b: any) => b?.type === "text").map((b: any) => b.text).join("") : "";
-    return { text, inputTokens: Number(j.usage?.input_tokens) || 0, outputTokens: Number(j.usage?.output_tokens) || 0 };
-  }
-  const text = j.choices?.[0]?.message?.content;
-  return { text: typeof text === "string" ? text : "", inputTokens: Number(j.usage?.prompt_tokens) || 0, outputTokens: Number(j.usage?.completion_tokens) || 0 };
+  throwEmbedded(ep, j);
+  return readAnswer(ep.kind, j);
 }
 
 /** One chat completion. No SDKs: both wire formats are a single POST. */
@@ -169,27 +124,22 @@ export async function completeStream(ep: Endpoint, turns: ChatTurn[], opts: Comp
     onText(out.text);
     return out;
   }
-  let text = "";
-  let inputTokens = 0;
-  let outputTokens = 0;
+  const reader = streamReader(ep.kind);
   try {
     for await (const e of sseData(res.body)) {
-      if (e.error) throw new AiError(`The AI provider stopped: ${String(e.error.message ?? e.error).slice(0, 300)}`, "provider");
-      const piece = ep.kind === "anthropic" ? (e.type === "content_block_delta" ? e.delta?.text : undefined) : e.choices?.[0]?.delta?.content;
-      const usage = e.usage ?? e.message?.usage;
-      if (usage) {
-        inputTokens = Number(usage.input_tokens ?? usage.prompt_tokens) || inputTokens;
-        outputTokens = Number(usage.output_tokens ?? usage.completion_tokens) || outputTokens;
-      }
-      if (typeof piece !== "string" || !piece) continue;
-      text += piece;
-      onText(text);
+      throwEmbedded(ep, e);
+      if (reader.push(e)) onText(reader.text());
     }
   } catch (e) {
     if (e instanceof AiError) throw e;
-    throw new AiError(isAbort(e) ? TIMED_OUT : `The AI provider's answer broke off: ${e instanceof Error ? e.message : String(e)}`, isAbort(e) ? "timeout" : "provider");
+    throw connectionError(e, "The AI provider's answer broke off", ep);
   }
-  return { text, inputTokens: inputTokens || estimateTokens(turns.map((t) => t.content).join("")), outputTokens: outputTokens || estimateTokens(text) };
+  const out = reader.done();
+  return {
+    ...out,
+    inputTokens: out.inputTokens || estimateTokens(turns.map((t) => t.content).join("")),
+    outputTokens: out.outputTokens || estimateTokens(out.text + (out.toolCalls ? JSON.stringify(out.toolCalls) : "")),
+  };
 }
 
 // ------------------------------------------------------- per-org config ---
@@ -215,11 +165,11 @@ export function endpointFor(row: Pick<AiSettingsRow, "provider" | "model" | "bas
   const p = providerById(row.provider);
   if (!p) throw new AiError(`Unknown AI provider "${row.provider}".`, "not_configured");
   const baseUrl = p.baseUrl ?? row.baseUrl;
-  if (!baseUrl) throw new AiError("This provider needs a server address.", "not_configured");
+  if (!baseUrl) throw new AiError("This provider needs a server address.", "address_missing");
   const apiKey = row.apiKeyEnc ? openSecret(row.apiKeyEnc) : null;
-  if (row.apiKeyEnc && apiKey === null) throw new AiError("The saved API key can't be read anymore (the instance secret changed). Enter it again.", "key");
-  if (p.keyRequired && !apiKey) throw new AiError("No API key saved.", "not_configured");
-  return { kind: p.kind, baseUrl, apiKey, model: row.model };
+  if (row.apiKeyEnc && apiKey === null) throw new AiError("The saved API key can't be read anymore (the instance secret changed). Enter it again.", "key_unreadable");
+  if (p.keyRequired && !apiKey) throw new AiError("No API key saved.", "no_key");
+  return { provider: p.id, kind: p.kind, baseUrl, apiKey, model: row.model };
 }
 
 export async function usageThisMonth(orgId: string, now = new Date()) {
@@ -247,6 +197,7 @@ export async function requireAi(orgId: string, feature: AiFeature, opts: { manua
   if (feature === "draft" && !settings.drafts) throw new AiError("Drafts are turned off.", "disabled");
   if ((settings.monthlyTokens !== null || feature === "assistant") && feature !== "test" && overBudget(feature, await usageThisMonth(orgId), settings.monthlyTokens))
     throw new AiError("This month's AI token budget is used up.", "budget");
+  if (feature !== "test" && featureSupport(settings.provider, settings.model, feature) === false) throw new AiError("The chosen AI model can't serve this feature.", "unsupported");
   return { settings, endpoint: endpointFor(settings) };
 }
 

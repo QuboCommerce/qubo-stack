@@ -259,7 +259,7 @@ export type TestAnswer = { text: string; handover: HandoverReason | null; used: 
 /** The settings page's test chat: same prompt and knowledge as visitors get, nothing stored. Works while the assistant is off. */
 export async function testAnswer(siteId: string, messages: PromptMessage[], locale: string | null): Promise<TestAnswer> {
   const s = await loadSite(siteId);
-  if (!s) throw new AiError("Site not found.", "not_configured");
+  if (!s) throw new AiError("Site not found.", "not_found");
   const ready = await requireAi(s.orgId, "assistant");
   const { knowledge, turns } = await promptFor(s, siteId, messages, locale ?? s.locale, false);
   const out = await run(ready, { orgId: s.orgId, siteId, feature: "assistant" }, turns, { maxTokens: REPLY_TOKENS, temperature: 0.2 });
