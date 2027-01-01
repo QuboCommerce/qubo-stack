@@ -31,6 +31,9 @@ import { filledTheme } from "./theme";
 
 const SLUG = process.env.LUME_SITE_SLUG || "lume-laser";
 const LABEL = "Lumé build";
+/** `--only home,faq`: media and these documents, nothing else. */
+const only = process.argv.includes("--only") ? (process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : null;
+const wanted = (slug: string) => !only || only.includes(slug);
 
 /** Publishes only when something changed, so a rerun adds no revisions. */
 async function writeDocument(scope: Scope, id: string, name: string, data: DocumentData) {
@@ -76,18 +79,18 @@ async function main() {
   const scope: Scope = { siteId: ids.siteId, userId: ids.userId };
   console.log(`${LABEL} on ${SLUG} (${ids.siteId})`);
 
-  await writeBusiness(ids, shell);
+  if (!only) await writeBusiness(ids, shell);
   await ensureBlogTemplates({ ...scope, userId: ids.userId });
   const kit = await importMedia(ids);
   console.log(`  media: ${(kit.bytes / 1e6).toFixed(1)} MB, ${kit.added} new files, fonts ${kit.fonts.map((f) => `${f.family} (${f.files.length})`).join(", ")}`);
-  await writeTheme(scope, filledTheme(kit, shell));
+  if (!only) await writeTheme(scope, filledTheme(kit, shell));
 
   const [homeTemplate] = await db.select({ documentId: template.documentId }).from(template).where(and(eq(template.siteId, ids.siteId), eq(template.resourceKind, "home"))).limit(1);
   if (!homeTemplate) throw new Error("The site has no home template");
-  await writeDocument(scope, homeTemplate.documentId, "home", builders.home ? await builders.home(kit) : placeholder("home", shell.siteName));
+  if (wanted("home")) await writeDocument(scope, homeTemplate.documentId, "home", builders.home ? await builders.home(kit) : placeholder("home", shell.siteName));
 
   const existing = await listPages(scope);
-  for (const slug of PAGES) {
+  for (const slug of PAGES.filter(wanted)) {
     const { title: metaTitle, description: metaDescription } = await readPage(slug);
     const title = shell.nav.find((n) => n.page === slug)?.label ?? shell.siteName;
     const row = existing.find((p) => p.slug === slug);
@@ -100,6 +103,12 @@ async function main() {
       await publish(scope, { id: page.documentId!, label: LABEL });
       console.log(`  created /${slug}`);
     }
+  }
+
+  if (only) {
+    await notifyRevalidate(SLUG, []).catch((e: Error) => console.warn("  revalidate skipped:", e.message));
+    console.log("done");
+    return;
   }
 
   const { welcome } = await readJson<{ welcome: string }>("assistant/messages.json");

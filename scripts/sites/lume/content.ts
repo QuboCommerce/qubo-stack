@@ -40,7 +40,7 @@ export type Shell = {
 };
 
 /** One captured live page. */
-export type LivePage = { path: string; title: string; description: string; sections: { images?: { src: string; alt: string }[] }[] };
+export type LivePage = { path: string; title: string; description: string; sections: { name: string; texts?: { tag: string; text: string; random?: boolean }[]; images?: { src: string; alt: string }[] }[] };
 
 export const readText = (path: string) => Bun.file(join(CONTENT, path)).text();
 export const readJson = <T>(path: string): Promise<T> => Bun.file(join(CONTENT, path)).json();

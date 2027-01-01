@@ -16,6 +16,9 @@ bun run scripts/sites/lume/index.ts owner@example.com
 The owner must already have an account. Add `--publish` to put a new site online: an unpublished
 site answers 404.
 
+`--only home,faq` uploads missing media and writes just those documents. Use it while working on a
+page: the theme, shell and settings stay as they are.
+
 | Variable | Default | What it is |
 | --- | --- | --- |
 | `LUME_OWNER_EMAIL` | first argument | account that owns the site |
@@ -43,6 +46,7 @@ page is rewritten on every run.
 | `content.ts` | reads the private texts, shapes page links |
 | `media.ts` | uploads media and fonts, `kit.get(path)` returns a file as a media value |
 | `theme.ts` | puts fonts, logos, artwork and intro videos into the `lume` theme of `@qubo/stylekit` |
+| `copy.ts` | texts and images of a live page by section, line breaks by word count |
 | `document.ts` | gives blocks fixed ids and checks the document |
 | `shell.ts` | header, footer, overlay |
 | `settings.ts` | business details, SEO, consent, app, integrations, redirects, knowledge |
