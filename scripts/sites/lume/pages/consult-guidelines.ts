@@ -83,9 +83,9 @@ blockquote + blockquote:last-child > p:only-child { text-align: center; }
 
 /** The live buttons here are 48px high, between the theme's `md` and `lg`. */
 const ctaCss = `
-.qb-prose { max-width: 512px; color: rgb(92 74 61 / 0.8); }
+.qb-prose { max-width: min(512px, 100% - 48px); color: rgb(92 74 61 / 0.8); }
 .qb-prose p { text-wrap: wrap; }
-.qb-button-group .qb-button { min-height: 48px; padding: 0 22px; font-size: 16px; line-height: 24px; }
+.qb-button-group .qb-button { min-height: 48px; padding: 0 28px; font-size: 16px; line-height: 24px; }
 .qb-button-group .qb-button[data-emphasis="soft"] { background: color-mix(in srgb, #8a6b5a 50%, transparent); }
 @media (max-width: 639px) { .qb-button-group { flex-direction: column; } }
 `;

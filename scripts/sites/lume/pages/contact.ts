@@ -23,6 +23,7 @@ ${inner}
 h2 { line-height: 32px; }
 .qb-columns { width: 100%; gap: 48px !important; }
 .qb-prose { color: rgb(92 74 61 / 0.8); }
+.rich-text > * { text-wrap: wrap; }
 .qb-prose a { color: inherit; text-decoration: none; }
 .qb-prose a[href^="mailto:"] { word-break: break-all; }
 .qb-prose a:hover { color: #a27960; }
@@ -51,6 +52,8 @@ border-top: 1px solid rgb(162 121 96 / 0.1);
 ${inner}
 h2 { line-height: 32px; }
 .qb-prose { max-width: 512px; color: rgb(92 74 61 / 0.8); margin-bottom: 16px; }
+.rich-text > * { text-wrap: wrap; }
+.qb-surface-layer { rotate: 180deg; }
 .qb-button-group + .qb-button-group { margin-top: 8px; }
 @media (min-width: 768px) { padding-block: 80px; h2 { line-height: 36px; } }
 ${actionsCss}`;
