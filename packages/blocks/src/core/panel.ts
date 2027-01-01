@@ -1,4 +1,5 @@
 import type { Breakpoint, Theme } from "@qubo/stylekit";
+import { lineBreaks } from "./breaks";
 import type { BlockRegistry } from "./define";
 import { getPath, slotPaths } from "./document";
 import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LengthValue, LinkValue, MediaValue, SlotNode } from "./fields";
@@ -43,6 +44,17 @@ export function panelPaths(fields: PanelField[], audience: Audience): string[] {
     if (def.kind === "group") return panelPaths(visibleFields(def.fields, audience, path), audience);
     if (def.kind === "list") return [path, ...panelPaths(visibleFields(def.item, audience, `${path}[]`), audience)];
     return [path];
+  });
+}
+
+/** Text fields whose lines are broken by hand. They are typed in the panel only, not on the page. */
+export function fixedLineTexts(fields: FieldMap, props: unknown, prefix = ""): PanelField[] {
+  const values = (props ?? {}) as Record<string, unknown>;
+  return Object.entries(fields).flatMap(([key, def]): PanelField[] => {
+    if (def.kind === "group") return fixedLineTexts(def.fields, values[key], `${prefix}${key}.`);
+    if (def.kind !== "breaks") return [];
+    const text = fields[def.of];
+    return text && lineBreaks(String(values[def.of] ?? ""), values[key] as BreaksValue | undefined).length ? [{ key: def.of, path: `${prefix}${def.of}`, def: text }] : [];
   });
 }
 

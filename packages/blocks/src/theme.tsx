@@ -2,6 +2,7 @@ import { baseCss, compileTheme, extraFontUrls, fontPreloads, googleFontsUrl, the
 import { MODE_KEY } from "./runtime/mode";
 import type { CSSProperties, ReactNode } from "react";
 import { cameFromSite, currentLink, linkTarget, localHref, resolveLink, resolveMedia, SurfaceLayers, type RenderMetadata } from "./core";
+import { InlineScript } from "./inline-script";
 import { pageBlocksNative, pageEffect, pageSettings, type PageSettings } from "./page-settings";
 import { blockCss } from "./library/styles";
 import { kitCss } from "./library/kits";
@@ -183,13 +184,13 @@ export function Intro({ theme, contained = false, metadata = { theme } }: { them
             </nav>
           ) : null}
         </div>
-        {contained ? null : <script dangerouslySetInnerHTML={{ __html: stagedIntroScript(i.frequency, i.endOn.includes("interaction")) }} />}
+        {contained ? null : <InlineScript code={stagedIntroScript(i.frequency, i.endOn.includes("interaction"))} />}
       </>
     );
   }
   return (
     <>
-      {contained ? null : <script dangerouslySetInnerHTML={{ __html: introScript(i.frequency, i.hold + i.duration) }} />}
+      {contained ? null : <InlineScript code={introScript(i.frequency, i.hold + i.duration)} />}
       <div className="qb-intro-screen" data-contained={contained || undefined} data-scheme={i.scheme || theme.defaultScheme} data-exit={i.exit} style={style} aria-hidden="true">
         {doors}
       </div>
@@ -262,7 +263,7 @@ export function ThemeRoot({
       style={{ minHeight: page?.kind ? "100svh" : "100%" }}
       suppressHydrationWarning={dual && rememberMode}
     >
-      {dual && rememberMode ? <script dangerouslySetInnerHTML={{ __html: modeScript() }} /> : null}
+      {dual && rememberMode ? <InlineScript code={modeScript()} /> : null}
       {styles ? <ThemeStyles theme={theme} /> : null}
       {intro ? <Intro theme={theme} metadata={metadata} /> : null}
       {/* Later @view-transition rules win: this page opts out of the theme's crossfade. */}

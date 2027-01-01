@@ -1,7 +1,7 @@
 import type { Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { permanentRedirect } from "next/navigation";
-import { instantiate, registry } from "@qubo/blocks";
+import { InlineScript, instantiate, registry } from "@qubo/blocks";
 import { appScript, arrivalScript, mayArriveCovered } from "@qubo/blocks/runtime";
 import { tokenHex } from "@qubo/stylekit";
 import { manifestUrl } from "@/lib/app";
@@ -56,11 +56,11 @@ export default async function SiteLayout({ children, params }: { children: React
           <>
             {/* Preview hosts only answer with their cookie, which a manifest request leaves out by default. */}
             <link rel="manifest" href={manifestUrl(sf)} crossOrigin="use-credentials" />
-            <script dangerouslySetInnerHTML={{ __html: appScript() }} />
+            <InlineScript code={appScript()} />
           </>
         ) : null}
         {/* Before first paint: keeps the previous page's transition cover up while this one loads. */}
-        {mayArriveCovered(sf?.theme) ? <script dangerouslySetInnerHTML={{ __html: arrivalScript() }} /> : null}
+        {mayArriveCovered(sf?.theme) ? <InlineScript code={arrivalScript()} /> : null}
         {sf?.maintenance ? <Maintenance sf={sf} /> : children}
         {sf && !sf.maintenance ? <JsonLd data={siteLd(sf)} /> : null}
       </body>

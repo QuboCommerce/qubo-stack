@@ -1433,6 +1433,7 @@
       "changedOnly": "Show changed settings only",
       "noResults": "No setting matches.",
       "nothingChanged": "Nothing was changed on this block.",
+      "fixedLines": "{count, plural, one {“{field}” is edited in this panel because it has fixed line breaks.} other {# texts are edited in this panel because they have fixed line breaks.}}",
       "builder": "builder",
       "changed": "Changed",
       "off": "{label} off",

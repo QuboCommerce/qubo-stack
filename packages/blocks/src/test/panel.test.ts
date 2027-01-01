@@ -1,6 +1,6 @@
 import { builtInThemes } from "@qubo/stylekit";
 import { describe, expect, it } from "bun:test";
-import { f, filterPanel, getPath, groupSummary, isChanged, isHiddenAt, itemSummary, nodeSummary, pageFields, panelOf, panelPaths, panelTabs, sectionChromeFields, setPath, visibleFields, type FieldMap, type SummaryContext } from "../core";
+import { f, filterPanel, fixedLineTexts, getPath, groupSummary, hashText, isChanged, isHiddenAt, itemSummary, nodeSummary, pageFields, panelOf, panelPaths, panelTabs, sectionChromeFields, setPath, visibleFields, type FieldMap, type SummaryContext } from "../core";
 import { library, registry } from "../library";
 
 const theme = builtInThemes[0]!;
@@ -90,6 +90,17 @@ describe("search", () => {
     const fields: FieldMap = { radius: f.text({ label: "Corners" }) };
     const rows = filterPanel(panelOf(fields, "builder"), { query: "radius", changedOnly: false, audience: "builder", props: {}, base: {} });
     expect(rows.map((r) => r.path)).toEqual(["radius"]);
+  });
+});
+
+describe("texts with fixed lines", () => {
+  const fields: FieldMap = { title: f.text(), titleBreaks: f.breaks("title"), header: f.group({ heading: f.text(), lines: f.breaks("heading") }) };
+  const at = (text: string) => ({ ranges: [{ hash: hashText(text), at: { md: [3] } }] });
+  it("finds them at the top and inside groups, until the text changes", () => {
+    const props = { title: "One two", titleBreaks: at("One two"), header: { heading: "Six ten", lines: at("Six ten") } };
+    expect(fixedLineTexts(fields, props).map((x) => x.path)).toEqual(["title", "header.heading"]);
+    expect(fixedLineTexts(fields, { ...props, title: "Other text" }).map((x) => x.path)).toEqual(["header.heading"]);
+    expect(fixedLineTexts(fields, {})).toEqual([]);
   });
 });
 

@@ -5,6 +5,7 @@ import {
   cameFromSite, currentLink, defineSection, f, linkTarget, localHref, mapResponsive, resolveLink, resolveMedia, spaceStepNames, stepVars, SurfaceLayers, textOf, valueAt,
   type BlockContext, type LinkValue, type Responsive,
 } from "../../core";
+import { InlineScript } from "../../inline-script";
 import { IconGlyph } from "../icons";
 import { CartCount } from "../cart";
 import { typeSize } from "../shared";
@@ -501,7 +502,7 @@ export const SiteHeader = defineSection({
         data-corners={corners === "none" ? undefined : corners}
         style={Object.assign({ "--qb-mega-cols": megaColumns }, ...Object.entries(set).map(([name, value]) => (value ? stepVars(name, value) : {}))) as CSSProperties}
       >
-        {entrance === "drop" && !still && !ctx.isEditing ? <script dangerouslySetInnerHTML={{ __html: headerEntranceScript }} /> : null}
+        {entrance === "drop" && !still && !ctx.isEditing ? <InlineScript code={headerEntranceScript} /> : null}
         {ownStep ? <style dangerouslySetInnerHTML={{ __html: pattern === "sidebar" ? `${headerBarCss(ownStep)}\n${headerRailCss(ownStep)}` : headerBarCss(ownStep) }} /> : null}
         <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
         {inline ? (

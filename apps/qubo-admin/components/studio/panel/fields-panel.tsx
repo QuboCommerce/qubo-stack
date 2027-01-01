@@ -1,10 +1,10 @@
 "use client";
 
 import { AutoField, createUsePuck, useGetPuck, type Field } from "@puckeditor/core";
-import { defaultsOf, f, filterPanel, getPath, pageFields, panelOf, panelTabs, registry, setPath, type AnyFieldDef, type FieldMap, type PanelField } from "@qubo/blocks";
+import { defaultsOf, f, filterPanel, fixedLineTexts, getPath, pageFields, panelOf, panelTabs, registry, setPath, type AnyFieldDef, type FieldMap, type PanelField } from "@qubo/blocks";
 import { breakpointNames } from "@qubo/stylekit";
 import { cn } from "@qubo/shared/utils";
-import { CircleDot, Search, X } from "lucide-react";
+import { CircleDot, Search, WrapText, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Children, isValidElement, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -97,7 +97,9 @@ function FieldsPanel({ id, type, fields, base, children }: { id: string; type: s
 
   const panel = useMemo(() => panelOf(fields, audience), [fields, audience]);
   const tabs = panelTabs.filter((tab) => panel[tab].length > 0);
-  const [stored, setStored] = useState<Tab | undefined>(() => readTabs()[type]);
+  const fixedLines = fixedLineTexts(fields, props);
+  // Such a text cannot be typed on the page, so its block opens where it can.
+  const [stored, setStored] = useState<Tab | undefined>(() => (fixedLines.length ? "content" : readTabs()[type]));
   const tab = stored && tabs.includes(stored) ? stored : (tabs[0] ?? "content");
   const setTab = (next: Tab) => {
     setStored(next);
@@ -225,6 +227,12 @@ function FieldsPanel({ id, type, fields, base, children }: { id: string; type: s
               </div>
             )}
             <TabsContent value={tab} data-panel-tab={tab} className="space-y-2 px-4 pt-3 [&:not(:has(>[data-panel-group]:last-child))]:pb-3">
+              {tab === "content" && fixedLines.length > 0 && (
+                <p data-fixed-lines className="flex gap-2 rounded-md bg-muted px-2.5 py-2 text-xs text-muted-foreground">
+                  <WrapText className="mt-px size-3.5 shrink-0" />
+                  {t("fixedLines", { count: fixedLines.length, field: fixedLines[0]!.def.meta.label ?? fixedLines[0]!.key })}
+                </p>
+              )}
               {panel[tab].map((field) => <PanelRow key={field.path} field={field} open={field.path === firstGroup ? true : undefined} />)}
             </TabsContent>
           </Tabs>
