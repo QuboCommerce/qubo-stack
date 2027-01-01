@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { DocumentFonts, NodeStyles, pageKind, pageKinds, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
+import { DocumentFonts, NodeStyles, pageFrame, pageKind, pageKinds, pageSettings, registry, walkNodes, type DocumentData, type RenderMetadata, type SiteType, type Capability } from "@qubo/blocks";
 import type { CollectionHeaderData, PostListData, ProductCard, ProductDetailData, SiteTreeGroup, SiteTreeItem } from "@qubo/blocks";
 import { QuboRender } from "@qubo/blocks/render";
 import { runtimeTheme } from "@qubo/blocks/runtime";
@@ -57,8 +57,8 @@ const empty: RenderDocument = { root: { props: {} }, content: [] };
 
 /** The documents one page is made of. App and TV screens leave parts of the site out. */
 function pageParts(sf: Storefront, body: RenderDocument) {
-  const kind = pageKinds[pageKind(body.root?.props?.kind)];
-  return { header: kind.header ? sf.header : null, page: body, footer: kind.footer ? sf.footer : null, overlay: kind.overlay ? sf.overlay : null };
+  const frame = pageFrame(body.root?.props);
+  return { header: frame.header ? sf.header : null, page: body, footer: frame.footer ? sf.footer : null, overlay: frame.overlay ? sf.overlay : null };
 }
 
 /** Header + body + footer + overlay as one document, so the theme root and styles are emitted once. */

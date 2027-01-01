@@ -1,7 +1,7 @@
 import { fontRoles } from "@qubo/stylekit";
 import { imgSource } from "../core";
 import type { CSSProperties, ReactNode } from "react";
-import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, withRichtextLinks, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
+import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, nodeRoot, resolveLink, resolveMedia, responsiveStyle, slotRoot, toResponsive, withRichtextLinks, type BlockContext, type NodeRoot, type Responsive, textOf, type ConsentChoice } from "../core";
 import { documentWords } from "./document-words";
 import { entranceFields, entranceStyle } from "./entrance";
 import { IconGlyph, iconNames } from "./icons";
@@ -44,6 +44,14 @@ export const Eyebrow = defineBlock({
   },
 });
 
+const bodySizes = [
+  { value: "-2", label: "Extra small" },
+  { value: "-1", label: "Small" },
+  { value: "0", label: "Body" },
+  { value: "1", label: "Lead" },
+  { value: "2", label: "Large" },
+];
+
 const levelDefaults: Record<string, number> = { h1: 5, h2: 4, h3: 3, h4: 2, p: 1 };
 
 export const Heading = defineBlock({
@@ -60,7 +68,7 @@ export const Heading = defineBlock({
     }),
     breaks: f.breaks("text", { description: breaksHelp }),
     level: f.select(["h1", "h2", "h3", "h4", "p"], { label: "Level", default: "h2", group: "style" }),
-    size: f.responsive(f.select(["auto", "1", "2", "3", "4", "5", "6", "7"], { label: "Size", default: "auto", group: "style" })),
+    size: f.responsive(f.select(["auto", ...bodySizes.slice(0, 3), "1", "2", "3", "4", "5", "6", "7"], { label: "Size", default: "auto", group: "style" })),
     font: f.select(["heading", "display", "accent", "body"], { label: "Font", default: "heading", group: "style" }),
     ...typeFields,
     align: f.responsive(align()),
@@ -120,16 +128,7 @@ export const Text = defineBlock({
   fields: {
     body: f.richtext({ label: "Text", default: "<p>Tell your story in a sentence or two. Keep it short and specific.</p>" }),
     size: f.responsive(
-      f.select(
-        [
-          { value: "-2", label: "Extra small" },
-          { value: "-1", label: "Small" },
-          { value: "0", label: "Body" },
-          { value: "1", label: "Lead" },
-          { value: "2", label: "Large" },
-        ],
-        { label: "Size", default: "0", group: "style" },
-      ),
+      f.select(bodySizes, { label: "Size", default: "0", group: "style" }),
     ),
     ...typeFields,
     align: f.responsive(align()),
@@ -255,6 +254,19 @@ export const mediaMasks = ["none", "circle", "arch", "squircle", "blob", "slant"
 export type MediaMask = (typeof mediaMasks)[number];
 
 /** Shape, scroll reveal and parallax: shared by Image and Video, all CSS. */
+const ambientField = () =>
+  f.select(
+    [
+      { value: "none", label: "None" },
+      { value: "pulse", label: "Pulse" },
+      { value: "float", label: "Float" },
+    ],
+    { label: "Ambient movement", default: "none", group: "style", description: "Keeps going slowly while the page is open. Stands still in the Studio and for visitors who ask for less motion." },
+  );
+
+/** Value of `data-ambient`; nothing where the element should stand still. */
+const ambientOf = (ambient: string, ctx: BlockContext) => (ambient === "none" || ctx.isEditing || ctx.metadata.theme?.motion.profile === "none" ? undefined : ambient);
+
 const mediaFx = {
   mask: f.select(
     [
@@ -289,6 +301,7 @@ const frameRatio = (aspect: string, mask: MediaMask) =>
   aspect !== "auto" ? aspect : mask === "circle" || mask === "squircle" ? "1/1" : undefined;
 
 function MediaFigure({
+  ambient,
   fx,
   aspect,
   frame,
@@ -302,6 +315,7 @@ function MediaFigure({
   enter,
   children,
 }: {
+  ambient?: string;
   fx: MediaFxValues;
   aspect: Responsive<string>;
   frame: FrameValues;
@@ -342,6 +356,7 @@ function MediaFigure({
   ) : null;
   return (
     <MediaFigureBase
+      ambient={ambient}
       fx={fx}
       aspect={aspect}
       frame={frame}
@@ -382,6 +397,7 @@ const annotationFields = {
 };
 
 function MediaFigureBase({
+  ambient,
   fx,
   aspect,
   frame,
@@ -397,6 +413,7 @@ function MediaFigureBase({
   enter,
   children,
 }: {
+  ambient?: string;
   fx: MediaFxValues;
   aspect: Responsive<string>;
   frame: FrameValues;
@@ -427,6 +444,7 @@ function MediaFigureBase({
       data-annotated={annotated || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
       data-hover={hover && hover !== "none" ? hover : undefined}
+      data-ambient={ambient}
     >
       <div
         className={cx("qb-media-frame", look.className, responsive.className)}
@@ -475,6 +493,7 @@ export const Image = defineBlock({
     ...frameFields(),
     ...mediaFx,
     ...entranceFields,
+    ambient: ambientField(),
     hover: f.select(
       [
         { value: "none", label: "None" },
@@ -501,7 +520,7 @@ export const Image = defineBlock({
   },
   version: 3,
   migrate: { 2: toResponsive("aspect"), 3: toFrame },
-  render: ({ image, aspect, fit, blend, radius, shadow, border, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority, ...own }, ctx) => {
+  render: ({ image, aspect, fit, blend, radius, shadow, border, mask, maskImage, reveal, parallax, hover, caption, captionPosition, captionStyle, annotations, link, zoom, priority, ambient, ...own }, ctx) => {
     const enter = entranceStyle(own, ctx);
     const media = resolveMedia(image, ctx.metadata);
     const href = resolveLink(link, ctx.metadata);
@@ -523,6 +542,7 @@ export const Image = defineBlock({
     );
     return (
       <MediaFigure
+        ambient={ambientOf(ambient, ctx)}
         // Both animate the figure, so an entrance replaces the scroll reveal.
         fx={{ mask, maskImage, reveal: enter.style ? "none" : reveal, parallax }}
         aspect={aspect}
@@ -961,8 +981,9 @@ export const Logo = defineBlock({
     text: f.text({ label: "Text fallback", translatable: false }),
     height: f.select(["sm", "md", "lg", "xl"], { label: "Height", default: "md", group: "style" }),
     link: f.link({ label: "Link", default: { kind: "page", value: "home" } }),
+    ambient: ambientField(),
   },
-  render: ({ image, text, height, link }, ctx) => {
+  render: ({ image, text, height, link, ambient }, ctx) => {
     const img = resolveMedia(image, ctx.metadata);
     const label = text || ctx.metadata.site?.name || "Logo";
     const inner = img ? (
@@ -973,7 +994,7 @@ export const Logo = defineBlock({
     );
     const href = resolveLink(link, ctx.metadata);
     return (
-      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
+      <a {...nodeRoot(ctx)} className="qb-logo" data-size={height} data-ambient={ambientOf(ambient, ctx)} href={ctx.isEditing ? undefined : href} {...linkTarget(link)}>
         {inner}
       </a>
     );

@@ -14,7 +14,7 @@ export function resolveBodyLinks(html: string, metadata: RenderMetadata): string
 }
 
 /** What the editor library put on every link before links had a control of their own. */
-const LEGACY_REL = "noopener noreferrer nofollow";
+const EDITOR_DEFAULT_REL = "noopener noreferrer nofollow";
 
 /**
  * Links of a rich text field as they go on the page. A link inside the site opens in the
@@ -28,7 +28,7 @@ export function richtextLinks(html: string, metadata: RenderMetadata): string {
     const external = /^(https?:)?\/\//i.test(href);
     if (!internal && !external) return tag;
     const rel = /\srel="([^"]*)"/.exec(tag)?.[1];
-    const blank = /\starget="_blank"/.test(tag) && !(internal && rel === LEGACY_REL);
+    const blank = /\starget="_blank"/.test(tag) && !(internal && rel === EDITOR_DEFAULT_REL);
     const bare = tag.replace(/\s(target|rel)="[^"]*"/g, "");
     const attributes = `${blank ? ' target="_blank"' : ""}${blank || external ? ' rel="noopener"' : ""}`;
     return resolveBodyLinks(`${bare.slice(0, -1)}${attributes}>`, metadata);

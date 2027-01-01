@@ -14,6 +14,7 @@ export const pageFields = {
     ],
     { label: "Kind of page", default: "page", description: "An app screen has no header or footer, fills the phone and stays out of search engines. For the pages of an installed app. A TV screen also leaves out the overlay, and plays on the screens in your venue." },
   ),
+  footer: f.select(["show", "hide"], { label: "Footer", default: "show", description: "Hide it on a page with one job, like a maintenance or thank-you page. App and TV screens never have one." }),
   transition: f.preset("transition", {
     label: "Page transition",
     empty: "theme",
@@ -37,6 +38,7 @@ export const pageFields = {
 export const pageRootSchema = z.object({
   title: z.string().optional().describe("Page title (browser tab and search results)."),
   kind: pageFields.kind.schema.optional(),
+  footer: pageFields.footer.schema.optional(),
   transition: pageFields.transition.schema.optional(),
   effect: pageFields.effect.schema.optional(),
   headerTone: pageFields.headerTone.schema.optional(),

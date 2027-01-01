@@ -25,7 +25,7 @@ import {
   type SlotNode,
 } from "../index";
 import { QuboRender } from "../render";
-import { pageSettings, type PageSettings } from "../page-settings";
+import { pageFrame, pageKinds, pageSettings, type PageSettings } from "../page-settings";
 import { introScript, stagedIntroScript, ThemeRoot } from "../theme";
 import { ChatWidget } from "../library/chat";
 import { IconGlyph } from "../library/icons";
@@ -570,10 +570,10 @@ describe("SiteHeader navigation patterns", () => {
 });
 
 describe("media modifiers", () => {
-  const render = (name: string, props: Record<string, unknown>, metadata: Record<string, unknown> = {}) => {
+  const render = (name: string, props: Record<string, unknown>, metadata: Record<string, unknown> = {}, isEditing = false) => {
     const def = registry.get(name)!;
     const slots = Object.fromEntries(Object.entries(def.fields).flatMap(([k, d]) => (d.kind === "slot" ? [[k, () => null]] : [])));
-    return renderToString(def.component({ ...def.defaults, ...slots, id: `${name}-t`, ...props, puck: { metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
+    return renderToString(def.component({ ...def.defaults, ...slots, id: `${name}-t`, ...props, puck: { isEditing, metadata: { theme: hmFroidTheme, ...metadata } } }) as never);
   };
   const image = { url: "https://example.com/a.jpg", alt: "Oven" };
 
@@ -583,6 +583,15 @@ describe("media modifiers", () => {
     expect(out).toMatch(/class="qb-media-frame qb-frame" data-mask="arch" data-parallax="subtle"/);
     expect(out).toContain("--qb-frame-radius:var(--qb-radius-md)");
     expect(out).toContain('class="qb-image"');
+  });
+
+  it("keeps an image or logo moving for visitors, never in the editor or on a still theme", () => {
+    for (const name of ["Image", "Logo"]) {
+      expect(render(name, { image, ambient: "pulse" })).toContain('data-ambient="pulse"');
+      expect(render(name, { image })).not.toContain("data-ambient");
+      expect(render(name, { image, ambient: "float" }, {}, true)).not.toContain("data-ambient");
+      expect(render(name, { image, ambient: "float" }, { theme: { ...hmFroidTheme, motion: { ...hmFroidTheme.motion, profile: "none" } } })).not.toContain("data-ambient");
+    }
   });
 
   it("gives circle shapes a square ratio unless one is chosen", () => {
@@ -849,9 +858,15 @@ describe("page settings", () => {
     for (const props of [{}, { kind: "page" }, { kind: "constructor" }]) expect(html(pageSettings(props))).not.toMatch(/<div[^>]*data-page-kind/);
   });
 
+  it("drops the footer alone from a page that asks for it, and never adds one to an app screen", () => {
+    expect(pageFrame({ footer: "hide" })).toEqual({ ...pageKinds.page, footer: false });
+    expect(pageFrame(undefined)).toEqual(pageKinds.page);
+    expect(pageFrame({ kind: "app", footer: "show" })).toEqual(pageKinds.app);
+  });
+
   it("exposes page fields on the root, except for header and footer groups", () => {
     const fields = (cfg: ReturnType<typeof createEditorConfig>) => Object.keys((cfg.root as { fields: object }).fields);
-    expect(fields(createEditorConfig(registry))).toEqual(["title", "kind", "transition", "effect", "headerTone"]);
+    expect(fields(createEditorConfig(registry))).toEqual(["title", "kind", "footer", "transition", "effect", "headerTone"]);
     expect(fields(createEditorConfig(registry, { page: false }))).toEqual(["title"]);
     expect(toJsonSchema(registry).properties.root.properties.props).toMatchObject({ properties: { transition: {}, effect: {} } });
   });

@@ -194,6 +194,12 @@ ${frameCss}
 .qb-logo[data-size="sm"] { --qb-logo-h: 1.75rem; }
 .qb-logo[data-size="lg"] { --qb-logo-h: 3.5rem; }
 .qb-logo[data-size="xl"] { --qb-logo-h: 5rem; }
+@keyframes qb-ambient-pulse { 50% { opacity: 0.5; } }
+@keyframes qb-ambient-float { 50% { translate: 0 -0.6rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.qb-figure[data-ambient] > .qb-media-frame, .qb-logo[data-ambient] > *) { animation: qb-ambient-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  :is(.qb-figure[data-ambient="float"] > .qb-media-frame, .qb-logo[data-ambient="float"] > *) { animation: qb-ambient-float 6s ease-in-out infinite; }
+}
 .qb-avatar-block { display: inline-flex; align-items: center; gap: 0.75em; }
 .qb-avatar {
   width: var(--qb-avatar, 3rem); height: var(--qb-avatar, 3rem); border-radius: 9999px; object-fit: cover; flex: none;

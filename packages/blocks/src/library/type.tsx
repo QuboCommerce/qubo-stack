@@ -9,7 +9,7 @@ const weights = ["200", "300", "400", "500", "600", "700", "800", "900"] as cons
 
 export const breaksHelp = "Choose where lines break, per screen size and language. While breaks are set, edit the text in this panel instead of on the page.";
 
-export const trackingField = (label = "Letter spacing") => f.responsive(f.select([inherit(), "tight", "normal", "wide"], { label, default: "inherit", display: "select", group: "style" }));
+export const trackingField = (label = "Letter spacing") => f.responsive(f.select([inherit(), "tight", "normal", "wide", "wider", "widest"], { label, default: "inherit", display: "select", group: "style" }));
 
 /** Type settings of one text element, over what its theme role says. */
 export const typeFields = {
@@ -21,7 +21,7 @@ export const typeFields = {
   leading: f.select([inherit(), "tight", "snug", "normal", "relaxed"], { label: "Line height", default: "inherit", group: "style" }),
 };
 
-const trackings: Record<string, string> = { tight: "-0.025em", normal: "0em", wide: "0.025em" };
+const trackings: Record<string, string> = { tight: "-0.025em", normal: "0em", wide: "0.025em", wider: "0.05em", widest: "0.1em" };
 const leadings: Record<string, string> = { tight: "1.25", snug: "1.375", normal: "1.5", relaxed: "1.625" };
 
 /** Class and variables for a `trackingField`. A width left on the theme gets neither, so the text keeps what its role or rule says. */

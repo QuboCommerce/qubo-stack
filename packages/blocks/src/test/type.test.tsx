@@ -75,6 +75,11 @@ describe("type settings", () => {
     }
   });
 
+  it("spaces letters wider and lets a heading be as small as body copy", () => {
+    expect(html("Text", { tracking: { base: "wider", lg: "widest" } })).toMatch(/--qb-t-tracking-base:0\.05em.*--qb-t-tracking-lg:0\.1em/);
+    expect(html("Heading", { text, size: { base: "-1" } })).toContain("var(--qb-step-n1");
+  });
+
   it("offers the theme's text shadows", () => {
     const theme = { ...hmFroidTheme, shape: { ...hmFroidTheme.shape, textShadows: [{ id: "soft", name: "Soft" }] } } as unknown as typeof hmFroidTheme;
     const field = toPuckFields(registry.get("Heading")!.fields, "editor", { theme, audience: "merchant" }).shadow as { options: { value: string }[] };

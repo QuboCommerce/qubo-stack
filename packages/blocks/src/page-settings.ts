@@ -23,6 +23,13 @@ export type PageKind = keyof typeof pageKinds;
 /** The kind in stored data; anything unknown is an ordinary page. */
 export const pageKind = (value: unknown): PageKind => (typeof value === "string" && Object.hasOwn(pageKinds, value) ? (value as PageKind) : "page");
 
+/** What surrounds this page: its kind, and a page that leaves out the footer on its own. */
+export const pageFrame = (rootProps: unknown) => {
+  const { kind, footer } = (rootProps ?? {}) as Record<string, unknown>;
+  const frame = pageKinds[pageKind(kind)];
+  return { ...frame, footer: frame.footer && footer !== "hide" };
+};
+
 export const PAGE_NONE = "none";
 
 export function pageSettings(rootProps: unknown): PageSettings {
