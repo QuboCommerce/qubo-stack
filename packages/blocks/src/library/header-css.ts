@@ -19,7 +19,7 @@ export function headerBarCss(at?: CollapseStep): string {
   const px = headerFrom(at);
   // Equal outer columns centre the links in the bar; a side that needs more than its share takes it, so nothing overlaps.
   return `@media (min-width: ${px}px) {
-  ${header}[data-links-center]:not([data-pattern="sidebar"]) { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; }
+  ${header}[data-links-center]:not([data-pattern="sidebar"]) { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
   ${header}[data-links-center]:not([data-pattern="sidebar"]) > .qb-site-brand { grid-column: 1; justify-self: start; }
   ${header}[data-links-center]:not([data-pattern="sidebar"]) > .qb-site-nav { grid-column: 2; }
   ${header}[data-links-center]:not([data-pattern="sidebar"]) > .qb-site-actions { grid-column: 3; justify-self: end; }

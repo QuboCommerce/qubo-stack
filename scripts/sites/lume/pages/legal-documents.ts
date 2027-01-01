@@ -78,7 +78,7 @@ export const legalTab = (doc: LegalDocument) => ({ label: doc.label, shortLabel:
 export const legalText = async (doc: LegalDocument, updated: string): Promise<Block[]> => [
   title(doc.title, { size: { base: 3, md: 4 }, weight: "700", align: "center", mb: -4 }),
   lead(doc.subtitle, { size: { base: "-1", md: "0" }, tone: "70" }),
-  ...(doc.lastUpdated ? [copyText(`${updated}${doc.lastUpdated}`, { align: "center", size: "-2", tone: "50", leading: "inherit", tune: { base: { mt: -5 } } })] : []),
-  rule({ mt: 19, mb: 20 }),
+  ...(doc.lastUpdated ? [copyText(`${updated}${doc.lastUpdated}`, { align: "center", size: "-2", tone: "50", leading: "inherit", tune: { base: { mt: -4 } } })] : []),
+  rule({ mt: 20, mb: 20 }),
   ...(await body(doc)),
 ];
