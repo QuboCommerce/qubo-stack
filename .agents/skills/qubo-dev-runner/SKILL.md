@@ -42,6 +42,12 @@ qd down          # close the session
 
 - Health paths must not render a page: the hub polls every 3 s, and polling the storefront's
   `/` grew Next dev to 25 GB until the kernel OOM-killed it. Web uses `/api/health`.
+- The storefront's dev heap is capped at 4 GB (`NODE_OPTIONS` of `web` in `dev.config.json`; a
+  `--max-old-space-size` there wins over Next's default of half the machine's memory). Past the
+  cap the process exits and the window restarts it. The runaway itself was React's debug channel
+  in Next 16.3, which copied the same debug entries over and over within one render. The
+  storefront's `next.config.ts` turns that channel off; Next 16.4 fixes it. A few MB per page
+  still add up in dev (React's async tracking). Production builds stay flat.
 - A service window restarts its service 10 s after it exits unless a key is pressed; three
   exits within 30 s of starting stop that and wait for a human. The screen session name can be
   set per machine with `session` in `.qubo/dev.local.json`.
