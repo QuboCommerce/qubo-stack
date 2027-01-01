@@ -1,10 +1,12 @@
 import { createRegistry } from "../core";
 import { accordionBlocks } from "./accordion";
 import { actionBlocks } from "./actions";
+import { calloutBlocks } from "./callout";
 import { clusterBlocks } from "./cluster";
 import { elementBlocks } from "./elements";
 import { layoutBlocks } from "./layout";
 import { nudgeBlocks } from "./nudge";
+import { tableBlocks } from "./table";
 import { tabsBlocks } from "./tabs";
 import { composableSections } from "./sections/composable";
 import { listSections } from "./sections/lists";
@@ -21,11 +23,13 @@ import { ChapterMasthead, chapterSections } from "./kits/chapters";
 export * from "./elements";
 export * from "./accordion";
 export * from "./actions";
+export * from "./callout";
 export * from "./cluster";
 export * from "./consent";
 export * from "./install";
 export * from "./layout";
 export * from "./nudge";
+export * from "./table";
 export * from "./tabs";
 export * from "./sections/composable";
 export * from "./sections/lists";
@@ -66,6 +70,8 @@ export const library = [
   ...tabsBlocks,
   ...elementBlocks,
   ...accordionBlocks,
+  ...tableBlocks,
+  ...calloutBlocks,
   ...clusterBlocks,
   ...actionBlocks,
   ...nudgeBlocks,

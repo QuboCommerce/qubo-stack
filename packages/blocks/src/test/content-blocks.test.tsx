@@ -35,3 +35,34 @@ describe("Accordion", () => {
     expect(html).toContain('"acceptedAnswer":{"@type":"Answer","text":"Because."}');
   });
 });
+
+describe("Table", () => {
+  const columns = [{ label: "Name", align: "start" }, { label: "Price", align: "end" }];
+  const rows = [{ cells: [{ text: "Arm" }, { text: "€ 40" }, { text: "extra" }] }, { cells: [{ text: "Leg" }] }];
+  const body = (html: string) => html.slice(html.indexOf("<tbody"));
+
+  it("keeps every row as wide as the columns, whatever its cells", () => {
+    const html = render("Table", { columns, rows });
+    expect(html.match(/role="cell"/g)).toHaveLength(4);
+    expect(html).not.toContain("extra");
+  });
+
+  it("labels each cell for the phone cards, only when there are headings", () => {
+    expect(body(render("Table", { columns, rows }))).toContain('data-align="end" data-label="Price">€ 40</td>');
+    expect(render("Table", { columns, rows, header: "none" })).not.toMatch(/data-label|<thead/);
+  });
+
+  it("turns the first column into row headings", () => {
+    expect(body(render("Table", { columns, rows, rowHeader: true }))).toMatch(/^<tbody[^>]*><tr[^>]*><th role="rowheader" scope="row" data-align="start">Arm<\/th>/);
+  });
+});
+
+describe("Callout", () => {
+  it("names its tone in the language of the page, with the tone's icon or its own", () => {
+    const html = render("Callout", { tone: "warning" }, { metadata: { locale: "nl-BE" } });
+    expect(html).toContain('role="note" aria-label="Let op"');
+    expect(html).toContain("lucide-triangle-alert");
+    expect(render("Callout", { tone: "warning", icon: "flame" })).toContain("lucide-flame");
+    expect(render("Callout", { showIcon: false })).not.toContain("<svg");
+  });
+});

@@ -436,6 +436,43 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 }
 /* ---- end of accordion --------------------------------------------------- */
 
+/* ---- table -------------------------------------------------------------- */
+.qb-table { width: 100%; min-width: 0; --qb-table-line: var(--qb-border-width, 1px) solid var(--qb-border); }
+.qb-table-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.qb-table-scroll:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
+.qb-table table { width: 100%; border-collapse: collapse; text-align: start; }
+.qb-table caption { padding-bottom: var(--qb-gap-2xs); text-align: start; font-weight: 600; color: var(--qb-heading); }
+.qb-table :is(th, td) { padding: var(--qb-gap-2xs) var(--qb-gap-xs); text-align: start; vertical-align: top; white-space: pre-line; }
+.qb-table th { font-weight: 600; color: var(--qb-heading); }
+.qb-table thead th { vertical-align: bottom; }
+.qb-table [data-align="center"] { text-align: center; }
+.qb-table [data-align="end"] { text-align: end; font-variant-numeric: tabular-nums; }
+.qb-table[data-borders="rows"] tr { border-bottom: var(--qb-table-line); }
+.qb-table[data-borders="rows"] tbody tr:last-child { border-bottom: 0; }
+.qb-table[data-borders="grid"] :is(th, td) { border: var(--qb-table-line); }
+.qb-table[data-stripe] tbody tr:nth-child(odd) { background: color-mix(in oklab, var(--qb-text) 5%, transparent); }
+@media (max-width: 767px) {
+  .qb-table[data-responsive="scroll"] :is(th, td) { min-width: 8rem; }
+  .qb-table[data-responsive="stack"] :is(table, caption, tbody, tr, th, td) { display: block; }
+  .qb-table[data-responsive="stack"] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .qb-table[data-responsive="stack"] .qb-table-scroll { position: relative; }
+  .qb-table[data-responsive="stack"] tbody { display: grid; gap: var(--qb-gap-xs); }
+  .qb-table[data-responsive="stack"] tbody tr { border: var(--qb-table-line); border-radius: var(--qb-radius-md); padding: var(--qb-gap-2xs) 0; }
+  .qb-table[data-responsive="stack"] tbody :is(th, td) { border: 0; text-align: start; padding-block: var(--qb-gap-3xs); overflow-wrap: anywhere; }
+  .qb-table[data-responsive="stack"] tbody td:empty { display: none; }
+  .qb-table[data-responsive="stack"] td[data-label]::before { content: attr(data-label); display: block; font-size: var(--qb-step-n1); font-weight: 600; color: var(--qb-text-muted); }
+}
+/* ---- end of table ------------------------------------------------------- */
+
+/* ---- callout ------------------------------------------------------------ */
+.qb-callout { --qb-callout-tone: var(--qb-primary); display: flex; align-items: flex-start; gap: var(--qb-gap-xs); width: 100%; min-width: 0; padding: var(--qb-gap-sm); border-radius: var(--qb-radius-md); border: var(--qb-border-width, 1px) solid color-mix(in oklab, var(--qb-callout-tone) 35%, transparent); background: color-mix(in oklab, var(--qb-callout-tone) 9%, transparent); }
+.qb-callout[data-tone="note"] { --qb-callout-tone: var(--qb-text); }
+.qb-callout[data-tone="warning"] { --qb-callout-tone: oklch(0.72 0.16 65); }
+.qb-callout > .qb-prose { flex: 1; min-width: 0; }
+/* Mixed with the text colour, so the icon is readable on light and dark alike. */
+.qb-callout-icon { flex: none; margin-top: 0.1em; color: color-mix(in oklab, var(--qb-callout-tone) 70%, var(--qb-text)); }
+/* ---- end of callout ----------------------------------------------------- */
+
 .qb-marquee { display: flex; overflow: hidden; user-select: none; gap: 0; --qb-marquee-duration: 30s; }
 .qb-marquee[data-speed="slow"] { --qb-marquee-duration: 50s; }
 .qb-marquee[data-speed="fast"] { --qb-marquee-duration: 16s; }

@@ -6,7 +6,7 @@ import {
   Wrench, Zap, Plus, Minus, X, Navigation, ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight, ArrowUp, ArrowLeft, Copy, Share2, Instagram, Facebook, Linkedin,
   Youtube, Search, Menu, Bike, BatteryCharging, Flower2, Dumbbell, Sparkle, Building2, Hammer,
   Beef, ChefHat, Croissant, FileText, Camera, Calculator, Dot, Refrigerator, Utensils, Scale, CookingPot, Store, Microwave,
-  Play, Pause, Volume2, VolumeX,
+  Play, Pause, Volume2, VolumeX, Info, TriangleAlert,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
@@ -27,6 +27,7 @@ export const iconSet: Record<string, LucideIcon | ComponentType<LucideProps>> = 
   snowflake: Snowflake, sparkles: Sparkles, star: Star, sun: Sun, moon: Moon, thermometer: Thermometer, "thumbs-up": ThumbsUp,
   timer: Timer, truck: Truck, user: User, users: Users, wind: Wind, wrench: Wrench, zap: Zap,
   plus: Plus, minus: Minus, x: X, navigation: Navigation, "chevron-down": ChevronDown, "chevron-left": ChevronLeft, "chevron-right": ChevronRight,
+  info: Info, "triangle-alert": TriangleAlert,
   "arrow-up-right": ArrowUpRight, instagram: Instagram, facebook: Facebook, linkedin: Linkedin, youtube: Youtube,
   bike: Bike, "battery-charging": BatteryCharging, flower: Flower2, dumbbell: Dumbbell, sparkle: Sparkle,
   building: Building2, hammer: Hammer, search: Search, menu: Menu,
