@@ -4,14 +4,14 @@ import { IconGlyph } from "./icons";
 import { Empty } from "./shared";
 
 const platforms = [
-  { value: "instagram", label: "Instagram", icon: "instagram", profile: "https://www.instagram.com/" },
-  { value: "tiktok", label: "TikTok", icon: "tiktok", profile: "https://www.tiktok.com/@" },
-  { value: "facebook", label: "Facebook", icon: "facebook", profile: "https://www.facebook.com/" },
-  { value: "whatsapp", label: "WhatsApp", icon: "whatsapp", profile: "" },
-  { value: "youtube", label: "YouTube", icon: "youtube", profile: "https://www.youtube.com/@" },
-  { value: "linkedin", label: "LinkedIn", icon: "linkedin", profile: "https://www.linkedin.com/company/" },
-  { value: "x", label: "X", icon: "x-brand", profile: "https://x.com/" },
-  { value: "pinterest", label: "Pinterest", icon: "pinterest", profile: "https://www.pinterest.com/" },
+  { value: "instagram", label: "Instagram", icon: "instagram", brand: "linear-gradient(135deg, #833ab4, #e1306c, #f77737)", profile: "https://www.instagram.com/" },
+  { value: "tiktok", label: "TikTok", icon: "tiktok", brand: "#000", profile: "https://www.tiktok.com/@" },
+  { value: "facebook", label: "Facebook", icon: "facebook", brand: "#1877f2", profile: "https://www.facebook.com/" },
+  { value: "whatsapp", label: "WhatsApp", icon: "whatsapp", brand: "#25d366", profile: "" },
+  { value: "youtube", label: "YouTube", icon: "youtube", brand: "#f00", profile: "https://www.youtube.com/@" },
+  { value: "linkedin", label: "LinkedIn", icon: "linkedin", brand: "#0a66c2", profile: "https://www.linkedin.com/company/" },
+  { value: "x", label: "X", icon: "x-brand", brand: "#000", profile: "https://x.com/" },
+  { value: "pinterest", label: "Pinterest", icon: "pinterest", brand: "#e60023", profile: "https://www.pinterest.com/" },
   { value: "email", label: "E-mail", icon: "mail", profile: "" },
   { value: "phone", label: "Phone", icon: "phone", profile: "" },
 ] as const;
@@ -32,7 +32,7 @@ export function socialHref(platform: Platform, raw: string): string | undefined 
 export const SocialLinks = defineBlock({
   name: "SocialLinks",
   label: "Social links",
-  description: "Row of links to the business's profiles, WhatsApp, e-mail and phone, as icons or icons with names.",
+  description: "Row of links to the business's profiles, WhatsApp, e-mail and phone, as icons, icons with names, or tiles in the colours of each network.",
   category: "elements",
   icon: "share-2",
   keywords: ["social", "instagram", "tiktok", "facebook", "whatsapp", "follow"],
@@ -46,7 +46,7 @@ export const SocialLinks = defineBlock({
       },
       { label: "Links", summary: "platform", itemLabel: "Link", max: 12, default: [{ platform: "instagram" }, { platform: "facebook" }, { platform: "whatsapp" }] },
     ),
-    look: f.select([{ value: "icon", label: "Icons" }, { value: "icon-label", label: "Icons and names" }], { label: "Look", default: "icon", group: "style" }),
+    look: f.select([{ value: "icon", label: "Icons" }, { value: "icon-label", label: "Icons and names" }, { value: "tiles", label: "Brand tiles" }], { label: "Look", default: "icon", group: "style" }),
     size: f.select(["sm", "md", "lg"], { label: "Size", default: "md", group: "style" }),
     tone: f.select([{ value: "default", label: "Text colour" }, { value: "muted", label: "Muted" }, { value: "accent", label: "Link colour" }], { label: "Colour", default: "default", group: "style" }),
     gap: f.select([{ value: "auto", label: "Standard" }, ...spaceStepNames], { label: "Space between links", default: "auto", group: "layout", display: "select" }),
@@ -61,8 +61,14 @@ export const SocialLinks = defineBlock({
         {links.map(({ href, label, icon, of }, i) => (
           <li key={i}>
             <a href={ctx.isEditing ? undefined : href} aria-label={look === "icon" ? label || of.label : undefined} {...(href?.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-              <IconGlyph name={icon || of.icon} size="1.25em" />
-              {look === "icon-label" ? <span data-text-shadow={labelShadow || undefined}>{label || of.label}</span> : null}
+              {look === "tiles" ? (
+                <span className="qb-social-tile" style={"brand" in of ? { background: of.brand } : undefined}>
+                  <IconGlyph name={icon || of.icon} size="1.5em" />
+                </span>
+              ) : (
+                <IconGlyph name={icon || of.icon} size="1.25em" />
+              )}
+              {look !== "icon" ? <span data-text-shadow={labelShadow || undefined}>{label || of.label}</span> : null}
             </a>
           </li>
         ))}

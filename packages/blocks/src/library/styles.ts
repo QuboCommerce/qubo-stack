@@ -1090,6 +1090,15 @@ a[data-qb-action] { cursor: pointer; }
 .qb-social a:hover { opacity: 0.7; }
 .qb-social[data-tone="muted"] a:hover { color: var(--qb-text); opacity: 1; }
 .qb-social[data-gap] { column-gap: var(--qb-social-gap); }
+.qb-social[data-look="tiles"] { align-items: flex-start; gap: var(--qb-gap-sm); }
+.qb-social[data-look="tiles"][data-gap] { gap: var(--qb-social-gap); }
+.qb-social[data-look="tiles"] a { flex-direction: column; justify-content: flex-start; min-width: 4.5rem; font-size: max(0.8125rem, var(--qb-step-n1)); text-align: center; }
+.qb-social[data-look="tiles"] a:hover { opacity: 1; }
+.qb-social-tile { display: grid; place-items: center; width: var(--qb-social-tile, 3rem); height: var(--qb-social-tile, 3rem); border-radius: var(--qb-radius-md); background: var(--qb-primary); color: var(--qb-on-primary); font-size: 1rem; transition: scale var(--qb-duration-fast) var(--qb-ease); }
+.qb-social-tile[style] { color: #fff; }
+.qb-social[data-size="sm"] .qb-social-tile { --qb-social-tile: 2.75rem; }
+.qb-social[data-size="lg"] .qb-social-tile { --qb-social-tile: 3.5rem; font-size: 1.2rem; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .qb-social[data-look="tiles"] a:hover .qb-social-tile { scale: 1.05; } }
 .qb-social a:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; border-radius: var(--qb-radius-sm); }
 .qb-scroll-top {
   position: fixed; z-index: 50; bottom: calc(var(--qb-top-offset, 1.25rem) + env(safe-area-inset-bottom, 0px)); inset-inline-end: var(--qb-top-offset, 1.25rem); padding: 0; width: var(--qb-top-size, 3rem); height: var(--qb-top-size, 3rem); justify-content: center;
@@ -1212,12 +1221,24 @@ a[data-qb-action] { cursor: pointer; }
 .qb-tabs[data-style="segmented"][data-align="end"] > .qb-tabs-bar > [role="tablist"] { margin-inline-start: auto; }
 .qb-tabs[data-style="segmented"] > .qb-tabs-bar [role="tab"] { border-radius: calc(var(--qb-radius-lg) - 0.25rem); }
 .qb-tabs[data-style="segmented"] > .qb-tabs-bar [role="tab"][aria-selected="true"] { background: var(--qb-background); color: var(--qb-heading); }
+.qb-tabs-bar [role="tab"]:has(> svg, > .qb-glyph) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; }
+.qb-tabs-bar [role="tab"] > :is(svg, .qb-glyph) { flex: none; }
+.qb-tabs-short { display: none; }
+.qb-tabs[data-style="tiles"] > .qb-tabs-bar > [role="tablist"] { display: grid; }
+${stepRules("cols", { base: 2, md: 3 }, (cols) => `.qb-tabs[data-style="tiles"] > .qb-tabs-bar > [role="tablist"] { grid-template-columns: repeat(${cols}, minmax(0, 1fr)); }`)}
+.qb-tabs[data-style="tiles"] > .qb-tabs-bar [role="tab"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5em; min-width: 0; padding: var(--qb-gap-sm) var(--qb-gap-xs); border: 2px solid var(--qb-border); border-radius: var(--qb-radius-md); text-align: center; line-height: 1.3; overflow-wrap: break-word; transition: background-color var(--qb-duration-fast) var(--qb-ease), border-color var(--qb-duration-fast) var(--qb-ease), color var(--qb-duration-fast) var(--qb-ease); }
+.qb-tabs[data-style="tiles"] > .qb-tabs-bar [role="tab"]:hover { border-color: color-mix(in oklab, var(--qb-primary) 50%, var(--qb-border)); }
+.qb-tabs[data-style="tiles"] > .qb-tabs-bar [role="tab"][aria-selected="true"] { border-color: var(--qb-primary); background: color-mix(in oklab, var(--qb-primary) 12%, transparent); color: var(--qb-heading); }
+.qb-tabs[data-style="tiles"][data-align="start"] > .qb-tabs-bar [role="tab"] { align-items: flex-start; text-align: start; }
+.qb-tabs[data-style="tiles"][data-align="end"] > .qb-tabs-bar [role="tab"] { align-items: flex-end; text-align: end; }
 .qb-tabs-bar > select { display: none; width: 100%; }
 /* Puck takes the pointer away from everything inside a block. */
 :root[data-qb-canvas] .qb-tabs-bar :is([role="tab"], select) { pointer-events: auto; }
 @media (max-width: 767px) {
   .qb-tabs[data-mobile="select"] > .qb-tabs-bar > [role="tablist"] { display: none; }
   .qb-tabs-bar > select { display: block; }
+  .qb-tabs-short { display: inline; }
+  .qb-tabs-short + .qb-tabs-full { display: none; }
 }
 /* The browser defaults, which the canvas would otherwise reset. */
 :where(.qb-prose) h2 { font-size: 1.5em; }

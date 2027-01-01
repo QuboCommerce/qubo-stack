@@ -66,3 +66,29 @@ describe("Callout", () => {
     expect(render("Callout", { showIcon: false })).not.toContain("<svg");
   });
 });
+
+describe("Tabs tiles", () => {
+  const tabs = [{ label: "Terms of service", shortLabel: "Terms", icon: "file-text", anchor: "" }, { label: "Cookies", shortLabel: "", icon: "", anchor: "" }].map((t) => ({ ...t, content: () => null }));
+
+  it("carries the columns on the tab list, and only for tiles", () => {
+    expect(render("Tabs", { tabs, style: "tiles", columns: { base: 2, lg: 5 } })).toMatch(/role="tablist"[^>]*style="--qb-cols:2;--qb-cols-md:2;--qb-cols-lg:5/);
+    expect(render("Tabs", { tabs })).not.toContain("--qb-cols");
+  });
+
+  it("adds a phone label and an icon only to the tabs that have one", () => {
+    const html = render("Tabs", { tabs });
+    expect(html).toContain('<span class="qb-tabs-short">Terms</span><span class="qb-tabs-full">Terms of service</span></button>');
+    expect(html).toContain('aria-selected="false">Cookies</button>');
+  });
+});
+
+describe("SocialLinks tiles", () => {
+  const items = [{ platform: "facebook", url: "qubo", label: "", icon: "" }, { platform: "email", url: "a@b.be", label: "Write us", icon: "" }];
+
+  it("colours networks by brand and leaves e-mail to the theme", () => {
+    const html = render("SocialLinks", { items, look: "tiles" });
+    expect(html).toContain('<span class="qb-social-tile" style="background:#1877f2">');
+    expect(html).toContain('<span class="qb-social-tile"><svg');
+    expect(html).toContain("<span>Write us</span>");
+  });
+});
