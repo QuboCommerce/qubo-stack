@@ -4,7 +4,7 @@ import { pageCopy } from "../copy";
 import { toDocument } from "../document";
 import type { MediaKit } from "../media";
 import { contactSection } from "./contact-section";
-import { banner, ctaSection, exactLines, flush, full, inset, mediaShadow, paragraphs, pictureBorder, plainWrap, px, title } from "./treatment-parts";
+import { banner, ctaSection, exactLines, flush, full, inset, mediaShadow, paragraphs, pictureBorder, plainWrap, px, title, turnedWaves } from "./treatment-parts";
 
 /** The wave artwork keeps a height of 600px and is cut off where the section is lower. */
 const tallWaves = "[data-surface] { min-height: 600px; }";
@@ -30,11 +30,11 @@ export async function treatment(kit: MediaKit): Promise<DocumentData> {
     section("Section", { align: "top-left", gap: "none", section: { scheme: "cream", shape: "card", width: "full", corners, anchorId, ...chrome }, tune: flush, css: `${plainWrap} ${exactLines} ${css}` }, children);
 
   /** A narrow column of text in the middle of the card. */
-  const reading = (name: string, corners: { top: boolean; bottom: boolean }, chrome: Record<string, unknown> = {}, extra = 0) => {
+  const reading = (name: string, corners: { top: boolean; bottom: boolean }, chrome: Record<string, unknown> = {}, extra = 0, css = "") => {
     const text = copy(name);
     return card(name, corners, { spacingTop: { base: "xl", md: "2xl" }, spacingBottom: { base: "xl", md: "2xl" }, ...chrome }, [
       block("Stack", { gap: "none", tune: { ...column, md: { ...column.md, mb: extra } } }, [title(text.text("h2"), titleFields), ...paragraphs(text.all("p"))]),
-    ]);
+    ], css);
   };
   const waves = (surface: string) => ({ background: { surface } });
 
@@ -67,7 +67,7 @@ export async function treatment(kit: MediaKit): Promise<DocumentData> {
       `${tallWaves} ${cardFaces}`,
     ),
     reading("process", { top: false, bottom: false }),
-    reading("sessions", { top: false, bottom: true }, waves("waves-medium-bottom"), 16),
+    reading("sessions", { top: false, bottom: true }, waves("waves-medium-bottom"), 16, turnedWaves),
     banner({ anchorId: "gentlemax", height: 400, glow: 0.5, title: device!.text("h2"), titleBreaks: { md: [1] }, level: "h2", titleGap: 16, text: device!.text("p"), widths: { md: 374.4, lg: 374.4 } }),
     card(
       "why",
@@ -98,6 +98,7 @@ export async function treatment(kit: MediaKit): Promise<DocumentData> {
       buttons: [cta!.text("button"), cta!.text("button", 1)],
       links: [{ label: cta!.text("div"), slug: "blog" }],
       section: { spacingTop: { base: "xl", md: "2xl" }, spacingBottom: { base: "xl", md: "2xl" }, background: { surface: "waves-subtle-bottom" } },
+      css: turnedWaves,
       extra: 16,
     }),
     await contactSection("behandeling-gentlemax", { top: 0 }),

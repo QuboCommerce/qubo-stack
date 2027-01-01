@@ -32,6 +32,9 @@ export const pictureBorder = (alpha: number) => `.qb-image { border: 2px solid r
 /** Images and videos have no shadow field. */
 export const mediaShadow = ".qb-media-frame { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }";
 
+/** On the live site the waves at the bottom of a section are the same artwork turned upside down. */
+export const turnedWaves = "[data-surface] { transform: rotate(180deg); }";
+
 /** The content column inside a full-width section: a side padding that becomes a fixed width. */
 export const inset = (side: number, width: number, from: Breakpoint = "lg"): TuneSteps => ({
   base: { ml: side, mr: side },
@@ -109,6 +112,7 @@ type Cta = {
   buttons: [string, string];
   links: { label: string; slug: string }[];
   section: Record<string, unknown>;
+  css?: string;
   /** Space above and below from the medium width up, where no spacing step has the live value. */
   extra?: number;
 };
@@ -163,7 +167,7 @@ export function ctaSection(c: Cta): Block {
       gap: "none",
       section: { scheme: "cream", shape: "card", width: "full", corners: { top: false, bottom: false }, anchorId: "cta", ...c.section },
       tune: flush,
-      css: `${actionsCss}${plainWrap}${c.titleFields.exact ? exactLines : ""}`,
+      css: `${actionsCss}${plainWrap}${c.titleFields.exact ? exactLines : ""}${c.css ?? ""}`,
     },
     [
       block("Stack", { gap: "none", align: "top", tune: { base: { ml: 24, mr: 24 }, md: { mt: extra, mb: extra } } }, [

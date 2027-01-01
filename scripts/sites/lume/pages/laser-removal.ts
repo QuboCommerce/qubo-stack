@@ -4,7 +4,7 @@ import { pageCopy } from "../copy";
 import { toDocument } from "../document";
 import type { MediaKit } from "../media";
 import { contactSection } from "./contact-section";
-import { banner, copyText, ctaSection, exactLines, flush, full, inset, mediaShadow, plainWrap, px, title } from "./treatment-parts";
+import { banner, copyText, ctaSection, exactLines, flush, full, inset, mediaShadow, plainWrap, px, title, turnedWaves } from "./treatment-parts";
 
 const flat = { top: false, bottom: false };
 
@@ -39,7 +39,7 @@ export async function laserRemoval(kit: MediaKit): Promise<DocumentData> {
           right: [video("laser-benefits", { base: { mt: 32 }, md: { mt: 0 } }, { poster: kit.get("/videos/laser-benefits.png") })],
         }),
       ],
-      `${exactLines} .qb-decor { font-style: italic; color: inherit; }`,
+      `${exactLines} .qb-decor { font-style: italic; color: inherit; } @media (min-width: 1024px) { [data-surface] { min-height: 500px; } }`,
     ),
     card("safe", {}, [
       title(safe!.text("h3"), { ...lineTitle, mb: 32, align: "center", tune: { base: { width: full } } }),
@@ -50,7 +50,7 @@ export async function laserRemoval(kit: MediaKit): Promise<DocumentData> {
       title(skin!.text("h3"), { ...lineTitle, mb: 32, align: "center", exact: true, tune: { base: { ml: 16, mr: 16 }, md: { width: full, ml: 0, mr: 0 } } }),
       copyText(skin!.text("p"), { align: "center", tune: { ...inset(16, 543), md: { width: px(544), ml: "auto", mr: "auto" } } }),
       video("laser-skin", withSpace(64, 64, 32)),
-    ], exactLines),
+    ], `${exactLines} ${turnedWaves} .qb-heading { align-self: stretch; }`),
     ctaSection({
       title: cta!.text("h2"),
       titleFields: { size: { base: 3, md: 4 }, exact: true },

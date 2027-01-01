@@ -4,7 +4,7 @@ import { escapeHtml, pageCopy } from "../copy";
 import { toDocument } from "../document";
 import type { MediaKit } from "../media";
 import { contactSection } from "./contact-section";
-import { copyText, ctaSection, flush, full, inset, onCanvas, paragraphs, pictureBorder, plainWrap, px, spotlight, title } from "./treatment-parts";
+import { copyText, ctaSection, flush, full, inset, onCanvas, paragraphs, pictureBorder, plainWrap, px, spotlight, title, turnedWaves } from "./treatment-parts";
 
 /** The largest type step is 48px; this title is 60px. */
 const heroCss = `
@@ -12,7 +12,7 @@ ${spotlight("center", 0.5)}
 @media (min-width: 768px) { h1 { font-size: 60px !important; } }
 `;
 
-const technologyCss = `border-radius: 24px 24px 0 0 !important; border-top: 1px solid rgb(162 121 96 / 0.1); ${pictureBorder(0.2)} ${plainWrap}`;
+const technologyCss = `border-radius: 24px 24px 0 0 !important; border-top: 1px solid rgb(162 121 96 / 0.1); ${pictureBorder(0.2)} ${plainWrap} .qb-button { border: 1.5px solid rgb(138 107 90 / 0.6); }`;
 
 /** The gallery has one grid: the first photo takes a full row in a frame of fixed height, the others are its thumbnails. */
 const clinicCss = `
@@ -122,6 +122,7 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
       buttons: [cta.text("button"), cta.text("button", 1)],
       links: [{ label: cta.text("a"), slug: "contact" }, { label: cta.text("a", 1), slug: "blog" }],
       section: { spacingTop: "2xl", spacingBottom: "2xl", background: { surface: "waves-medium-bottom" } },
+      css: turnedWaves,
       extra: 16,
     }),
     await contactSection("over-lume"),
