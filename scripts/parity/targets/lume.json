@@ -27,7 +27,32 @@
     "ref": {"menuOpen": "[data-slot=sheet-trigger]", "link": "header a[href='/over-lume']"},
     "candidate": {"menuOpen": "header button", "link": "header a[href='/over-lume']"}
   },
-  "accept": [],
+  "accept": [
+    {"page": "/behandeling-gentlemax", "width": 768, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/behandeling-gentlemax", "width": 1024, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/behandeling-gentlemax", "width": 1440, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/laser-removal", "width": 768, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/laser-removal", "width": 1024, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/over-lume", "width": 768, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/over-lume", "width": 1024, "section": "hero", "type": "pixels", "why": "the header over the top of the hero: live menu items overlap the button at 768, other widths a few px of menu spacing: the header is its own region and shared by all pages; the section itself matches"},
+    {"page": "/behandeling-gentlemax", "section": "what", "type": "geometry", "why": "reported corner radius (looks the same): the card radius is on the section, live has it on a wrapper around several sections"},
+    {"page": "/behandeling-gentlemax", "section": "sessions", "type": "geometry", "why": "reported corner radius (looks the same): the card radius is on the section, live has it on a wrapper around several sections"},
+    {"page": "/behandeling-gentlemax", "section": "why", "type": "geometry", "why": "reported corner radius (looks the same): the card radius is on the section, live has it on a wrapper around several sections"},
+    {"page": "/behandeling-gentlemax", "width": 375, "section": "comfort", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/behandeling-gentlemax", "width": 375, "section": "media", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/behandeling-gentlemax", "width": 375, "section": "cta", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/behandeling-gentlemax", "width": 430, "section": "comfort", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/behandeling-gentlemax", "width": 430, "section": "media", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/laser-removal", "width": 430, "section": "skin", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 375, "section": "story", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 375, "section": "technology", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 375, "section": "cta", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 430, "section": "values", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 430, "section": "technology", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 430, "section": "cta", "type": "pixels", "why": "under 0.5 px vertical shift, invisible: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
+    {"page": "/behandeling-gentlemax", "width": 375, "section": "what", "type": "pixels", "why": "photo cards about 1 px larger in one direction: the cards share a unit width, live rounds each photo; 0.6 percent against 0.5"},
+    {"page": "/behandeling-gentlemax", "width": 430, "section": "what", "type": "pixels", "why": "photo cards about 1 px larger in one direction: the cards share a unit width, live rounds each photo; 0.6 percent against 0.5"}
+  ],
   "pages": [
     {
       "path": "/",

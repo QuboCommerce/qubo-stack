@@ -113,7 +113,7 @@ function finish(result, accept) {
   for (const i of result.issues) {
     const index = result.regions.find((r) => r.name === i.region)?.index;
     i.accepted = accept.find(
-      (a) => a.page === result.path && (a.width === undefined || a.width === result.width) && (a.section === i.region || (index !== undefined && a.section === index)),
+      (a) => a.page === result.path && (a.width === undefined || a.width === result.width) && (a.type === undefined || a.type === i.type) && (a.section === i.region || (index !== undefined && a.section === index)),
     );
   }
   result.pass = result.issues.every((i) => i.accepted);
