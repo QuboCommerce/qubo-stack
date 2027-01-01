@@ -36,12 +36,15 @@ export const baseCss = /* css */ `
   box-sizing: border-box;
 }
 
+/* The line height of a block's type step. Not inherited: it belongs to the element that carries the size. */
+@property --${p}-type-leading { syntax: "*"; inherits: false; }
+
 /* ---- typography roles -------------------------------------------------- */
 .${p}-font-display, .${p}-font-heading, .${p}-font-body, .${p}-font-accent, .${p}-font-mono {
   font-family: var(--${p}-font-role);
   font-weight: var(--${p}-font-role-weight);
   letter-spacing: var(--${p}-font-role-tracking);
-  line-height: var(--${p}-font-role-leading);
+  line-height: var(--${p}-type-leading, var(--${p}-font-role-leading));
   text-transform: var(--${p}-font-role-case);
   font-style: var(--${p}-font-role-style, inherit);
 }
@@ -88,6 +91,7 @@ ${["display", "heading", "body", "accent", "mono"]
   letter-spacing: var(--${p}-btn-tracking);
   font-size: var(--${p}-step-0);
   line-height: 1.2;
+  min-height: var(--${p}-btn-min-h, auto);
   text-decoration: none;
   cursor: pointer;
   background: var(--${p}-btn-bg, var(--${p}-primary));
@@ -108,8 +112,8 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-button[data-emphasis="outline"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-text); --${p}-btn-border: currentColor; border-width: max(1px, var(--${p}-btn-border-width)); }
 .${p}-button[data-emphasis="ghost"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
 .${p}-button[data-emphasis="link"] { --${p}-btn-bg: transparent; --${p}-btn-fg: var(--${p}-link); padding-inline: 0; box-shadow: none; text-decoration: underline; text-underline-offset: 0.25em; }
-.${p}-button[data-emphasis="soft"] { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / 0.18); --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
-.${p}-button[data-emphasis="soft"]:hover { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / 0.28); }
+.${p}-button[data-emphasis="soft"] { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / var(--${p}-btn-soft, 0.18)); --${p}-btn-fg: var(--${p}-text); box-shadow: none; }
+.${p}-button[data-emphasis="soft"]:hover { --${p}-btn-bg: oklch(from var(--${p}-primary) l c h / calc(var(--${p}-btn-soft, 0.18) + 0.1)); }
 .${p}-button { text-shadow: var(--${p}-btn-text-shadow, inherit); }
 .${p}-button:where(:not([data-emphasis="soft"], [data-emphasis="ghost"], [data-emphasis="link"])) { border-color: var(--${p}-btn-line, var(--${p}-btn-border, transparent)); }
 .${p}-button:where([data-emphasis="primary"], :not([data-emphasis])) {
@@ -251,10 +255,11 @@ ${cardGaps}
 .${p}-decor { position: relative; white-space: nowrap; }
 .${p}-decor[data-decor-kind] { z-index: 0; }
 /* Text and background marks may wrap like the words they colour; SVG marks keep the phrase on one line. */
-.${p}-decor:is([data-decor-kind="color"], [data-decor-kind="gradient"], [data-decor-kind="underline"], [data-decor-kind="marker"]) {
+.${p}-decor:is([data-decor-kind="color"], [data-decor-kind="gradient"], [data-decor-kind="underline"], [data-decor-kind="marker"], [data-decor-kind="italic"]) {
   white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 [data-decor-kind="color"] { color: var(--${p}-decor-color); }
+[data-decor-kind="italic"] { font-style: italic; }
 [data-decor-kind="gradient"] {
   background: linear-gradient(90deg, var(--${p}-decor-color), var(--${p}-accent-text));
   -webkit-background-clip: text; background-clip: text; color: transparent;

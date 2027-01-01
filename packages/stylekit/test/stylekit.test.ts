@@ -7,6 +7,7 @@ import {
   defineTheme,
   IntroSchema,
   introStaged,
+  lumeTheme,
   woosterTheme,
   diagnoseTheme,
   expandToDual,
@@ -397,6 +398,20 @@ describe("surfaces", () => {
     expect(layerCss({ kind: "art" })).toBe("");
   });
 
+  it("keeps art at a lowest height per breakpoint and grows a bottom one upwards", () => {
+    const art = (position: "top" | "bottom") => defineTheme({ ...minimal, surfaces: { presets: [{ id: "waves", name: "Waves", layers: [{ kind: "art", media: { url: "/w.svg" }, position, minHeight: { base: 0, lg: 500 } }] }] } });
+    const top = compileTheme(art("top")).css;
+    expect(top).toMatch(/@media \(min-width: 1024px\) \{ [^{]*data-surface="waves"[^{]*\{ min-height: 500px; \}/);
+    expect(top).not.toContain("top: auto;");
+    expect(compileTheme(art("bottom")).css).toContain("top: auto;");
+  });
+
+  it("turns the bottom waves of the Lumé theme round and leaves the top ones", () => {
+    const layer = (id: string) => lumeTheme.surfaces.presets.find((s) => s.id === id)!.layers[0];
+    expect(layer("waves-full-bottom")).toMatchObject({ flip: "both" });
+    expect(layer("waves-full-top")).toMatchObject({ flip: "none" });
+  });
+
   it("keeps a media url inside its string and its style tag", () => {
     const css = layerCss({ kind: "art", media: { url: '/a".svg</style><script>' } });
     expect(css).toContain('url("/a%22.svg%3C/style%3E%3Cscript%3E")');
@@ -404,7 +419,7 @@ describe("surfaces", () => {
 
   it("ships the built-in presets and round trips them through JSON", () => {
     const theme = defineTheme(minimal);
-    expect(theme.surfaces.presets.map((s) => s.id)).toEqual(["grain-fine", "grain-sand", "grain-card", "spotlight"]);
+    expect(theme.surfaces.presets.map((s) => s.id)).toEqual(["grain-fine", "grain-sand", "grain-card", "spotlight", "spotlight-center"]);
     expect(defineTheme(JSON.parse(JSON.stringify(theme)))).toEqual(theme);
   });
 
@@ -522,6 +537,12 @@ describe("type precision", () => {
     expect([700, 768, 1100, 1280].map((w) => typeStepPx(theme.typeset.scale, 5, w))).toEqual([36, 48, 48, 72]);
   });
 
+  it("gives a step its own line height only where the theme sets one", () => {
+    const css = compileTheme(defineTheme({ ...minimal, typeset: { ...minimal.typeset, scale: { mode: "steps", steps: { "5": { base: 36, lineHeight: 1.11 }, "4": { base: 30 } } } } })).css;
+    expect(css).toContain("--qb-step-5-leading: 1.11;");
+    expect(css).not.toContain("--qb-step-4-leading");
+  });
+
   it("ignores stored steps while the scale is fluid", () => {
     const stored = { ...minimal, typeset: { ...typeset, scale: { steps: { "5": { base: 36, md: 48 } } } } };
     expect(compileTheme(defineTheme(stored)).css).toBe(compileTheme(defineTheme(minimal)).css);
@@ -608,6 +629,15 @@ describe("button styles", () => {
 
   it("accepts padding between two steps", () => {
     expect(css([{ id: "default", name: "Default", paddingX: 8, paddingY: 4.8 }])).toContain("--qb-btn-py: calc(var(--qb-space-1) * 4.8);");
+  });
+
+  it("sets a height and the strength of soft buttons per style, and resets both on the next", () => {
+    const css = compileTheme(defineTheme({ ...minimal, buttons: [{ id: "tall", name: "Tall", size: "2xl", softAlpha: 0.5 }, { id: "plain", name: "Plain" }] })).css;
+    const rule = (id: string) => css.slice(css.indexOf(`[data-button-style="${id}"]`)).split("}")[0];
+    expect(rule("tall")).toContain("--qb-btn-min-h: 56px;");
+    expect(rule("tall")).toContain("--qb-btn-soft: 0.5;");
+    expect(rule("plain")).toContain("--qb-btn-min-h: auto;");
+    expect(rule("plain")).toContain("--qb-btn-soft: 0.18;");
   });
 
   it("reports a shadow the theme does not have", () => {

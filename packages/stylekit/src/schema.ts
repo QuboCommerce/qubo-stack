@@ -185,14 +185,15 @@ export const FontRoleSettingSchema = z.object({
 });
 
 /** Type scale steps; 0 is body text. */
-export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
+export const typeSteps = [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 export type TypeStep = (typeof typeSteps)[number];
 const typeStepKeys = typeSteps.map(String) as [`${TypeStep}`, ...`${TypeStep}`[]];
 
 /**
  * `fluid` (Utopia-style): each step interpolates min→max viewport.
  * `steps`: each step has an exact size in px from a breakpoint up; a step
- * without one keeps its fluid size.
+ * without one keeps its fluid size. A step may carry its own line height, used
+ * by blocks set in that step that do not choose one themselves.
  */
 export const TypeScaleSchema = z.object({
   baseMin: z.number().min(10).max(28).default(16),
@@ -202,7 +203,7 @@ export const TypeScaleSchema = z.object({
   viewportMin: z.number().default(360),
   viewportMax: z.number().default(1280),
   mode: z.enum(["fluid", "steps"]).default("fluid"),
-  steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400))).default({}),
+  steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400)).extend({ lineHeight: z.number().min(0.8).max(2.4).optional() })).default({}),
 });
 export type TypeScale = z.infer<typeof TypeScaleSchema>;
 
@@ -228,8 +229,10 @@ export const spaceSteps = {
   sm: 4,
   md: 6,
   lg: 8,
+  "lg-xl": 10,
   xl: 12,
   "2xl": 16,
+  "2xl-3xl": 20,
   "3xl": 24,
   "4xl": 32,
 } as const;
@@ -285,8 +288,8 @@ export type RadiusStep = (typeof radiusSteps)[number];
 /** A step of a theme scale, or an exact number of px where the scale has no match. */
 const stepOrPx = <T extends z.ZodType>(step: T, max: number) =>
   z.union([z.strictObject({ step }), z.strictObject({ px: z.number().min(0).max(max) })]);
-const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceStep, ...SpaceStep[]]), 400);
-const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
+export const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceStep, ...SpaceStep[]]), 400);
+export const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
 export type SpaceStepOrPx = z.infer<typeof SpaceStepOrPx>;
 export type RadiusStepOrPx = z.infer<typeof RadiusStepOrPx>;
 
@@ -323,6 +326,9 @@ export type Frame = z.infer<typeof FrameSchema>;
 
 // ---------------------------------------------------------------- buttons ---
 
+export const buttonStyleSizes = ["md", "xl", "2xl"] as const;
+export type ButtonStyleSize = (typeof buttonStyleSizes)[number];
+
 /**
  * A named visual recipe. Colours come from the scheme the button sits in
  * (primary/secondary/…), so the same "Chunky 3D" style looks right on a cream
@@ -357,6 +363,10 @@ export const ButtonStyleSchema = z.object({
   /** Padding in space-scale steps; decimals fall between two steps. */
   paddingX: z.number().min(1).max(12).default(5),
   paddingY: z.number().min(1).max(8).default(3),
+  /** Lowest height: `md` follows the padding, `xl` is 48 px and `2xl` is 56 px. */
+  size: z.enum(buttonStyleSizes).default("md"),
+  /** Strength of the primary colour behind a soft button. */
+  softAlpha: z.number().min(0).max(1).default(0.18),
   hover: z.enum(["none", "darken", "lift", "press", "glow"]).default("darken"),
   /** Shrinks a little while held down. */
   press: z.boolean().default(false),
@@ -667,6 +677,8 @@ export const SurfaceLayerSchema = z.discriminatedUnion("kind", [
     fit: z.enum(["cover", "stretch", "contain"]).default("cover"),
     position: z.enum(surfaceAnchors).default("center"),
     flip: z.enum(["none", "x", "y", "both"]).default("none"),
+    /** Lowest height in px, so the art is not squeezed on a low section. It grows from the edge the position names. */
+    minHeight: responsiveSchema(z.number().int().min(0).max(2000)).optional(),
     ...layerBase,
     /** Show the art in the top or bottom half only. */
     clipTo: z.enum(["full", "top", "bottom"]).default("full"),
@@ -732,6 +744,11 @@ export const builtInSurfaces: SurfaceInput[] = [
     name: "Spotlight",
     layers: [{ kind: "radial", at: { x: 50, y: 35 }, stops: [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }], attach: "page" }],
   },
+  {
+    id: "spotlight-center",
+    name: "Spotlight, centred",
+    layers: [{ kind: "radial", at: { x: 50, y: 50 }, stops: [{ paint: { role: "accent", alpha: 0.5 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }] }],
+  },
 ];
 
 export const SurfacesSchema = z.object({
@@ -743,7 +760,7 @@ export type Surfaces = z.infer<typeof SurfacesSchema>;
 // ------------------------------------------------------------------ decor ---
 
 /** Ways to mark words inside a heading; applied to character ranges per locale. */
-export const decorKinds = ["color", "underline", "squiggle", "stroke", "box", "circle", "marker", "gradient"] as const;
+export const decorKinds = ["color", "underline", "squiggle", "stroke", "box", "circle", "marker", "gradient", "italic"] as const;
 export type DecorKind = (typeof decorKinds)[number];
 
 export const DecorSchema = z.object({
@@ -769,6 +786,7 @@ export const builtInDecor: z.input<typeof DecorSchema>[] = [
   { id: "marker", name: "Marker", kind: "marker", color: { role: "accent", alpha: 0.35 } },
   { id: "underline", name: "Underline", kind: "underline", thickness: 4 },
   { id: "gradient", name: "Gradient fill", kind: "gradient", color: { role: "primary", alpha: 1 } },
+  { id: "italic", name: "Italic", kind: "italic", animate: false },
 ];
 
 // ---------------------------------------------------------------- effects ---

@@ -110,6 +110,7 @@ function layerDeclarations(theme: Theme, l: SurfaceLayer): string[] {
       `background: ${cssUrl(src)} ${l.position.replace("-", " ")} / ${l.fit === "stretch" ? "100% 100%" : l.fit} no-repeat;`,
       ...(artFlip[l.flip] ? [`transform: ${artFlip[l.flip]};`] : []),
     );
+    if (l.minHeight && l.position.startsWith("bottom")) d.push("top: auto;", "height: 100%;");
     if (l.clipTo !== "full") {
       // The clip is flipped along with the art, so it starts from the other side.
       const top = (l.clipTo === "top") !== (l.flip === "y" || l.flip === "both");
@@ -125,10 +126,12 @@ function surfaceRules(theme: Theme): string[] {
   return theme.surfaces.presets.flatMap((s) =>
     s.layers.flatMap((l, i) => {
       const selector = `[data-theme="${theme.id}"] [data-surface="${s.id}"][data-layer="${i}"]`;
-      const wide = l.kind === "art" && l.media?.url && l.mediaWide?.url;
+      const art = l.kind === "art" && (l.media?.url || l.mediaWide?.url) ? l : undefined;
+      const wide = art?.media?.url && art.mediaWide?.url;
       return [
         block(selector, layerDeclarations(theme, l)),
         wide ? `@media (min-width: ${breakpoints.lg}px) { ${selector} { background-image: ${cssUrl(wide)}; } }` : "",
+        perBreakpoint((bp) => (art?.minHeight?.[bp] === undefined ? "" : `${selector} { min-height: ${art.minHeight[bp]}px; }`)),
       ];
     }),
   );
@@ -311,6 +314,8 @@ function fontFaces(theme: Theme, opts: CompileOptions): string[] {
 const shadowRef = (id: string | null) => (id ? `var(--${CSS_PREFIX}-shadow-${id})` : "none");
 const spaceRef = (steps: number) => (Number.isInteger(steps) ? `var(--${CSS_PREFIX}-space-${steps})` : `calc(var(--${CSS_PREFIX}-space-1) * ${steps})`);
 
+const buttonHeights = { md: "auto", xl: "48px", "2xl": "56px" } as const;
+
 function buttonDeclarations(theme: Theme, style: ButtonStyle): string[] {
   const radius = radiusValue(theme, style.radius);
   const shadow = shadowRef(style.shadow);
@@ -333,6 +338,8 @@ function buttonDeclarations(theme: Theme, style: ButtonStyle): string[] {
     `${p}-tracking: ${style.tracking}em;`,
     `${p}-px: ${spaceRef(style.paddingX)};`,
     `${p}-py: ${spaceRef(style.paddingY)};`,
+    `${p}-min-h: ${buttonHeights[style.size]};`,
+    `${p}-soft: ${style.softAlpha};`,
     `${p}-hover-transform: ${hover.transform};`,
     `${p}-hover-filter: ${hover.filter};`,
     `${p}-hover-shadow: ${style.hoverShadow ? shadowRef(style.hoverShadow) : hover.shadow};`,
@@ -423,6 +430,7 @@ function rootDeclarations(theme: Theme): string[] {
     const fixed = s.mode === "steps" ? s.steps[`${step}`] : undefined;
     d.push(
       `${typeStepVar(step)}: ${fixed ? `${round(fixed.base / 16)}rem` : fluid(s.baseMin * s.ratioMin ** step, s.baseMax * s.ratioMax ** step, s.viewportMin, s.viewportMax)};`,
+      ...(fixed?.lineHeight ? [`${typeStepVar(step)}-leading: ${fixed.lineHeight};`] : []),
     );
   }
 

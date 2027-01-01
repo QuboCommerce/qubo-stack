@@ -117,6 +117,7 @@ export const lumeTheme = defineTheme({
         "4": { base: 30 },
         "5": { base: 36 },
         "6": { base: 48 },
+        "7": { base: 48, md: 60 },
       },
     },
   },
