@@ -410,15 +410,31 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 @media (min-width: 1024px) { .qb-faq[data-layout="side"] { grid-template-columns: 2fr 3fr; align-items: start; } }
 .qb-faq[data-layout="side"] .qb-section-header { margin-bottom: 0; }
 .qb-faq-items { display: flex; flex-direction: column; max-width: 48rem; width: 100%; margin-inline: auto; }
-.qb-faq-item { border-bottom: var(--qb-border-width, 1px) solid var(--qb-border); }
-.qb-faq-item summary {
+
+/* ---- accordion ---------------------------------------------------------- */
+.qb-accordion { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+.qb-accordion-item { border-bottom: var(--qb-border-width, 1px) solid var(--qb-border); }
+.qb-accordion-item summary {
   display: flex; justify-content: space-between; align-items: center; gap: 1em; cursor: pointer; list-style: none;
   padding-block: var(--qb-gap-sm); font-weight: 600; color: var(--qb-heading);
 }
-.qb-faq-item summary::-webkit-details-marker { display: none; }
-.qb-faq-icon { flex: none; transition: transform var(--qb-duration-fast) var(--qb-ease); }
-.qb-faq-item[open] .qb-faq-icon { transform: rotate(45deg); }
-.qb-faq-item > p { padding-bottom: var(--qb-gap-sm); }
+.qb-accordion-item summary::-webkit-details-marker { display: none; }
+.qb-accordion-item summary:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
+.qb-accordion-marker { flex: none; transition: transform var(--qb-duration-fast) var(--qb-ease); }
+.qb-accordion-item[open] .qb-accordion-marker { transform: rotate(45deg); }
+.qb-accordion-item[open] .qb-accordion-marker[data-icon="chevron-down"] { transform: rotate(180deg); }
+.qb-accordion-item > :not(summary) { padding-bottom: var(--qb-gap-sm); }
+.qb-accordion[data-divider="none"] > .qb-accordion-item { border: 0; }
+.qb-accordion[data-divider="boxes"] { gap: var(--qb-gap-2xs); }
+.qb-accordion[data-divider="boxes"] > .qb-accordion-item { border: var(--qb-border-width, 1px) solid var(--qb-border); border-radius: var(--qb-radius-md); padding-inline: var(--qb-gap-sm); }
+/* The answer's box grows from nothing. Padding would keep a closed row open, so it grows along. */
+@media (prefers-reduced-motion: no-preference) {
+  .qb-accordion-item::details-content { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows var(--qb-duration-base) var(--qb-ease), content-visibility var(--qb-duration-base) allow-discrete; }
+  .qb-accordion-item[open]::details-content { grid-template-rows: 1fr; }
+  .qb-accordion-item > :not(summary) { min-height: 0; min-width: 0; transition: padding var(--qb-duration-base) var(--qb-ease); }
+  .qb-accordion-item:not([open]) > :not(summary) { padding-block: 0 !important; }
+}
+/* ---- end of accordion --------------------------------------------------- */
 
 .qb-marquee { display: flex; overflow: hidden; user-select: none; gap: 0; --qb-marquee-duration: 30s; }
 .qb-marquee[data-speed="slow"] { --qb-marquee-duration: 50s; }

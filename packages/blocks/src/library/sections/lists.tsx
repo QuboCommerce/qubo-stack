@@ -1,6 +1,7 @@
 import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type BlockContext, type ResolvedMedia } from "../../core";
+import { AccordionItems } from "../accordion";
 import { CompareSlider } from "../compare";
 import { IconGlyph } from "../icons";
 import { aspectOptions, cx, Empty, radiusOptions } from "../shared";
@@ -217,17 +218,20 @@ export const Faq = defineSection({
       <div className="qb-faq" data-layout={layout}>
         <SectionHeader value={{ ...h, align: layout === "side" ? "start" : h.align }} ctx={ctx} />
         <div className="qb-faq-items">
-          {items.map((it, i) => (
-            <details key={i} className="qb-faq-item" open={openFirst && i === 0 ? true : undefined} name={ctx.id || "faq"}>
-              <summary>
-                <span>{it.question}</span>
-                <IconGlyph name="plus" size="1.1em" className="qb-faq-icon" />
-              </summary>
-              <p className="qb-muted" style={{ whiteSpace: "pre-line" }}>
-                {it.answer}
-              </p>
-            </details>
-          ))}
+          <AccordionItems
+            items={items.map((it) => ({
+              title: it.question,
+              content: (
+                <p className="qb-muted" style={{ whiteSpace: "pre-line" }}>
+                  {it.answer}
+                </p>
+              ),
+            }))}
+            openFirst={openFirst}
+            allowMultiple={false}
+            className={{ item: "qb-faq-item", marker: "qb-faq-icon" }}
+            ctx={ctx}
+          />
         </div>
         {jsonLd && !ctx.isEditing ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
       </div>

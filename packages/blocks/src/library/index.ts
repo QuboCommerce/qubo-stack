@@ -1,4 +1,5 @@
 import { createRegistry } from "../core";
+import { accordionBlocks } from "./accordion";
 import { actionBlocks } from "./actions";
 import { clusterBlocks } from "./cluster";
 import { elementBlocks } from "./elements";
@@ -18,6 +19,7 @@ import { chatBlocks } from "./sections/chat";
 import { ChapterMasthead, chapterSections } from "./kits/chapters";
 
 export * from "./elements";
+export * from "./accordion";
 export * from "./actions";
 export * from "./cluster";
 export * from "./consent";
@@ -63,6 +65,7 @@ export const library = [
   ...layoutBlocks,
   ...tabsBlocks,
   ...elementBlocks,
+  ...accordionBlocks,
   ...clusterBlocks,
   ...actionBlocks,
   ...nudgeBlocks,
