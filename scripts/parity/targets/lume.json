@@ -15,6 +15,7 @@
   "masks": [
     "iframe",
     {"ref": "main.z-10 > div section h2 + p + div.max-w-4xl", "candidate": "#widget > .qb-container"},
+    {"ref": "main.z-10 section.mt-12 > .max-w-4xl > div"},
     {"ref": "main.z-10 > section .h-\\[400px\\]", "candidate": "#details .qb-consent-gate"},
     {"ref": "#contact-section .h-\\[320px\\]", "candidate": "#contact .qb-consent-gate"},
     {"ref": "main.z-10 .shimmer-grain-card", "candidate": "#price-list .qb-booking-frame"},
@@ -78,7 +79,10 @@
     {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "article", "type": "pixels", "why": "the wave behind the first lines has another outline", "width": 430},
     {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "hero", "type": "pixels", "why": "one cover in place of the fan of three pictures, and no icons by the date"},
     {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "related", "type": "pixels", "why": "the live cards were still fading in when captured"},
-    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "cta", "type": "pixels", "why": "the glow fades out before the footer in place of ending at the page edge"}
+    {"page": "/blog/laserontharing-gentlemax-pro-plus", "section": "cta", "type": "pixels", "why": "the glow fades out before the footer in place of ending at the page edge"},
+    {"page": "/pwa", "section": "app", "type": "geometry", "why": "reported corner radius (looks the same): the page frame is rounded on phones, live rounds a wrapper outside the measured region"},
+    {"page": "/pwa", "width": 375, "section": "app", "type": "pixels", "why": "the notice shown before cookie consent is 22 px shorter: Qubo puts its two buttons closer together and live stacks them"},
+    {"page": "/pwa", "width": 430, "section": "app", "type": "pixels", "why": "the notice shown before cookie consent is 22 px shorter: Qubo puts its two buttons closer together and live stacks them"}
   ],
   "pages": [
     {
@@ -216,7 +220,7 @@
         {"name": "footer", "kind": "text", "ref": "footer"}
       ]
     },
-    {"path": "/pwa", "regions": [{"name": "app", "kind": "text", "ref": "main.z-10 > div"}]},
-    {"path": "/screen", "regions": [{"name": "screen", "kind": "text", "ref": "main.z-10 > div"}]}
+    {"path": "/pwa", "regions": [{"name": "app", "kind": "text", "ref": "main.z-10 > div", "candidate": "[data-page-kind]"}]},
+    {"path": "/screen", "candidatePath": "/clinic-screen", "regions": [{"name": "screen", "kind": "text", "ref": "main.z-10 > div"}]}
   ]
 }

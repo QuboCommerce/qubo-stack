@@ -8,29 +8,33 @@ import type { DocumentData } from "@qubo/blocks";
 import {
   createOrganization,
   createPage,
+  createScreen,
   createSite,
   ensureBlogTemplates,
   ensureSectionGroup,
   forceSaveDraft,
   getTheme,
   listPages,
+  listScreens,
   notifyRevalidate,
   publish,
   publishTheme,
   saveThemeDraft,
   updatePage,
+  updateScreen,
   type Scope,
 } from "@qubo/studio";
 import { and, eq, isNull } from "drizzle-orm";
 import { readJson, readPage, readShell } from "./content";
 import { importMedia } from "./media";
-import { builders, PAGES, placeholder, TEMPLATES } from "./pages";
+import { builders, PAGES, placeholder, SCREEN_PAGE, TEMPLATES } from "./pages";
 import { writePosts } from "./posts";
 import { footerDocument, headerDocument, overlayDocument } from "./shell";
 import { LOCALE, writeBusiness, writeIntegrations, writeKnowledge, writeRedirects, writeSettings } from "./settings";
 import { filledTheme } from "./theme";
 
 const SLUG = process.env.LUME_SITE_SLUG || "lume-laser";
+const SCREEN_NAME = "Clinic TV";
 const LABEL = "Lumé build";
 /** `--only home,faq,posts`: media and these documents, nothing else. */
 const only = process.argv.includes("--only") ? (process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : null;
@@ -72,6 +76,13 @@ async function writeTheme(scope: Scope, data: ReturnType<typeof filledTheme>) {
   console.log(`  ${hasUnpublishedChanges ? "published" : "unchanged"} theme`);
 }
 
+/** The TV in the clinic, as the site's default screen: it plays at `/screen` and at its own address. */
+async function writeScreen(scope: Scope, documentId: string) {
+  const screens = await listScreens(scope);
+  const row = screens.find((s) => s.name === SCREEN_NAME) ?? (await createScreen(scope, { name: SCREEN_NAME, orientation: "landscape", documentId }, null));
+  if (row.documentId !== documentId || !row.isDefault) await updateScreen(scope, row.id, { documentId, isDefault: true });
+}
+
 async function main() {
   const ownerEmail = process.env.LUME_OWNER_EMAIL || process.argv.slice(2).find((a) => a.includes("@"));
   if (!ownerEmail) throw new Error("Pass the owner's e-mail address, or set LUME_OWNER_EMAIL");
@@ -95,9 +106,9 @@ async function main() {
     await writeDocument(scope, row.documentId, kind, await builders[kind]!(kit));
   }
 
-  const existing = await listPages(scope);
+  let existing = await listPages(scope);
   for (const slug of PAGES.filter(wanted)) {
-    const { title: metaTitle, description: metaDescription } = await readPage(slug);
+    const { title: metaTitle, description: metaDescription } = await readPage(slug === SCREEN_PAGE ? "screen" : slug);
     const title = shell.nav.find((n) => n.page === slug)?.label ?? shell.siteName;
     const row = existing.find((p) => p.slug === slug);
     const build = builders[slug];
@@ -109,6 +120,11 @@ async function main() {
       await publish(scope, { id: page.documentId!, label: LABEL });
       console.log(`  created /${slug}`);
     }
+  }
+
+  if (wanted(SCREEN_PAGE)) {
+    existing = await listPages(scope);
+    await writeScreen(scope, existing.find((p) => p.slug === SCREEN_PAGE)!.documentId!);
   }
 
   if (only) {
