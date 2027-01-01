@@ -378,7 +378,7 @@ export const SiteHeader = defineSection({
     separators: f.toggle({ label: "Lines between links", default: false, group: "style" }),
     linkShadow: f.preset("textShadow", { label: "Link shadow" }),
     linkSpacing: f.responsive(f.length("gap", { label: "Space between links", empty: "Standard", group: "layout" }), { label: "Space between links" }),
-    linksAlign: f.select([{ value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "end", label: "Right" }], { label: "Links sit", default: "start", group: "layout", description: "Within the room between the logo and the buttons." }),
+    linksAlign: f.select([{ value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "center-bar", label: "Centre of the bar" }, { value: "end", label: "Right" }], { label: "Links sit", default: "start", group: "layout", description: "Within the room between the logo and the buttons. Centre of the bar ignores how wide those two are." }),
     linksShift: f.responsive(f.number({ label: "Move the links sideways", unit: "px", min: -200, max: 200, default: 0, group: "layout" }), { label: "Move the links sideways", description: "Evens out a logo and buttons of different widths." }),
     linkWeight: f.select([{ value: "inherit", label: "Standard" }, "400", "500", "600", "700"], { label: "Link weight", default: "inherit", group: "style" }),
     linkSize: f.responsive(
@@ -502,6 +502,7 @@ export const SiteHeader = defineSection({
         data-logo-shift={set["logo-x"] ? "" : undefined}
         data-bar-height={set["bar-h"] ? "" : undefined}
         data-sides={set["bar-px"] ? "" : undefined}
+        data-links-center={(linksAlign === "center-bar" && !stacked) || undefined}
         data-links-shift={set["nav-x"] ? "" : undefined}
         data-corners={corners === "none" ? undefined : corners}
         style={Object.assign({ "--qb-mega-cols": megaColumns }, ...Object.entries(set).map(([name, value]) => (value ? stepVars(name, value) : {}))) as CSSProperties}

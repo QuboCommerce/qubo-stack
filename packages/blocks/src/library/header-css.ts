@@ -17,7 +17,12 @@ export function headerBarCss(at?: CollapseStep): string {
   const header = headerOf(at);
   const inside = at ? header : `:where(${header})`;
   const px = headerFrom(at);
+  // Equal outer columns centre the links in the bar; a side that needs more than its share takes it, so nothing overlaps.
   return `@media (min-width: ${px}px) {
+  ${header}[data-links-center]:not([data-pattern="sidebar"]) { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; }
+  ${header}[data-links-center]:not([data-pattern="sidebar"]) > .qb-site-brand { grid-column: 1; justify-self: start; }
+  ${header}[data-links-center]:not([data-pattern="sidebar"]) > .qb-site-nav { grid-column: 2; }
+  ${header}[data-links-center]:not([data-pattern="sidebar"]) > .qb-site-actions { grid-column: 3; justify-self: end; }
   ${header}[data-stacked] { flex-wrap: wrap; row-gap: var(--qb-gap-2xs); }
   ${header}[data-stacked] .qb-site-nav { order: 10; flex: 1 1 100%; border-top: var(--qb-border-width) solid var(--qb-border); padding-block: var(--qb-gap-2xs); }
   ${header}[data-stacked] .qb-site-nav-list { --qb-site-gap-std: var(--qb-gap-lg); }

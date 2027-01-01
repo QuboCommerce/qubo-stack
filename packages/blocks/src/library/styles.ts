@@ -762,7 +762,7 @@ ${stepRules("logo-y", {}, (y) => `.qb-site-header[data-logo-shift] > .qb-site-br
 ${stepRules("nav-gap", {}, (gap) => `.qb-site-nav-list[data-spaced] { --qb-site-gap: ${gap}; }`)}
 .qb-site-nav-list a, .qb-site-dropdown > summary { color: inherit; text-decoration: none; font-weight: var(--qb-nav-weight, 500); cursor: pointer; }
 ${stepRules("nav-size", {}, (size) => `.qb-site-nav-list[data-sized] { font-size: ${size}; }`)}
-.qb-site-header:not([data-pattern="sidebar"]) .qb-site-nav-list[data-align="center"] { justify-content: safe center; }
+.qb-site-header:not([data-pattern="sidebar"]) .qb-site-nav-list:is([data-align="center"], [data-align="center-bar"]) { justify-content: safe center; }
 .qb-site-header:not([data-pattern="sidebar"]) .qb-site-nav-list[data-align="end"] { justify-content: safe end; }
 /* Opposite margins: the room for the links stays the same, and dropdowns keep the header as their frame. */
 ${stepRules("nav-x", {}, (x) => `.qb-site-header[data-links-shift]:not([data-pattern="sidebar"]) .qb-site-nav { margin-inline: ${x} calc(${x} * -1); }`)}

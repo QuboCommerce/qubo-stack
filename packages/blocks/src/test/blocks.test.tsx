@@ -548,6 +548,13 @@ describe("SiteHeader navigation patterns", () => {
     expect(out.match(/qb-site-cta/g)).toHaveLength(1);
   });
 
+  it("centres the links in the bar whatever the logo and the button measure, and keeps a stacked header as it is", () => {
+    expect(html({ links })).not.toContain("data-links-center");
+    expect(html({ links, linksAlign: "center" })).not.toContain("data-links-center");
+    expect(html({ links, linksAlign: "center-bar" })).toContain('data-links-center="true"');
+    expect(html({ links, linksAlign: "center-bar", stacked: true })).not.toContain("data-links-center");
+  });
+
   it("offers the light/dark switch only on dual themes", () => {
     expect(html({ modeSwitch: true }, woosterTheme)).toContain("data-qb-mode-toggle");
     expect(html({ modeSwitch: true })).not.toContain("data-qb-mode-toggle");
