@@ -10,7 +10,7 @@
     },
     "candidate": {"session": {"qb-intro": "1"}}
   },
-  "hide": [{"candidate": "[data-qb-consent-root]"}, "[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"candidate": ".qb-scroll-top, .qb-intro"}, {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
+  "hide": [{"candidate": "[data-qb-consent-root]"}, "[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"candidate": ".qb-scroll-top, .qb-intro-screen"}, {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
   "fontAliases": {"ttramillas": "ttramillastrl"},
   "masks": [
     "iframe",
