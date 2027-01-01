@@ -69,7 +69,7 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
 
   return toDocument("lume-over-lume", [
     section("Section", { align: "top", gap: "none", section: { ...onCanvas, spacingTop: { base: "3xl", md: "4xl" }, spacingBottom: { base: "3xl", md: "4xl" }, anchorId: "hero" }, css: heroCss }, [
-      block("Heading", { text: hero.text("h1"), level: "h1", size: { base: "5", md: "6" }, weight: "500", leading: "tight", shadow: "soft", align: "center", balance: false, tune: { base: { mb: 32 } } }),
+      block("Heading", { text: hero.text("h1"), level: "h1", size: { base: "5", md: "6" }, weight: "500", leading: "tight", shadow: "soft", align: "center", wrap: "wrap", tune: { base: { mb: 32 } } }),
       copyText(hero.text("p"), { size: { base: "1", md: "2" }, tone: "90", align: "center", tune: { base: { ml: 24, mr: 24, maxWidth: px(672) } } }),
     ]),
     section("Section", { align: "top-left", gap: "none", section: { scheme: "cream", shape: "card", width: "full", spacingTop: { base: "xl", sm: "2xl", md: "3xl" }, spacingBottom: { base: "xl", sm: "2xl", md: "3xl" }, anchorId: "story", background: { surface: "waves-full-top" } }, tune: flush, css: `${pictureBorder(0.3)} ${plainWrap}` }, [
@@ -80,7 +80,7 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
             ...paragraphs(story.all("p"), { tone: "80" }),
           ]),
         ],
-        right: [block("Image", { image: picture(story.image()), radius: "lg", tune: { base: { ml: 8, mr: 8, mb: -0.3 }, sm: { ml: 128, mr: 128 }, md: { ml: 0, mr: 0, mb: -0.2 }, lg: { mb: 0 } } })],
+        right: [block("Image", { image: picture(story.image()), radius: { step: "lg" }, tune: { base: { ml: 8, mr: 8, mb: -0.3 }, sm: { ml: 128, mr: 128 }, md: { ml: 0, mr: 0, mb: -0.2 }, lg: { mb: 0 } } })],
       }),
     ]),
     section("Gallery", {
@@ -103,7 +103,7 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
     ]),
     section("Section", { align: "top-left", gap: "none", section: { scheme: "cream", shape: "card", width: "full", corners: { top: true, bottom: false }, spacingTop: { base: "2xl", md: "3xl" }, spacingBottom: { base: "2xl", md: "3xl" }, anchorId: "technology" }, tune: flush, css: technologyCss }, [
       block("Columns", { gap: { base: "xl", lg: "2xl" }, alignItems: "center", rightEntrance: { entrance: "slide-end" }, tune: inset(24, 1104, "xl") }, {
-        left: [block("Image", { image: picture(technology.image()), radius: "lg", tune: { base: { width: px(300), ml: "auto", mr: "auto" } } })],
+        left: [block("Image", { image: picture(technology.image()), radius: { step: "lg" }, tune: { base: { width: px(300), ml: "auto", mr: "auto" } } })],
         right: [
           block("Stack", { gap: "none", align: { base: "top", md: "top-left" } }, [
             title(technology.text("h2"), { size: { base: 4, md: 5 }, weight: "600", italic: "on", mb: 24, tune: { base: { width: full } } }),

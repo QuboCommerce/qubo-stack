@@ -13,7 +13,7 @@ export async function laserRemoval(kit: MediaKit): Promise<DocumentData> {
   const [hero, results, safe, skin, cta] = ["hero", "results", "safe", "skin", "cta"].map((name) => copy(name)) as ReturnType<typeof copy>[];
 
   const video = (file: string, tune: Record<string, unknown>, fields: Record<string, unknown> = {}) =>
-    block("Video", { video: kit.get(`/videos/${file}.webm`), mode: "player", controls: "none", autoplay: true, loop: true, radius: "lg", tune, ...fields });
+    block("Video", { video: kit.get(`/videos/${file}.webm`), mode: "player", controls: "none", autoplay: true, loop: true, radius: { step: "lg" }, tune, ...fields });
   const wideVideo = { base: { ml: 16, mr: 16 }, sm: { ml: 32, mr: 32 }, md: { ml: 64, mr: 64 }, lg: { width: px(744), ml: "auto", mr: "auto" } };
   const withSpace = (mt: number, md: number, mb = 0) => ({ ...wideVideo, base: { ...wideVideo.base, mt, mb }, md: { ...wideVideo.md, mt: md } });
 

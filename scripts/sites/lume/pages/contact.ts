@@ -53,7 +53,6 @@ ${inner}
 h2 { line-height: 32px; }
 .qb-prose { max-width: 512px; color: rgb(92 74 61 / 0.8); margin-bottom: 16px; }
 .rich-text > * { text-wrap: wrap; }
-.qb-surface-layer { rotate: 180deg; }
 .qb-button-group + .qb-button-group { margin-top: 8px; }
 @media (min-width: 768px) { padding-block: 80px; h2 { line-height: 36px; } }
 ${actionsCss}`;

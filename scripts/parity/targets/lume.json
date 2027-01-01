@@ -20,7 +20,7 @@
     {"ref": "main.z-10 .shimmer-grain-card", "candidate": "#price-list .qb-booking-frame"},
     "video:not([poster])",
     {"candidate": "#results video"},
-    {"ref": "main.z-10 > div > div > section > div.relative > div:not(.text-center):not(.flex)", "candidate": "#reviews [data-parity-mask]"},
+    {"ref": "main.z-10 > div > div > section > div.relative > div:not(.text-center):not(.flex)", "candidate": "#reviews .qb-reviews"},
     {"ref": "main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 > .w-full, main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 img", "candidate": "#hero [data-parity-mask]"}
   ],
   "reel": {
@@ -58,7 +58,16 @@
     {"page": "/over-lume", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
     {"page": "/over-lume", "width": 430, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
     {"page": "/behandeling-gentlemax", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
-    {"page": "/laser-removal", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"}
+    {"page": "/laser-removal", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
+    {"page": "/", "section": "reviews", "type": "geometry", "why": "73 px shorter: the line with the review sources under the cards has no field"},
+    {"page": "/", "section": "page", "type": "geometry", "why": "73 px shorter: the line with the review sources under the cards has no field"},
+    {"page": "/", "section": "reviews", "type": "pixels", "why": "the waves stretch over a card that is 73 px shorter, and the source line is missing"},
+    {"page": "/", "section": "treatments", "type": "pixels", "why": "cards of the picture cluster sit up to 5 px off and their shadows are lighter"},
+    {"page": "/", "section": "technology", "type": "pixels", "why": "the light in the top right corner is softer than the live one, which ends in a visible straight edge, and the cards of the picture trio have no fine edge"},
+    {"page": "/", "section": "hero", "type": "pixels", "width": 768, "why": "the live button row has wider shadows around the shining button"},
+    {"page": "/", "section": "hero", "type": "pixels", "width": 1024, "why": "the live button row has wider shadows around the shining button"},
+    {"page": "/", "section": "footer", "type": "geometry", "why": "the live footer box sits inside the page gutter here, its texts are in the same place"},
+    {"page": "/", "section": "footer", "type": "pixels", "why": "compared from another left edge, see the geometry row"}
   ],
   "pages": [
     {

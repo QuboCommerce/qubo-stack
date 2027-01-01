@@ -84,7 +84,7 @@ export function title(text: string, { level = "h2", size, mb, lines, exact, brea
     text,
     level,
     size: Object.fromEntries(Object.entries(size).map(([bp, s]) => [bp, String(s)])),
-    balance: false,
+    wrap: "wrap",
     ...(lineBreaks ? { breaks: breaks(text, lineBreaks) } : {}),
     tune: margins,
     ...fields,
@@ -151,7 +151,7 @@ p { line-height: 28px; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12)); }
     },
     [
       block("Stack", { gap: "none", align: "center", tune: { base: { minHeight: px(b.height), ml: 32, mr: 32 }, md: { width: px(b.widths.md), ml: "auto", mr: "auto" }, lg: { width: px(b.widths.lg) } } }, [
-        block("Heading", { text: b.title, level: b.level ?? "h1", size: { base: "4", sm: "5", md: "6" }, weight: "500", shadow: "soft", align: "center", balance: false, ...(b.titleBreaks ? { breaks: breaks(b.title, b.titleBreaks) } : {}), tune: { base: { mb: b.titleGap } } }),
+        block("Heading", { text: b.title, level: b.level ?? "h1", size: { base: "4", sm: "5", md: "6" }, weight: "500", shadow: "soft", align: "center", wrap: "wrap", ...(b.titleBreaks ? { breaks: breaks(b.title, b.titleBreaks) } : {}), tune: { base: { mb: b.titleGap } } }),
         copyText(b.text, { size: { base: "1", md: "2" }, align: "center", ...b.textFields }),
       ]),
     ],

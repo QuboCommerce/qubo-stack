@@ -76,7 +76,7 @@ export async function treatment(kit: MediaKit): Promise<DocumentData> {
       [
         block("Columns", { ...halves, tune: { ...halves.tune, md: { mt: 16, mb: 16 } } }, {
           left: [block("Stack", { gap: "none", tune: sides }, [title(why!.text("h2"), titleFields), ...paragraphs(why!.all("p"))])],
-          right: [block("Image", { image: kit.get(why!.image()), radius: "lg", tune: { base: { width: px(300), ml: "auto", mr: "auto", mt: 48, mb: 0.28 }, md: { mb: 0 } } })],
+          right: [block("Image", { image: kit.get(why!.image()), radius: { step: "lg" }, tune: { base: { width: px(300), ml: "auto", mr: "auto", mt: 48, mb: 0.28 }, md: { mb: 0 } } })],
         }),
       ],
       `${tallWaves} ${photo}`,
@@ -86,7 +86,7 @@ export async function treatment(kit: MediaKit): Promise<DocumentData> {
       "media",
       { top: false, bottom: false },
       { spacingTop: "lg", spacingBottom: "lg" },
-      [block("Image", { image: kit.get(media!.image()), radius: "lg", tune: { base: { ml: 24, mr: 24, mb: 0.26 }, lg: { mb: 0,  width: px(800), ml: "auto", mr: "auto" } } })],
+      [block("Image", { image: kit.get(media!.image()), radius: { step: "lg" }, tune: { base: { ml: 24, mr: 24, mb: 0.26 }, lg: { mb: 0,  width: px(800), ml: "auto", mr: "auto" } } })],
       photo,
     ),
     ctaSection({

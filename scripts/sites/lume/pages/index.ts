@@ -1,5 +1,6 @@
 import type { DocumentData } from "@qubo/blocks";
 import { block, section } from "../../lib/build";
+import { home } from "./home";
 import { overLume } from "./over-lume";
 import { booking } from "./booking";
 import { contact } from "./contact";
@@ -17,7 +18,7 @@ export type PageBuild = (kit: MediaKit) => Promise<DocumentData> | DocumentData;
  * Finished pages by slug; `home` is the home template. A page listed here is
  * rebuilt on every run. The others get a placeholder once and are then left alone.
  */
-export const builders: Record<string, PageBuild> = { "laser-removal": laserRemoval, "behandeling-gentlemax": treatment, "over-lume": overLume, pricing, booking, contact, "consult-guidelines": consultGuidelines, faq };
+export const builders: Record<string, PageBuild> = { "laser-removal": laserRemoval, "behandeling-gentlemax": treatment, "over-lume": overLume, pricing, booking, contact, "consult-guidelines": consultGuidelines, faq, home };
 
 /** Every page the navigation, the app and the redirects point at. The blog comes from its templates. */
 export const PAGES = ["behandeling-gentlemax", "laser-removal", "booking", "pricing", "over-lume", "faq", "contact", "consult-guidelines", "pwa"];
