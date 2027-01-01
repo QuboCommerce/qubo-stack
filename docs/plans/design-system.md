@@ -162,7 +162,7 @@ schedule?: { from: "12-01", to: "01-06" } }`. Section Chrome gets `effect: prese
 `pattern: "bar" | "bar-mega" | "sidebar" | "sheet" | "fullscreen"`, plus `menu: drop|sheet|fullscreen`
 (small screens), `megaColumns`, `side: left|right|top|bottom` and `position: static|sticky|overlay`. Built (ds4): menu panels
 are native popovers, motion comes from `theme.motion.nav` in CSS, the site runtime adds polish only.
-Header v2: an overlay header floats over the first section and takes its ink from the page setting
+Header: an overlay header floats over the first section and takes its ink from the page setting
 `headerTone`. A sticky or overlay header can hide on the way down and return on the way up. Both
 publish `--qb-header-h`. The underline of the active link slides between links by script and stands
 still without it. The side sheet has its own width, corners, surface and blur, and every menu has a
@@ -210,9 +210,6 @@ remembers the open tab per node id and puts it back before the next paint. `Text
 (h2 as article, h3 as clause, CSS counters, wording from `document-words.ts`) and `measure` for
 the line length.
 
-### 2.11 Consent (site setting) + gated third-party content
-
-`site_settings.consent` (Settings > Privacy, `@qubo/shared/consent`) decides whether a site asks, for
 ### 2.10b Booking (section)
 
 `Booking` picks a provider and a mode; `library/booking.ts` turns the account into a frame, a
@@ -220,6 +217,9 @@ script widget or a link. A new provider is one entry there, plus one in `runtime
 brings a script. Colours of a script widget come from the theme (`--qb-primary` and the frame's
 background), so the section has no colour fields. Height is per breakpoint and takes px, vh or svh.
 
+### 2.11 Consent (site setting) + gated third-party content
+
+`site_settings.consent` (Settings > Privacy, `@qubo/shared/consent`) decides whether a site asks, for
 which categories (functional, analytics, marketing), how the banner looks (bar, card or modal) and
 what it says per language. Colours, type and buttons are the theme's: no tokens of its own. `ThemeRoot`
 renders the banner closed from `metadata.consent`; `runtime/consent.ts` opens it, keeps the answer in
