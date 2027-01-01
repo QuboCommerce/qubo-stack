@@ -357,7 +357,7 @@ export const LogoCloud = defineSection({
 type GalleryItem = { media: ResolvedMedia | null; caption?: string };
 
 /** One gallery picture with its caption and, when wanted, its lightbox. */
-function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768px) 50vw, 100vw", eager, ctx }: { item: GalleryItem; index: number; lightbox: boolean; sizes?: string; eager?: boolean; ctx: BlockContext }) {
+function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768px) 50vw, 100vw", ctx }: { item: GalleryItem; index: number; lightbox: boolean; sizes?: string; ctx: BlockContext }) {
   const pid = `${ctx.id || "g"}-lb-${i}`;
   return (
     <>
@@ -366,11 +366,11 @@ function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768
           lightbox && !ctx.isEditing ? (
             <button type="button" popoverTarget={pid} className="qb-gallery-open" aria-label={it.media.alt || `Open image ${i + 1}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...imgSource(it.media.src, sizes, it.media.width)} alt={it.media.alt} loading={eager ? undefined : "lazy"} style={{ objectPosition: it.media.objectPosition }} />
+              <img {...imgSource(it.media.src, sizes, it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
             </button>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img {...imgSource(it.media.src, sizes, it.media.width)} alt={it.media.alt} loading={eager ? undefined : "lazy"} style={{ objectPosition: it.media.objectPosition }} />
+            <img {...imgSource(it.media.src, sizes, it.media.width)} alt={it.media.alt} loading="lazy" style={{ objectPosition: it.media.objectPosition }} />
           )
         ) : (
           <Empty label="Image" ctx={ctx} minHeight={120} />
@@ -409,6 +409,10 @@ export function GalleryImages({ items, layout, style, lightbox, ctx }: {
   );
 }
 
+/** A whole picture is never wider than the frame's 44rem of height allows. */
+const spotlightSizes = (media: ResolvedMedia | null, aspect: string) =>
+  aspect === "auto" && media?.width && media.height ? `min(100vw, ${Math.ceil((704 * media.width) / media.height)}px)` : "(min-width: 1024px) 1024px, 100vw";
+
 /**
  * One large picture and a row of thumbnails linking to the files;
  * `runtime/gallery.ts` turns the links into a switch. The frame is as tall as
@@ -425,7 +429,7 @@ function GallerySpotlight({ items, aspect, style, lightbox, ctx }: { items: Gall
       <ul className="qb-gallery qb-spotlight-stage">
         {shown.map((it, i) => (
           <li key={i} hidden={i > 0}>
-            <GalleryPicture item={it} index={i} lightbox={lightbox} sizes="(min-width: 1024px) 1024px, 100vw" ctx={ctx} />
+            <GalleryPicture item={it} index={i} lightbox={lightbox} sizes={spotlightSizes(it.media, aspect)} ctx={ctx} />
           </li>
         ))}
       </ul>

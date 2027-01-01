@@ -428,7 +428,7 @@ html:has(.qb-zoom[open]) { overflow: hidden; }
 .qb-accordion-item summary:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; }
 .qb-accordion-marker { flex: none; transition: transform var(--qb-duration-fast) var(--qb-ease); }
 .qb-accordion-item[open] .qb-accordion-marker { transform: rotate(45deg); }
-.qb-accordion-item[open] .qb-accordion-marker[data-icon="chevron-down"] { transform: rotate(180deg); }
+.qb-accordion-item[open] .qb-accordion-chevron { transform: rotate(180deg); }
 .qb-accordion-item > :not(summary) { padding-bottom: var(--qb-gap-sm); }
 .qb-accordion[data-divider="none"] > .qb-accordion-item { border: 0; }
 .qb-accordion[data-divider="boxes"] { gap: var(--qb-gap-2xs); }

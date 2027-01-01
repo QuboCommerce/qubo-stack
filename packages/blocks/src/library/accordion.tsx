@@ -26,7 +26,7 @@ export function AccordionItems({ items, openFirst, allowMultiple, marker = "plus
     >
       <summary onClick={ctx.isEditing ? (e) => e.preventDefault() : undefined}>
         <span>{it.title}</span>
-        {marker === "none" ? null : <IconGlyph name={marker === "chevron" ? "chevron-down" : "plus"} size="1.1em" className={cx("qb-accordion-marker", className?.marker)} />}
+        {marker === "none" ? null : <IconGlyph name={marker === "chevron" ? "chevron-down" : "plus"} size="1.1em" className={cx("qb-accordion-marker", marker === "chevron" && "qb-accordion-chevron", className?.marker)} />}
       </summary>
       {it.content}
     </details>
