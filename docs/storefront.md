@@ -77,11 +77,12 @@ The `Booking` section (`library/sections/booking.tsx`) needs the site's `booking
 
 ## Blog API
 
-Both need the `blog` capability (404 `not_found` without it). Services: `packages/studio/src/posts.ts`.
+All need the `blog` capability (404 `not_found` without it). Services: `packages/studio/src/posts.ts`.
 
 | Route | Client | Notes |
 | --- | --- | --- |
 | `GET /v1/blog/posts` | `listPosts` | `page`, `limit` (12, max 50), `category` (slug), `tag`, `locale`, `related` (slug of a post: left out, shared categories first, then newest) |
+| `GET /v1/blog/categories` | `listPostCategories` | `locale`; only categories with a published post in that language, by name |
 | `GET /v1/blog/posts/:slug` | `getPost` | `locale`, `preview` (post preview token) |
 
 - A post is one row in one language; slugs are unique per site and language, and there is no fallback to another language. Without `locale` the primary one is used.

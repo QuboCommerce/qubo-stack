@@ -364,6 +364,53 @@ describe("blog blocks", () => {
     expect(render(node, { data: { [node.props.id as string]: items } })).not.toContain("qb-pagination\"");
   });
 
+  describe("post list", () => {
+    const items = [{ title: "A", href: "/a", category: "Tips", date: "1 mei", minutes: 3 }, { title: "B", href: "/b", tags: ["Spotlight"] }, { title: "C", href: "/c" }];
+    const filter = (active?: string) => ({ all: "/blog#post-filter", items: ["Tips", "Nieuws"].map((name) => ({ name, href: `/blog?category=${name}`, active: name === active })) });
+    const list = (props: Record<string, unknown>, data: object = { items }) => {
+      const node = instantiate(registry, "PostList", { props });
+      return render(node, { locale: "nl-BE", data: { [node.props.id as string]: data } });
+    };
+    const badged = (html: string) => html.split("<article").slice(1).flatMap((card) => (card.includes('data-tone="accent"') ? [/<h3[^>]*>(.)/.exec(card)![1]] : []));
+
+    it("keeps the chosen category on every page of the list", () => {
+      const html = list({ limit: 1 }, { items, filter: filter("Tips"), page: { number: 2, size: 1, total: 3, path: "/blog", segment: "page", params: { category: "tips & co" } } });
+      expect(html).toContain('href="/blog?category=tips+%26+co" rel="prev"');
+      expect(html).toContain('href="/blog/page/3?category=tips+%26+co" rel="next"');
+      expect(html).toMatch(/<a href="\/blog\?category=Tips" aria-current="true">/);
+    });
+
+    it("badges the newest post until a category is chosen, and a tagged post always", () => {
+      expect(badged(list({}))).toEqual([]);
+      expect(badged(list({ featured: { badge: "newest", tag: "", label: "" } }))).toEqual(["A"]);
+      expect(badged(list({ featured: { badge: "newest", tag: "", label: "" } }, { items, filter: filter("Tips") }))).toEqual([]);
+      const tagged = { featured: { badge: "tag", tag: "spotlight", label: "" }, layout: "featured-first" };
+      expect(badged(list(tagged, { items, filter: filter("Tips") }))).toEqual(["B"]);
+      expect(list(tagged)).toMatch(/qb-posts-featured".*?<h3[^>]*>B.*?qb-grid.*?>A<.*?>C</);
+      expect(list(tagged)).toContain("Uitgelicht");
+      expect(badged(list({ featured: { badge: "tag", tag: "", label: "" } }))).toEqual([]);
+    });
+
+    it("writes category, date and reading time on one line, or the category apart with icons", () => {
+      const shown = { showCategory: true, showReadingTime: true };
+      expect(list(shown).replace(/<!-- -->/g, "")).toContain('<p class="qb-muted qb-small">Tips · 1 mei · 3 min leestijd</p>');
+      const split = list({ ...shown, meta: "split", showIcons: true });
+      expect(split).toMatch(/data-tone="neutral">Tips</);
+      expect(split).toMatch(/data-icons="true"><span><svg.*?<\/svg>1 mei<\/span>/);
+    });
+  });
+
+  it("puts a link above the title of a post, and can leave the title to the cover", () => {
+    const show = (props: Record<string, unknown>, cover = true) => render(instantiate(registry, "ArticleHeader", { props }), { data: { article: { ...post, ...(cover ? { cover: { src: "https://cdn.test/a.webp", alt: "" } } : {}) } } });
+    expect(show({})).not.toContain('class="qb-back-link"');
+    expect(show({ backLink: { label: "Terug", link: { kind: "page", value: "blog" } } })).toMatch(/class="qb-back-link" href="\/blog">.*?Terug.*?<h1/);
+    expect(show({ media: "none" })).not.toMatch(/<[^>]*class="[^"]*qb-article-cover/);
+    expect(show({ media: "cover-only" })).toMatch(/<h1 class="qb-sr-only">Mon article<\/h1>.*qb-article-cover/);
+    expect(show({ media: "cover-only" }, false)).toMatch(/<h1 class="qb-heading/);
+    const stored = migrateDocument(doc({ type: "ArticleHeader", props: { id: "h", showCover: false } }), registry);
+    expect(stored.data.content[0]!.props).toMatchObject({ media: "none" });
+  });
+
   it("puts the newest post apart on the first page only", () => {
     const node = instantiate(registry, "PostList", { props: { layout: "featured-first" } });
     const page = (number: number) => ({ items: [{ title: "A", href: "/a" }, { title: "B", href: "/b" }], page: { number, size: 3, total: 6, path: "/blog", segment: "page" } });

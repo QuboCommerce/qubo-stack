@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
-import { defineSection, f, imgSource, resolveBodyLinks, type BlockContext, type RenderMetadata } from "../../core";
+import { Fragment, type CSSProperties } from "react";
+import { defineSection, f, imgSource, linkTarget, resolveBodyLinks, resolveLink, textOf, type BlockContext, type RenderMetadata } from "../../core";
 import { blogWords } from "../blog-words";
 import { measures } from "../elements";
+import { IconGlyph } from "../icons";
 import { aspectOptions, gap } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 import { GalleryImages } from "./lists";
@@ -9,10 +10,13 @@ import { Pagination, type ListPage } from "./more";
 
 type PostImage = { src: string; alt: string; width?: number; height?: number };
 
-export type PostCard = { title: string; href: string; excerpt?: string; date?: string; minutes?: number; category?: string; image?: PostImage };
+export type PostCard = { title: string; href: string; excerpt?: string; date?: string; minutes?: number; category?: string; tags?: string[]; image?: PostImage };
+
+/** Links of the category filter; `all` leads back to the whole list, `anchor` is the id they point at. */
+export type PostFilterLinks = { anchor?: string; all: string; items: { name: string; href: string; active?: boolean }[] };
 
 /** `metadata.data[nodeId]` of a post list. `page` is set when it is the main list of the blog page. */
-export type PostListData = PostCard[] | { items: PostCard[]; page?: ListPage };
+export type PostListData = PostCard[] | { items: PostCard[]; page?: ListPage; filter?: PostFilterLinks };
 
 /** The post on the page, in `metadata.data.article`. Dates come formatted; `html` is sanitised. */
 export type ArticleData = {
@@ -56,19 +60,55 @@ function article(ctx: BlockContext): { post: ArticleData; sample: boolean } | nu
   return placeholders(ctx) ? { post: samplePost, sample: true } : null;
 }
 
-const meta = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" · ");
+type MetaPart = { text: string; icon?: string; dateTime?: string };
 
-const cardFields = {
-  showCover: f.toggle({ label: "Show cover", default: true, group: "style" }),
+/** Category, date and reading time on one line, apart by a dot, or by their icon. */
+function MetaLine({ parts, icons }: { parts: (MetaPart | false | "" | 0 | undefined)[]; icons: boolean }) {
+  const shown = parts.filter((p): p is MetaPart => Boolean(p));
+  if (!shown.length) return null;
+  const text = (p: MetaPart) => (p.dateTime ? <time dateTime={p.dateTime}>{p.text}</time> : p.text);
+  return (
+    <p className="qb-muted qb-small" data-icons={icons || undefined}>
+      {icons
+        ? shown.map((p, i) => (
+            <span key={i}>
+              {p.icon ? <IconGlyph name={p.icon} size="1em" /> : null}
+              {text(p)}
+            </span>
+          ))
+        : shown.map((p, i) => (
+            <Fragment key={i}>
+              {i ? " · " : null}
+              {text(p)}
+            </Fragment>
+          ))}
+    </p>
+  );
+}
+
+const textFields = {
   showExcerpt: f.toggle({ label: "Show excerpt", default: true, group: "style" }),
   showCategory: f.toggle({ label: "Show category", group: "style" }),
   showDate: f.toggle({ label: "Show date", default: true, group: "style" }),
   showReadingTime: f.toggle({ label: "Show reading time", group: "style" }),
+  showIcons: f.toggle({ label: "Icons beside the date and reading time", group: "style" }),
 };
-type CardOptions = Record<keyof typeof cardFields, boolean>;
+const cardFields = {
+  showCover: f.toggle({ label: "Show cover", default: true, group: "style" }),
+  ...textFields,
+  meta: f.select(
+    [
+      { value: "joined", label: "On one line with the date" },
+      { value: "split", label: "In a label of its own" },
+    ],
+    { label: "Category", default: "joined", group: "style" },
+  ),
+};
+type CardOptions = Record<Exclude<keyof typeof cardFields, "meta">, boolean> & { meta: string };
 
-function PostCardView({ post, options, ctx, level: Tag, wide, size = "1", sizes = "(min-width: 768px) 33vw, 100vw" }: {
+function PostCardView({ post, badge, options, ctx, level: Tag, wide, size = "1", sizes = "(min-width: 768px) 33vw, 100vw" }: {
   post: PostCard;
+  badge?: string;
   options: CardOptions;
   ctx: BlockContext;
   level: "h2" | "h3";
@@ -77,11 +117,8 @@ function PostCardView({ post, options, ctx, level: Tag, wide, size = "1", sizes 
   size?: string;
   sizes?: string;
 }) {
-  const line = meta(
-    options.showCategory && post.category,
-    options.showDate && post.date,
-    options.showReadingTime && post.minutes ? blogWords(ctx.metadata).minutes(post.minutes) : undefined,
-  );
+  const category = options.showCategory && post.category;
+  const split = options.meta === "split";
   const cover = options.showCover && (Boolean(post.image) || !wide || placeholders(ctx));
   return (
     <article className="qb-card" data-look="plain" data-linked data-no-cover={!cover || undefined}>
@@ -92,7 +129,28 @@ function PostCardView({ post, options, ctx, level: Tag, wide, size = "1", sizes 
         <span className="qb-media-placeholder" aria-hidden="true" />
       )}
       <div className="qb-card-body" style={{ padding: `${gap("sm")} 0` }}>
-        {line ? <p className="qb-muted qb-small">{line}</p> : null}
+        {badge || (split && category) ? (
+          <p className="qb-post-labels">
+            {badge ? (
+              <span className="qb-badge qb-font-accent" data-tone="accent">
+                {badge}
+              </span>
+            ) : null}
+            {split && category ? (
+              <span className="qb-badge qb-font-accent" data-tone="neutral">
+                {category}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        <MetaLine
+          icons={options.showIcons}
+          parts={[
+            !split && category && { text: category },
+            options.showDate && post.date && { text: post.date, icon: "calendar" },
+            options.showReadingTime && post.minutes && { text: blogWords(ctx.metadata).minutes(post.minutes), icon: "clock" },
+          ]}
+        />
         <Tag className="qb-heading qb-font-heading" style={{ fontSize: `var(--qb-step-${size})` }}>
           {post.title}
         </Tag>
@@ -104,6 +162,28 @@ function PostCardView({ post, options, ctx, level: Tag, wide, size = "1", sizes 
 }
 
 const aspect = { "--qb-media-aspect": "16/9" } as CSSProperties;
+
+/** Plain links, so the filter works before and without the site's script. */
+function PostFilter({ links, ctx }: { links: PostFilterLinks; ctx: BlockContext }) {
+  const t = blogWords(ctx.metadata);
+  const item = (name: string, href: string, active: boolean) => (
+    <li key={name}>
+      <a href={ctx.isEditing ? undefined : href} aria-current={active || undefined}>
+        {name}
+      </a>
+    </li>
+  );
+  return (
+    <nav id={links.anchor} className="qb-post-filter" aria-label={t.categories}>
+      <ul>
+        {item(t.all, links.all, !links.items.some((i) => i.active))}
+        {links.items.map((i) => item(i.name, i.href, Boolean(i.active)))}
+      </ul>
+    </nav>
+  );
+}
+
+const sampleFilter: PostFilterLinks = { all: "#", items: ["Category 1", "Category 2"].map((name) => ({ name, href: "#" })) };
 
 export const PostList = defineSection({
   name: "PostList",
@@ -126,24 +206,53 @@ export const PostList = defineSection({
       ],
       { label: "Layout", default: "grid", group: "layout" },
     ),
+    filter: f.select(
+      [
+        { value: "none", label: "None" },
+        { value: "categories", label: "Category buttons" },
+      ],
+      { label: "Filter above the posts", default: "none", description: "One button per category that has posts. They open the blog page with only that category. Not shown when this list is limited to a category or tag." },
+    ),
+    featured: f.group(
+      {
+        badge: f.select(
+          [
+            { value: "none", label: "No post" },
+            { value: "newest", label: "The newest post" },
+            { value: "tag", label: "Posts with a tag" },
+          ],
+          { label: "Put a badge on", default: "none", description: "With \"Newest one large\", a post with the tag takes the large place." },
+        ),
+        tag: f.text({ label: "Tag", translatable: false, inline: false }),
+        label: f.text({ label: "Text on the badge", description: "Empty says \"Featured\" in the language of the page.", inline: false, maxLength: 40 }),
+      },
+      { label: "Featured badge", collapsed: true },
+    ),
     columns: columnsField(1, 2, 3),
     ...cardFields,
   },
-  render: ({ header: h, limit, layout, columns, ...options }, ctx) => {
+  render: ({ header: h, category, tag, limit, layout, filter, featured: mark, columns, ...options }, ctx) => {
     const raw = ctx.metadata.data?.[ctx.id] as PostListData | undefined;
     const data = Array.isArray(raw) ? { items: raw, page: undefined } : raw;
     const posts = (data?.items ?? (placeholders(ctx) ? samplePosts(limit) : [])).slice(0, limit);
     const level = h.title ? "h3" : "h2";
-    const featured = layout === "featured-first" && (data?.page?.number ?? 1) === 1 ? posts[0] : undefined;
-    const rest = featured ? posts.slice(1) : posts;
-    const cards = rest.map((p, i) => <PostCardView key={i} post={p} options={options} ctx={ctx} level={level} wide={layout === "list"} />);
+    const links = data?.filter ?? (filter === "categories" && !category && !tag && placeholders(ctx) ? sampleFilter : undefined);
+    // Page 2 and a chosen category start with an ordinary post.
+    const opening = (data?.page?.number ?? 1) === 1 && !links?.items.some((i) => i.active);
+    const wanted = textOf(mark.tag).trim().toLowerCase();
+    const tagged = (p: PostCard) => mark.badge === "tag" && wanted !== "" && Boolean(p.tags?.some((t) => t.toLowerCase() === wanted));
+    const badgeOf = (p: PostCard) => (tagged(p) || (mark.badge === "newest" && opening && p === posts[0]) ? textOf(mark.label) || blogWords(ctx.metadata).featured : undefined);
+    const featured = layout === "featured-first" && opening ? (posts.find(tagged) ?? posts[0]) : undefined;
+    const rest = posts.filter((p) => p !== featured);
+    const cards = rest.map((p, i) => <PostCardView key={i} post={p} badge={badgeOf(p)} options={options} ctx={ctx} level={level} wide={layout === "list"} />);
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
+        {links ? <PostFilter links={links} ctx={ctx} /> : null}
         {data?.page && !posts.length ? <p className="qb-muted">{blogWords(ctx.metadata).noPosts}</p> : null}
         {featured ? (
           <div className="qb-posts qb-posts-featured" style={aspect}>
-            <PostCardView post={featured} options={options} ctx={ctx} level={level} wide size="3" sizes="(min-width: 768px) 60vw, 100vw" />
+            <PostCardView post={featured} badge={badgeOf(featured)} options={options} ctx={ctx} level={level} wide size="3" sizes="(min-width: 768px) 60vw, 100vw" />
           </div>
         ) : null}
         {layout === "list" ? (
@@ -212,17 +321,33 @@ export const ArticleHeader = defineSection({
     align: f.select(["start", "center"], { label: "Alignment", default: "start", group: "layout" }),
     coverAspect: f.select(aspectOptions.filter((o) => o.value !== "auto"), { label: "Cover ratio", default: "16/9", group: "style" }),
     titleSize: f.select(["3", "4", "5", "6"], { label: "Title size", default: "5", group: "style" }),
-    ...cardFields,
+    backLink: f.group(
+      {
+        label: f.text({ label: "Text", description: "Empty leaves the link out." }),
+        link: f.link({ label: "Link", default: { kind: "page", value: "blog" } }),
+      },
+      { label: "Link above the title", collapsed: true },
+    ),
+    media: f.select(
+      [
+        { value: "cover", label: "Cover and title" },
+        { value: "none", label: "Title only" },
+        { value: "cover-only", label: "Cover only" },
+      ],
+      { label: "Show", default: "cover", group: "style", description: "Cover only is for covers that carry the title themselves; the title stays there for screen readers and search engines. A post without a cover shows its title." },
+    ),
+    ...textFields,
     showCategory: f.toggle({ label: "Show category", default: true, group: "style" }),
     showReadingTime: f.toggle({ label: "Show reading time", default: true, group: "style" }),
   },
   chrome: { width: { base: "content" }, spacingBottom: { base: "md" } },
-  render: ({ layout, align, coverAspect, titleSize, showCover, showExcerpt, showCategory, showDate, showReadingTime }, ctx) => {
+  version: 2,
+  migrate: { 2: ({ showCover, ...props }) => ({ ...props, ...(showCover === false ? { media: "none" } : {}) }) },
+  render: ({ layout, align, coverAspect, titleSize, backLink, media, showExcerpt, showCategory, showDate, showReadingTime, showIcons }, ctx) => {
     const view = article(ctx);
     if (!view) return null;
     const { post, sample } = view;
-    const minutes = showReadingTime && post.minutes ? blogWords(ctx.metadata).minutes(post.minutes) : "";
-    const cover = !showCover ? null : post.cover ? (
+    const cover = media === "none" ? null : post.cover ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         className="qb-article-cover"
@@ -233,22 +358,37 @@ export const ArticleHeader = defineSection({
     ) : sample ? (
       <span className="qb-media-placeholder qb-article-cover" aria-hidden="true" />
     ) : null;
+    const back = textOf(backLink.label) ? (
+      <a className="qb-back-link" href={ctx.isEditing ? undefined : resolveLink(backLink.link, ctx.metadata)} {...linkTarget(backLink.link)}>
+        <IconGlyph name="arrow-left" size="1em" />
+        <span>{backLink.label}</span>
+      </a>
+    ) : null;
+    if (cover && media === "cover-only")
+      return (
+        <header className="qb-article-header" data-layout="stacked" data-align={align} style={{ "--qb-media-aspect": coverAspect } as CSSProperties}>
+          {back}
+          <h1 className="qb-sr-only">{post.title}</h1>
+          {cover}
+        </header>
+      );
     return (
       <header className="qb-article-header" data-layout={cover ? layout : "stacked"} data-align={align} style={{ "--qb-media-aspect": coverAspect } as CSSProperties}>
         {layout === "overlay" ? cover : null}
         <div className="qb-article-header-text">
+          {back}
           {showCategory && post.category ? <p className="qb-eyebrow qb-font-accent">{post.category}</p> : null}
           <h1 className="qb-heading qb-font-heading" style={{ fontSize: `var(--qb-step-${titleSize})` }}>
             {post.title}
           </h1>
           {showExcerpt && post.excerpt ? <p className="qb-muted qb-intro">{post.excerpt}</p> : null}
-          {(showDate && post.date) || minutes ? (
-            <p className="qb-muted qb-small">
-              {showDate && post.date ? <time dateTime={post.dateTime}>{post.date}</time> : null}
-              {showDate && post.date && minutes ? " · " : null}
-              {minutes}
-            </p>
-          ) : null}
+          <MetaLine
+            icons={showIcons}
+            parts={[
+              showDate && post.date && { text: post.date, dateTime: post.dateTime, icon: "calendar" },
+              showReadingTime && post.minutes && { text: blogWords(ctx.metadata).minutes(post.minutes), icon: "clock" },
+            ]}
+          />
         </div>
         {layout === "overlay" ? null : cover}
       </header>

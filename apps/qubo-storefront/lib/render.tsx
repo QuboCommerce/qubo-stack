@@ -7,7 +7,7 @@ import { runtimeTheme } from "@qubo/blocks/runtime";
 import type { CategoryNode, CollectionSummary, PostDetail, ProductDetail, ProductListItem, RenderDocument } from "@qubo/storefront";
 import { localeLinks, logicalPath, requestPath, type Storefront } from "./site";
 import { tidyName } from "./names";
-import { postCards, toArticle } from "./posts";
+import { postCards, postFilter, toArticle } from "./posts";
 import { reviewsData } from "./reviews";
 export { tidyName };
 import { appIconUrl } from "./app";
@@ -241,15 +241,15 @@ async function loadBlockData(sf: Storefront, data: DocumentData, view: ViewConte
       return;
     }
     if (node.type === "PostList" || node.type === "RelatedPosts") {
-      const props = node.props as { id: string; limit?: number; category?: string; tag?: string };
+      const props = node.props as { id: string; limit?: number; category?: string; tag?: string; filter?: string };
       if (props.id === view.posts?.id) {
         jobs.push(Promise.resolve([props.id, view.posts.list]));
         return;
       }
       if (!sf.site.capabilities.includes("blog")) return;
       jobs.push(
-        postCards(sf, props, node.type === "RelatedPosts" ? view.article?.slug : undefined)
-          .then((cards): [string, unknown] => [props.id, cards])
+        Promise.all([postCards(sf, props, node.type === "RelatedPosts" ? view.article?.slug : undefined), postFilter(sf, props)])
+          .then(([items, filter]): [string, unknown] => [props.id, filter ? { items, filter } : items])
           .catch((error) => {
             console.warn(`[storefront] ${node.type} ${props.id} failed`, error);
             return [props.id, []];

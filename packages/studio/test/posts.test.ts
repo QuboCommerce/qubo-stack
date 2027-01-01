@@ -7,6 +7,7 @@ import {
   ValidationError,
   createPost,
   createPostCategory,
+  usedPostCategories,
   deletePost,
   getPost,
   listPosts,
@@ -199,6 +200,15 @@ describe("lists", () => {
   it("put posts sharing a category first when related, without repeats or the post itself", async () => {
     expect(await titles({ relatedTo: first })).toEqual(["Three", "Two", "Four"]);
     expect(await titles({ relatedTo: "two" })).toEqual(["One 100%", "Four", "Three"]);
+  });
+
+  it("come with the categories that have a post to show, per language", async () => {
+    const empty = await createPostCategory(b, { name: "Brouillons" });
+    await createPost(b, { title: "Hidden", categoryIds: [empty.id] });
+    const names = async (filter: Parameters<typeof usedPostCategories>[1]) => (await usedPostCategories(b.siteId, filter)).map((c) => c.name);
+    expect(await names({ status: ["PUBLISHED"] })).toEqual(["Actualités", "Guides"]);
+    expect(await names({ status: ["DRAFT", "PUBLISHED"] })).toEqual(["Actualités", "Brouillons", "Guides"]);
+    expect(await names({ status: ["PUBLISHED"], locale: "nl-BE" })).toEqual([]);
   });
 
   it("carry every category of a post", async () => {

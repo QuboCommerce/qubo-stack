@@ -7,6 +7,7 @@ import type {
   SitemapResponse,
   PostDetail,
   PostListParams,
+  PostCategoryRef,
   PostListResponse,
   GoogleReviewsResponse,
   PageResponse,
@@ -181,6 +182,10 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
           `/blog/posts${qs({ locale: options.locale, ...params, page: page ? String(page) : undefined, limit: limit ? String(limit) : undefined })}`,
         ),
       ),
+
+    /** Categories with a published post in one language; null when the site has no blog. */
+    listPostCategories: () =>
+      orNull(request<{ categories: PostCategoryRef[] }>(`/blog/categories${qs({ locale: options.locale })}`).then((r) => r.categories)),
 
     /** One post by slug; null when missing or unpublished. `preview`: a post preview token, shows the draft. */
     getPost: (slug: string, params: { locale?: string; preview?: string } = {}) =>

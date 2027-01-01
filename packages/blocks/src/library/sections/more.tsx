@@ -290,19 +290,19 @@ export type ProductGridData =
       page?: ListPage;
     };
 
-/** Where a paginated list stands. `segment` puts the number in the path (`/blog/page/2`) instead of `?page=2`. */
-export type ListPage = { number: number; size: number; total: number; path: string; segment?: string };
+/** Where a paginated list stands. `segment` puts the number in the path (`/blog/page/2`) instead of `?page=2`; `params` stay on every page. */
+export type ListPage = { number: number; size: number; total: number; path: string; segment?: string; params?: Record<string, string> };
 
 const placeholderProducts = (n: number): ProductCard[] =>
   Array.from({ length: n }, (_, i) => ({ title: `Product ${i + 1}`, href: "#", price: "€ —" }));
 
-function pageHref({ path, segment }: ListPage, query: string | undefined, n: number) {
-  if (segment) return n > 1 ? `${path}/${segment}/${n}` : path;
-  const params = new URLSearchParams();
+function pageHref({ path, segment, params: kept }: ListPage, query: string | undefined, n: number) {
+  const params = new URLSearchParams(kept);
   if (query) params.set("q", query);
-  if (n > 1) params.set("page", String(n));
+  if (n > 1 && !segment) params.set("page", String(n));
   const qs = params.toString();
-  return qs ? `${path}?${qs}` : path;
+  const to = n > 1 && segment ? `${path}/${segment}/${n}` : path;
+  return qs ? `${to}?${qs}` : to;
 }
 
 /** Page numbers to show: first, last and two either side of the current one; null is a gap. */
