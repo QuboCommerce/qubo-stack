@@ -49,7 +49,7 @@ async function writeText({ doc, win }: ActionCall, text: string): Promise<boolea
     await win.navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // No clipboard API (plain http) or no permission: the old way still works from a click.
+    // No clipboard API (plain http) or no permission: `execCommand` still works from a click.
     const area = doc.createElement("textarea");
     area.value = text;
     area.style.cssText = "position:fixed;opacity:0";

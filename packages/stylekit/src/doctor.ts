@@ -4,7 +4,7 @@ import type { Mode, Role, Theme } from "./schema";
 import { roles } from "./schema";
 
 /**
- * Palette Doctor v2.
+ * Palette Doctor.
  *
  * Two independent axes, because an "essential" theme is not a worse theme:
  *   - health   (0-100): is it correct? contrast, resolvable references, parity

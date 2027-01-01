@@ -567,11 +567,11 @@ describe("SiteHeader navigation patterns", () => {
   const bar = (out: string) => out.slice(out.indexOf('class="qb-site-nav"'), out.indexOf("qb-site-actions"));
   const menu = (out: string) => out.slice(out.indexOf('class="qb-site-menu-panel"'));
 
-  it("turns the old sticky switch into a position", () => {
-    const { position: _p, ...old } = header.defaults as Record<string, unknown>;
-    const v2 = (sticky: boolean) => renderToString(header.component({ ...old, sticky, _v: 2, id: "SiteHeader-o", puck: { metadata: {} } }) as never);
-    expect(v2(true)).toContain('data-sticky="true"');
-    expect(v2(false)).not.toContain("data-sticky");
+  it("turns a stored sticky switch into a position", () => {
+    const { position: _p, ...rest } = header.defaults as Record<string, unknown>;
+    const stored = (sticky: boolean) => renderToString(header.component({ ...rest, sticky, _v: 2, id: "SiteHeader-o", puck: { metadata: {} } }) as never);
+    expect(stored(true)).toContain('data-sticky="true"');
+    expect(stored(false)).not.toContain("data-sticky");
     expect(html({ position: "overlay" })).toContain('data-overlay="true"');
   });
 

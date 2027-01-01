@@ -127,8 +127,8 @@ describe("documents", () => {
     expect(same.hasUnpublishedChanges).toBe(false);
     current = await getDocument(a, doc.id);
 
-    const v2 = editFirstString(current.draft, "Changed headline");
-    await saveDraft(a, { id: doc.id, data: v2, baseVersion: current.draftVersion });
+    const edited = editFirstString(current.draft, "Changed headline");
+    await saveDraft(a, { id: doc.id, data: edited, baseVersion: current.draftVersion });
     current = await getDocument(a, doc.id);
     expect(current.hasUnpublishedChanges).toBe(true);
 
