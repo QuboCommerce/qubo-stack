@@ -224,7 +224,7 @@ function FieldsPanel({ id, type, fields, base, children }: { id: string; type: s
                 </TabsList>
               </div>
             )}
-            <TabsContent value={tab} data-panel-tab={tab} className="space-y-2 px-4 py-3">
+            <TabsContent value={tab} data-panel-tab={tab} className="space-y-2 px-4 pt-3 [&:not(:has(>[data-panel-group]:last-child))]:pb-3">
               {panel[tab].map((field) => <PanelRow key={field.path} field={field} open={field.path === firstGroup ? true : undefined} />)}
             </TabsContent>
           </Tabs>

@@ -63,7 +63,7 @@ function NumberControl({ def, value, onChange, readOnly, ids }: { def: Extract<A
       <Input
         id={ids.control}
         type="number"
-        className="h-8 text-xs tabular-nums"
+        className="h-8 text-xs tabular-nums md:text-xs"
         disabled={readOnly}
         min={def.min}
         max={def.max}

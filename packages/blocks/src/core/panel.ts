@@ -214,6 +214,8 @@ export type PanelRow = PanelField & { tab: FieldGroup; crumbs: string[] };
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
+const spaced = (key: string) => key.replace(/([a-z\d])([A-Z])/g, "$1 $2");
+
 export type PanelFilter = {
   query: string;
   changedOnly: boolean;
@@ -227,12 +229,13 @@ export type PanelFilter = {
 /** Flat result of the search box and the changed-only switch, over every tab. */
 export function filterPanel(panel: Panel, filter: PanelFilter): PanelRow[] {
   const query = fold(filter.query);
-  const names = (def: AnyFieldDef) => [def.meta.label, ...(filter.alias?.(def) ?? [])];
-  const matches = (def: AnyFieldDef) => !query || names(def).some((n) => fold(n).includes(query));
+  // The key counts too: "radius" finds the field labelled Corners.
+  const names = ({ key, def }: PanelField) => [def.meta.label, spaced(key), ...(filter.alias?.(def) ?? [])];
+  const matches = (field: PanelField) => !query || names(field).some((n) => fold(n).includes(query));
   const rows: PanelRow[] = [];
   const add = (field: PanelField, tab: FieldGroup, crumbs: string[], parentMatches: boolean) => {
     const { def, path } = field;
-    const hit = parentMatches || matches(def);
+    const hit = parentMatches || matches(field);
     if (def.kind === "group") {
       if (query && hit && !filter.changedOnly) rows.push({ ...field, tab, crumbs });
       else for (const inner of visibleFields(def.fields, filter.audience, path)) add(inner, tab, [...crumbs, def.meta.label], Boolean(query) && hit);
@@ -247,7 +250,7 @@ export function filterPanel(panel: Panel, filter: PanelFilter): PanelRow[] {
 }
 
 const panelLabels = (fields: FieldMap, audience: Audience): string[] =>
-  visibleFields(fields, audience).flatMap(({ def }) => [def.meta.label, ...(def.kind === "group" ? panelLabels(def.fields, audience) : def.kind === "list" ? panelLabels(def.item, audience) : [])]);
+  visibleFields(fields, audience).flatMap(({ key, def }) => [def.meta.label, spaced(key), ...(def.kind === "group" ? panelLabels(def.fields, audience) : def.kind === "list" ? panelLabels(def.item, audience) : [])]);
 
 // -------------------------------------------------------------- outline ---
 

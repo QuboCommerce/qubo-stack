@@ -35,6 +35,11 @@ body:has(.studio) {
 }
 
 /* One line per block: its words are cut with an ellipsis, and its buttons take room only when shown. */
+.studio-outline [class*="LayerTreeRoot"] {
+  width: 100%;
+  min-width: 0;
+}
+
 .studio-outline [class*="Layer-clickable"],
 .studio-outline [class*="Layer-title"],
 .studio-outline [class*="Layer-name"] {

@@ -28,7 +28,7 @@ function Section({ path, label, summary, changed, badge, builder, initialOpen, n
   const { id } = usePanelTarget();
   const [open, setOpen] = useOpenState(`${id}/${path}`, initialOpen);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} data-panel-group={path} data-changed={changed || undefined} className={cn(nested ? "rounded-md border" : "-mx-4 border-t")}>
+    <Collapsible open={open} onOpenChange={setOpen} data-panel-group={path} data-changed={changed || undefined} className={cn(nested ? "rounded-md border" : "-mx-4 border-t [&+[data-panel-group]]:mt-0")}>
       <CollapsibleTrigger type="button" className={cn("group flex w-full items-center gap-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset", nested ? "rounded-md px-2 py-1.5" : "px-4 py-2")}>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-xs font-medium">

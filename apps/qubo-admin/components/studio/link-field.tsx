@@ -45,9 +45,9 @@ export function LinkField({ id, label, value, onChange, readOnly }: { id: string
         ) : (
           <Input
             id={id}
-            className="h-8 text-xs"
+            className="h-8 text-xs md:text-xs"
             value={value.value}
-            readOnly={readOnly}
+            disabled={readOnly}
             inputMode={inputMode[kind]}
             aria-label={t(`targets.${kind as Exclude<LinkKind, "action">}`)}
             placeholder={t(`placeholders.${kind as Exclude<LinkKind, "action">}`)}
@@ -58,9 +58,9 @@ export function LinkField({ id, label, value, onChange, readOnly }: { id: string
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t(`args.${arg}`)}
             {arg === "message" ? (
-              <Textarea className="min-h-16 text-xs text-foreground" value={value.arg ?? ""} readOnly={readOnly} onChange={(e) => setArg(e.target.value)} />
+              <Textarea className="min-h-14 text-xs text-foreground md:text-xs" value={value.arg ?? ""} disabled={readOnly} onChange={(e) => setArg(e.target.value)} />
             ) : (
-              <Input className="h-8 text-xs text-foreground" value={value.arg ?? ""} readOnly={readOnly} onChange={(e) => setArg(e.target.value)} />
+              <Input className="h-8 text-xs text-foreground md:text-xs" value={value.arg ?? ""} disabled={readOnly} onChange={(e) => setArg(e.target.value)} />
             )}
           </label>
         )}

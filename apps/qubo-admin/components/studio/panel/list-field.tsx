@@ -72,7 +72,7 @@ export function ListField({ def, path, value, onChange, renderFields }: { def: L
   };
 
   return (
-    <div className="space-y-1.5" data-list-field={path}>
+    <div className="relative" data-list-field={path}>
       {items.length > 0 && (
         <ul ref={list} className="rounded-md border">
           {items.map((item, i) => {
@@ -139,14 +139,19 @@ export function ListField({ def, path, value, onChange, renderFields }: { def: L
           })}
         </ul>
       )}
+      {/* In the line of the field's name while there are items, so a list costs no extra row. */}
       <button
         type="button"
         data-list-add
         disabled={readOnly || full}
+        aria-label={t("addItem", { item: def.itemLabel })}
         onClick={() => insert(items.length, defaultsOf(def.item) as Item, true)}
-        className="flex h-7 w-full items-center justify-center gap-1 rounded-md border border-dashed text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+        className={cn(
+          "flex items-center justify-center gap-1 rounded text-[11px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40",
+          items.length ? "absolute right-0 bottom-full h-5 px-1" : "h-8 w-full border border-dashed",
+        )}
       >
-        <Plus className="size-3" /> {t("addItem", { item: def.itemLabel })}
+        <Plus className="size-3" /> {def.itemLabel}
       </button>
     </div>
   );

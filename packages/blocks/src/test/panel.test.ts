@@ -86,6 +86,11 @@ describe("search", () => {
   it("finds Fine-tune by the name of one of its controls", () => {
     expect(search("Hero", "offset x").map((r) => r.path)).toEqual(["tune"]);
   });
+  it("finds a field by its key when the label says something else", () => {
+    const fields: FieldMap = { radius: f.text({ label: "Corners" }) };
+    const rows = filterPanel(panelOf(fields, "builder"), { query: "radius", changedOnly: false, audience: "builder", props: {}, base: {} });
+    expect(rows.map((r) => r.path)).toEqual(["radius"]);
+  });
 });
 
 describe("summaries", () => {
