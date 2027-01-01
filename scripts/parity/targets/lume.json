@@ -44,7 +44,21 @@
     {"page": "/over-lume", "width": 430, "section": "technology", "type": "pixels", "why": "everything sits one device pixel (0.5 px) higher or lower: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
     {"page": "/over-lume", "width": 430, "section": "cta", "type": "pixels", "why": "everything sits one device pixel (0.5 px) higher or lower: heights end on other fractions of a pixel, so text and photo edges land on the neighbouring device pixel"},
     {"page": "/behandeling-gentlemax", "width": 375, "section": "what", "type": "pixels", "why": "photo cards about 1 px larger in one direction: the cards share a unit width, live rounds each photo; 0.6 percent against 0.5"},
-    {"page": "/behandeling-gentlemax", "width": 430, "section": "what", "type": "pixels", "why": "photo cards about 1 px larger in one direction: the cards share a unit width, live rounds each photo; 0.6 percent against 0.5"}
+    {"page": "/behandeling-gentlemax", "width": 430, "section": "what", "type": "pixels", "why": "photo cards about 1 px larger in one direction: the cards share a unit width, live rounds each photo; 0.6 percent against 0.5"},
+    {"page": "/pricing", "section": "contact", "type": "geometry", "why": "reported corner radius (looks the same): the card radius is on the section, live has it on a layer inside a cream wrapper"},
+    {"page": "/consult-guidelines", "section": "contact", "type": "geometry", "why": "reported corner radius (looks the same): the card radius is on the section, live has it on a layer inside a cream wrapper"},
+    {"page": "/behandeling-gentlemax", "section": "contact", "type": "geometry", "why": "reported corner radius (looks the same): the card radius is on the section, live has it on a layer inside a cream wrapper"},
+    {"page": "/booking", "width": 1024, "section": "booking-text", "type": "pixels", "why": "the fourth line sits one pixel higher: the text starts 0.1 px higher, which rounds the other way"},
+    {"page": "/booking", "width": 1440, "section": "booking-text", "type": "pixels", "why": "the fourth line sits one pixel higher: the text starts 0.1 px higher, which rounds the other way"},
+    {"page": "/booking", "width": 1920, "section": "booking-text", "type": "pixels", "why": "the fourth line sits one pixel higher: the text starts 0.1 px higher, which rounds the other way"},
+    {"page": "/pricing", "width": 768, "section": "prices-links", "type": "pixels", "why": "the underlined links start about 0.3 px more to the left, so their letters are smoothed differently"},
+    {"page": "/pricing", "width": 1024, "section": "prices-links", "type": "pixels", "why": "the underlined links start about 0.3 px more to the left, so their letters are smoothed differently"},
+    {"page": "/pricing", "width": 1440, "section": "prices-links", "type": "pixels", "why": "the underlined links start about 0.3 px more to the left, so their letters are smoothed differently"},
+    {"page": "/pricing", "width": 1920, "section": "prices-links", "type": "pixels", "why": "the underlined links start about 0.3 px more to the left, so their letters are smoothed differently"},
+    {"page": "/over-lume", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
+    {"page": "/over-lume", "width": 430, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
+    {"page": "/behandeling-gentlemax", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"},
+    {"page": "/laser-removal", "width": 375, "section": "contact", "type": "pixels", "why": "the card starts a fraction of a pixel higher or lower, so its text lands on the neighbouring device pixel"}
   ],
   "pages": [
     {
