@@ -92,3 +92,26 @@ describe("SocialLinks tiles", () => {
     expect(html).toContain("<span>Write us</span>");
   });
 });
+
+describe("Gallery spotlight", () => {
+  const image = (name: string, width = 800, height = 600) => ({ image: { assetId: "", url: `https://x.be/${name}.jpg`, alt: name, width, height }, caption: "" });
+  const images = [image("a"), image("b", 600, 900), image("c")];
+
+  it("shows the first picture and links every thumbnail to its file", () => {
+    const html = render("Gallery", { images, layout: "spotlight" });
+    expect(html.match(/<li hidden=""/g)).toHaveLength(2);
+    expect([...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1])).toEqual(["a", "b", "c"].map((n) => `https://x.be/${n}.jpg`));
+    expect(html.match(/aria-current/g)).toHaveLength(1);
+  });
+
+  it("makes the frame as tall as the tallest picture unless a ratio is chosen", () => {
+    expect(render("Gallery", { images, layout: "spotlight", aspect: "auto" })).toContain("--qb-spotlight-frame:0.667");
+    expect(render("Gallery", { images, layout: "spotlight", aspect: "4/3" })).toContain("--qb-spotlight-frame:4/3");
+  });
+
+  it("leaves out missing pictures on the site, and the row for a single one", () => {
+    const html = render("Gallery", { images: [{ image: null, caption: "" }, image("a")], layout: "spotlight" });
+    expect(html).toContain("a.jpg");
+    expect(html).not.toMatch(/<li hidden|qb-spotlight-thumbs/);
+  });
+});

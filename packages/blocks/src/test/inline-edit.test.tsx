@@ -6,10 +6,10 @@ import { instantiate, library, registry, type FieldMap } from "../index";
 
 /**
  * In the editor, Puck replaces inline-editable text props with a React element
- * (its InlineTextField). This renders every block with that substitution, one
+ * (its InlineTextField, which carries the text as `value` too). This renders every block with that substitution, one
  * field at a time, and fails on any field whose block treats it as a string.
  */
-const inlineElement = (value: string) => createElement("span", { "data-inline": "" }, value);
+const inlineElement = (value: string) => createElement("span", { "data-inline": "", value }, value);
 
 type Path = (string | number)[];
 

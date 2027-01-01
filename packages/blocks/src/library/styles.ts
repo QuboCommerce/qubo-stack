@@ -507,6 +507,30 @@ ${stepRules("cols", { base: 2, md: 3 }, (cols) => `.qb-gallery[data-layout="maso
 .qb-lightbox::backdrop { background: rgb(0 0 0 / 0.85); }
 .qb-lightbox img { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: var(--qb-radius-md); }
 .qb-lightbox-close { position: absolute; top: -2.75rem; right: 0; background: none; border: 0; color: #fff; cursor: pointer; }
+/* ---- gallery spotlight --------------------------------------------------- */
+.qb-spotlight { display: grid; gap: var(--qb-gap-xs); min-width: 0; }
+.qb-spotlight-stage > li[hidden] { display: none; }
+/* Empty space around a narrower picture still opens nothing: the button hugs the frame, the picture is centred in it. */
+.qb-spotlight-stage figure > :is(button, img, .qb-empty) { width: 100%; aspect-ratio: var(--qb-spotlight-frame); max-height: min(44rem, 80svh); }
+.qb-spotlight-stage figure > button { display: grid; grid-template-rows: minmax(0, 1fr); }
+.qb-spotlight-stage figure > button > img { height: 100%; min-height: 0; aspect-ratio: auto; }
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure { align-items: center; }
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button { place-items: center; }
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button > img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > img { object-fit: contain; }
+.qb-spotlight-stage figcaption { text-align: center; }
+.qb-spotlight-thumbs { display: flex; gap: var(--qb-gap-2xs); justify-content: safe center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; list-style: none; padding: 4px; }
+.qb-spotlight-thumbs > li { flex: none; }
+.qb-spotlight-thumbs a { display: block; width: clamp(3.5rem, 12vw, 5rem); aspect-ratio: 1; border-radius: min(var(--qb-media-radius), 1rem); overflow: hidden; background: color-mix(in oklab, var(--qb-text) 8%, transparent); opacity: 0.6; transition: opacity var(--qb-duration-fast) var(--qb-ease); }
+.qb-spotlight-thumbs a:is(:hover, [aria-current]) { opacity: 1; }
+.qb-spotlight-thumbs a[aria-current] { outline: 2px solid var(--qb-primary); outline-offset: 2px; }
+.qb-spotlight-thumbs a:focus-visible { outline: 2px solid var(--qb-focus-ring); outline-offset: 2px; opacity: 1; }
+.qb-spotlight-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) {
+  .qb-spotlight[data-live] .qb-spotlight-stage > li { transition: opacity var(--qb-duration-base) var(--qb-ease); }
+  @starting-style { .qb-spotlight[data-live] .qb-spotlight-stage > li { opacity: 0; } }
+}
+/* ---- end of gallery spotlight -------------------------------------------- */
 .qb-compare { position: relative; overflow: hidden; border-radius: var(--qb-media-radius); aspect-ratio: var(--qb-media-aspect, 16/9); --qb-pos: 50%; }
 .qb-compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .qb-compare-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--qb-pos)) 0 0); }
