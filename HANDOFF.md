@@ -1224,7 +1224,7 @@ unchanged. Each block spreads `nodeRoot(ctx)`, or `slotRoot(ctx)` when its root 
 sections get it in `SectionChrome`. Blocks are registered with Puck `inline: true`, so the
 canvas has no wrapper and the root is the layout item in both modes. A new block must attach
 the handle on every render path, or it cannot be selected. `nodeCss` compiles tuned nodes into
-one `<style data-qb-nodes>` per document. The Sidekick must pass `deny: ["css"]`.
+one `<style data-qb-nodes>` per document. The Apprentice (the Studio assistant) must pass `deny: ["css"]`.
 
 ### 72. Page frame and layered surfaces (2026-12-30)
 
@@ -1252,7 +1252,7 @@ canvas. Themes hold text shadows, role italics and an optional fixed size ramp
 the same weight and style replaces the file. Scripts that publish outside `qd` need
 `QUBO_REVALIDATE_URL` and `QUBO_REVALIDATE_SECRET`, or the storefront serves cached pages.
 
-### 74. Buttons, header v2, staged intro, entrances (2026-12-31)
+### 74. Buttons, header, staged intro, entrances (2026-12-31)
 
 `theme.buttons[]` has gradient fill, border colour, hover shadow, text shadow, press and the
 shine effect; `soft` is a new emphasis and Button has `trail`. Scheme colours are set on
