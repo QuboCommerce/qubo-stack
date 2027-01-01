@@ -1,7 +1,7 @@
 import { imgSource } from "../../core";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, mapResponsive, resolveLink, resolveMedia, responsiveStyle, textOf, toResponsive, type SlotNode } from "../../core";
-import { anchorFlex, anchorParts, anchorSteps, aspectOptions, cx, Empty, gap, radiusOptions } from "../shared";
+import { anchorFlex, anchorParts, anchorSteps, aspectOptions, cx, Empty, gap, radiusOptions, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 
 const node = (type: string, props: Record<string, unknown> = {}): SlotNode => ({ type, props });
@@ -445,7 +445,7 @@ export const Slideshow = defineSection({
             <div className={cx("qb-slide-content", "qb-stack")} style={{ "--qb-dir": "column", gap: gap("xs") } as CSSProperties}>
               {s.eyebrow ? <p className="qb-eyebrow qb-font-accent">{s.eyebrow}</p> : null}
               {s.title ? (
-                <h2 className="qb-heading qb-font-display" style={{ fontSize: "var(--qb-step-5)" }}>
+                <h2 className="qb-heading qb-font-display" style={typeStep(5)}>
                   {s.title}
                 </h2>
               ) : null}

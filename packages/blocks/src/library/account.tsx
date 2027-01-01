@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { typeStep } from "./shared";
 
 export type AccountOrder = {
   number: string;
@@ -180,7 +181,7 @@ export function AccountView({ labels, locale, preview }: { labels: AccountLabels
     <div className="qb-account" data-mode="user">
       <div className="qb-account-head">
         <div>
-          <p className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-2)" }}>
+          <p className="qb-heading qb-font-heading" style={typeStep(2)}>
             {labels.greeting.replace("{name}", user.name || user.email)}
           </p>
           <p className="qb-muted qb-small">{user.email}</p>
@@ -196,7 +197,7 @@ export function AccountView({ labels, locale, preview }: { labels: AccountLabels
           </button>
         </div>
       </div>
-      <h2 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+      <h2 className="qb-heading qb-font-heading" style={typeStep(1)}>
         {labels.ordersTitle}
       </h2>
       {orders.length ? (

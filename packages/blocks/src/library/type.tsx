@@ -1,7 +1,7 @@
 import { breakpointNames, breakpoints, extraFontUrls, fontRoles, type FontRole, type FontUse, type Theme } from "@qubo/stylekit";
 import type { CSSProperties, ReactNode } from "react";
 import { f, hasOverrides, mapResponsive, valueAt, walkNodes, type BlockRegistry, type DecorValue, type DocumentData, type Responsive } from "../core";
-import { typeSize } from "./shared";
+import { stepLeadingVar } from "./shared";
 
 const inherit = (label = "Theme") => ({ value: "inherit", label });
 const alphas = ["90", "80", "70", "60", "50"] as const;
@@ -42,7 +42,7 @@ export function trackingStyle(tracking: Responsive<string>): { className?: strin
 
 /** The line height the theme gives a type step; nothing for a theme that sets none. */
 export const stepLeading = (size: Responsive<string | number>, theme: Theme | undefined): { leading?: Responsive<string | undefined> } =>
-  Object.values(theme?.typeset.scale.steps ?? {}).some((step) => step?.lineHeight) ? { leading: mapResponsive(size, (step) => typeSize(step).replace(/\)$/, "-leading)")) } : {};
+  Object.values(theme?.typeset.scale.steps ?? {}).some((step) => step?.lineHeight) ? { leading: mapResponsive(size, stepLeadingVar) } : {};
 
 type TypeValues = { [K in keyof typeof typeFields]: (typeof typeFields)[K]["default"] };
 

@@ -3,7 +3,7 @@ import { defineSection, f, imgSource, linkTarget, resolveBodyLinks, resolveLink,
 import { blogWords } from "../blog-words";
 import { measures } from "../elements";
 import { IconGlyph } from "../icons";
-import { aspectOptions, gap } from "../shared";
+import { aspectOptions, gap, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 import { GalleryImages } from "./lists";
 import { Pagination, type ListPage } from "./more";
@@ -151,7 +151,7 @@ function PostCardView({ post, badge, options, ctx, level: Tag, wide, size = "1",
             options.showReadingTime && post.minutes && { text: blogWords(ctx.metadata).minutes(post.minutes), icon: "clock" },
           ]}
         />
-        <Tag className="qb-heading qb-font-heading" style={{ fontSize: `var(--qb-step-${size})` }}>
+        <Tag className="qb-heading qb-font-heading" style={typeStep(size)}>
           {post.title}
         </Tag>
         {options.showExcerpt && post.excerpt ? <p className="qb-muted">{post.excerpt}</p> : null}
@@ -378,7 +378,7 @@ export const ArticleHeader = defineSection({
         <div className="qb-article-header-text">
           {back}
           {showCategory && post.category ? <p className="qb-eyebrow qb-font-accent">{post.category}</p> : null}
-          <h1 className="qb-heading qb-font-heading" style={{ fontSize: `var(--qb-step-${titleSize})` }}>
+          <h1 className="qb-heading qb-font-heading" style={typeStep(titleSize)}>
             {post.title}
           </h1>
           {showExcerpt && post.excerpt ? <p className="qb-muted qb-intro">{post.excerpt}</p> : null}

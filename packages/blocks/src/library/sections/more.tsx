@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, localHref, resolveLink, type BlockContext } from "../../core";
 import { catalogWords } from "../catalog-words";
 import { IconGlyph } from "../icons";
-import { gap } from "../shared";
+import { gap, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 import { embedOf } from "../elements";
 import { consentGate } from "../consent";
@@ -240,7 +240,7 @@ export const AnnouncementBar = defineSection({
     size: f.select(["-1", "0"], { label: "Text size", default: "-1", group: "style" }),
   },
   render: ({ messages, icon, size }, ctx) => (
-    <div className="qb-announcement" style={{ fontSize: `var(--qb-step-${size === "-1" ? "n1" : "0"})` }}>
+    <div className="qb-announcement" style={typeStep(size)}>
       {messages.map((m, i) => {
         const href = resolveLink(m.link, ctx.metadata);
         const body = (
@@ -499,7 +499,7 @@ export const SiteTree = defineSection({
         <div className="qb-grid" style={{ ...colsStyle(columns, "md"), gap: gap("lg") } as CSSProperties}>
           {groups.map((g, i) => (
             <section key={i} className="qb-site-tree-group">
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {g.label}
               </h3>
               <TreeList items={g.items} editing={!!ctx.isEditing} />

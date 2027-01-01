@@ -5,7 +5,7 @@ import { AccordionItems } from "../accordion";
 import { CompareSlider } from "../compare";
 import { documentWords } from "../document-words";
 import { IconGlyph } from "../icons";
-import { aspectOptions, cx, Empty, radiusOptions } from "../shared";
+import { aspectOptions, cx, Empty, radiusOptions, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 
 export const FeatureGrid = defineSection({
@@ -58,7 +58,7 @@ export const FeatureGrid = defineSection({
                   <IconGlyph name={it.icon} size="1em" />
                 </span>
               ) : null}
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {it.title}
               </h3>
               {it.text ? <p className="qb-muted">{it.text}</p> : null}
@@ -279,7 +279,7 @@ export const Marquee = defineSection({
         className="qb-marquee qb-font-display"
         data-speed={speed}
         data-reverse={reverse || undefined}
-        style={{ fontSize: `var(--qb-step-${size})` }}
+        style={typeStep(size)}
       >
         {run(false)}
         {run(true)}
@@ -537,7 +537,7 @@ export const Process = defineSection({
               {s.icon ? <IconGlyph name={s.icon} size="1em" /> : i + 1}
             </span>
             <div>
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {s.title}
               </h3>
               <p className="qb-muted">{s.text}</p>
@@ -588,7 +588,7 @@ export const PricingTable = defineSection({
           return (
             <article key={i} className="qb-plan" data-highlighted={p.highlighted || undefined}>
               {p.badge ? <span className="qb-badge qb-font-accent" data-tone="accent">{p.badge}</span> : null}
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {p.name}
               </h3>
               <p className="qb-price" data-size="lg">
@@ -664,7 +664,7 @@ export const Team = defineSection({
               ) : (
                 <Empty label="Photo" ctx={ctx} minHeight={160} />
               )}
-              <h3 className="qb-heading qb-font-heading" style={{ fontSize: "var(--qb-step-1)" }}>
+              <h3 className="qb-heading qb-font-heading" style={typeStep(1)}>
                 {href && !ctx.isEditing ? (
                   <a href={href} {...linkTarget(m.link)}>
                     {m.name}

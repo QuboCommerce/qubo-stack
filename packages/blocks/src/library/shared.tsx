@@ -10,6 +10,10 @@ export const typeSize = (step: string | number) => {
   return `var(--qb-step-${n < 0 ? `n${-n}` : n})`;
 };
 
+/** Inline styles of a type step: its size, and the line height the theme gives it, if any. */
+export const typeStep = (step: string | number) => ({ fontSize: typeSize(step), "--qb-type-leading": stepLeadingVar(step) }) as CSSProperties;
+export const stepLeadingVar = (step: string | number) => typeSize(step).replace(/\)$/, "-leading)");
+
 /** Maps a 9-point anchor to flex alignment for a given direction. */
 export function anchorFlex(anchor: Anchor, direction: "column" | "row") {
   const [v, h] = anchorParts(anchor);

@@ -2,7 +2,7 @@ import { lumeTheme, type Theme } from "@qubo/stylekit";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { migrateDocument } from "../core";
-import { documentFontUses, registry } from "../library";
+import { blockCss, documentFontUses, registry } from "../library";
 
 const image = { url: "https://example.com/a.jpg", alt: "Room" };
 const html = (type: string, props: Record<string, unknown>, theme: Theme = lumeTheme) => {
@@ -46,6 +46,14 @@ describe("type and wrapping", () => {
     expect(html("Heading", { text: "A", size: { base: "4" } }, withLeading)).toContain("--qb-type-leading:var(--qb-step-4-leading)");
     expect(html("Text", { body: "A", size: { base: "-1", md: "4" } }, withLeading)).toContain("--qb-r-leading:var(--qb-step-n1-leading)");
     expect(html("Heading", { text: "A", size: { base: "4" } }, withoutLeading)).not.toContain("--qb-type-leading");
+  });
+
+  it("gives text at a step the line height of that step, unless the block sets its own", () => {
+    for (const cls of [".qb-prose", ".qb-intro", ".qb-quote-text"]) expect(blockCss).toMatch(new RegExp(`:where\\([^)]*\\${cls}[,)].*line-height: var\\(--qb-type-leading, inherit\\)`));
+    expect(blockCss).toContain("--qb-type-leading: var(--qb-step-1-leading)");
+    expect(blockCss).toContain(".qb-t-leading.qb-t-leading { line-height: var(--qb-t-leading); }");
+    expect(html("Process", { header: { ...registry.get("Process")!.defaults.header as object, title: "Explore", titleSize: "3" } })).toContain("font-size:var(--qb-step-3);--qb-type-leading:var(--qb-step-3-leading)");
+    expect(html("Process", {})).toContain("font-size:var(--qb-step-1);--qb-type-leading:var(--qb-step-1-leading)");
   });
 
   it("chooses wrapping and hyphens, and migrates the balance switch", () => {
