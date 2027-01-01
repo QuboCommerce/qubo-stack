@@ -66,3 +66,33 @@ describe("ScrollTop", () => {
     expect(out).toContain('data-qb-action="scroll-top"');
   });
 });
+
+describe("SocialLinks and ScrollTop looks", () => {
+  const items = [{ platform: "tiktok", url: "lume", label: "" }];
+  it("writes nothing extra while the settings are left alone", () => {
+    expect(render("SocialLinks", { items, look: "icon-label" })).not.toMatch(/data-gap|data-text-shadow|style=/);
+    expect(render("ScrollTop", {})).not.toMatch(/data-size|style=/);
+  });
+  it("takes a gap, a shadow under the names and another icon per link", () => {
+    const out = render("SocialLinks", { items: [{ ...items[0], icon: "tiktok-solid" }], look: "icon-label", gap: "md", labelShadow: "softer" });
+    expect(out).toContain("--qb-social-gap:var(--qb-gap-md)");
+    expect(out).toContain('<span data-text-shadow="softer">TikTok</span>');
+    expect(out).toContain('fill="currentColor"');
+  });
+  it("sizes the back to top button and moves it from the corner", () => {
+    const out = render("ScrollTop", { size: "lg", offset: 32 });
+    expect(out).toContain('data-size="lg"');
+    expect(out).toContain("--qb-top-offset:32px");
+  });
+});
+
+describe("ChatLauncher", () => {
+  it("shows the status line and the suggested questions that have text", () => {
+    const out = render("ChatLauncher", { status: "Online", suggestions: [{ text: "Does it hurt?" }, { text: " " }] }, { isEditing: true });
+    expect(out).toContain("<small>Online</small>");
+    expect(out.match(/<div class="qb-chat-suggestions|<li class="qb-chat-suggestions/g)).toHaveLength(1);
+    expect(out.match(/<button type="button">/g)).toHaveLength(1);
+    const plain = render("ChatLauncher", {}, { isEditing: true });
+    expect(plain).not.toMatch(/qb-chat-suggestions|<small>/);
+  });
+});

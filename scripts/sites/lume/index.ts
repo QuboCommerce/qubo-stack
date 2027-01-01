@@ -111,8 +111,8 @@ async function main() {
     return;
   }
 
-  const { welcome } = await readJson<{ welcome: string }>("assistant/messages.json");
-  const groups = { header: headerDocument(kit, shell), footer: footerDocument(shell), overlay: overlayDocument(shell, welcome) } as const;
+  const chat = await readJson<{ welcome: string; suggestions: string[] }>("assistant/messages.json");
+  const groups = { header: headerDocument(kit, shell), footer: footerDocument(shell), overlay: overlayDocument(shell, chat) } as const;
   for (const kind of ["header", "footer", "overlay"] as const) await writeDocument(scope, await ensureSectionGroup({ ...scope, userId: ids.userId }, kind), kind, groups[kind]);
 
   await writeSettings(scope, kit, shell);

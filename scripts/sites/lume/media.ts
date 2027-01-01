@@ -56,7 +56,7 @@ export async function importMedia(scope: { orgId: string; siteId: string; userId
   };
 
   for (const a of assets) {
-    // The library takes no .ico; the PNG icons cover it. MOV sources are not served live.
+    // The PNG icons cover the .ico, and every size is made from them. MOV sources are not served live.
     if (a.kind === "font" || /\.(ico|mov)$/i.test(a.file)) continue;
     const path = a.file.replace(/^public/, "");
     await add(join(roots[a.root] ?? CONTENT, a.file), [path, a.url], alts.get(path), a);

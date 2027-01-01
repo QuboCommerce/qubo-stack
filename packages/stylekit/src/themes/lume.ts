@@ -171,8 +171,7 @@ export const lumeTheme = defineTheme({
     { id: "solid", name: "Solid", radius: "md", weight: 500, shadow: "md", paddingX: 6, paddingY: 3, hover: "darken" },
     { id: "outline", name: "Outline", radius: "md", weight: 500, borderWidth: 1.7, paddingX: 6, paddingY: 3, hover: "darken" },
     { id: "plain", name: "Plain", radius: "md", weight: 500, paddingX: 6, paddingY: 3, hover: "darken" },
-    // The header draws its button at the small size, so the padding is written up.
-    { id: "header", name: "Header button", radius: "md", weight: 500, shadow: "md", paddingX: 8, paddingY: 4, hover: "darken", press: true },
+    { id: "header", name: "Header button", radius: "md", weight: 500, shadow: "md", paddingX: 6, paddingY: 3, hover: "darken", press: true },
     { id: "round", name: "Round", radius: "full", fill: "gradient", gradient: { from: { role: "secondary", alpha: 1 }, to: { role: "accent", alpha: 1 }, angle: 135 }, borderWidth: 1, borderColor: { role: "onPrimary", alpha: 0.2 }, shadow: "lift", weight: 500, hover: "lift", press: true },
   ],
   defaultButton: "shine",

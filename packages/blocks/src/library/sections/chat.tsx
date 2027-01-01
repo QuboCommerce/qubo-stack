@@ -17,7 +17,9 @@ export const ChatLauncher = defineBlock({
   keywords: ["chat", "live chat", "support", "messenger", "help", "contact"],
   fields: {
     title: text("Panel title", "Chat with us"),
+    status: text("Line under the title", ""),
     greeting: text("Greeting", "Hi! How can we help? We usually reply within a few hours.", true),
+    suggestions: f.list({ text: text("Question", "") }, { label: "Suggested questions", summary: "text", itemLabel: "Question", max: 8, default: [], description: "Shown until the first message. A tap sends the question." }),
     launcher: text("Button label (screen readers, wide screens)", "Chat with us"),
     position: f.select(["right", "left"], { label: "Position", default: "right", group: "style" }),
     askContact: f.select(
@@ -63,7 +65,8 @@ export const ChatLauncher = defineBlock({
         askContact={p.askContact}
         allowFiles={p.allowFiles}
         assistant={assistant && { ...assistant, locale: ctx.metadata.site?.locale }}
-        labels={{ ...p.labels, title: p.title, greeting: p.greeting, launcher: p.launcher }}
+        suggestions={p.suggestions.map((s) => s.text.trim()).filter(Boolean)}
+        labels={{ ...p.labels, title: p.title, status: p.status, greeting: p.greeting, launcher: p.launcher }}
       />
     );
   },

@@ -108,6 +108,7 @@ export const Text = defineBlock({
     size: f.responsive(
       f.select(
         [
+          { value: "-2", label: "Extra small" },
           { value: "-1", label: "Small" },
           { value: "0", label: "Body" },
           { value: "1", label: "Lead" },

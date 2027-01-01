@@ -78,6 +78,8 @@ export function documentFontUses(data: DocumentData | null | undefined, registry
       const weight = Number(p.weight) || base.weight;
       const italic = p.italic === "on" || (p.italic !== "off" && base.style === "italic");
       if (weight !== base.weight || italic) out.push({ role, weight, italic });
+    } else if (node.type === "SiteHeader" && Number(p.linkWeight)) {
+      out.push({ role: "body", weight: Number(p.linkWeight), italic: false });
     } else if (node.type === "Button" && isRole(p.font)) {
       const style = theme.buttons.find((b) => b.id === p.buttonStyle) ?? theme.buttons[0];
       if (style) out.push({ role: p.font, weight: style.weight, italic: theme.typeset.roles[p.font].style === "italic" });

@@ -461,6 +461,29 @@ describe("SiteHeader navigation patterns", () => {
     expect(out).toContain("Combi and pizza");
   });
 
+  it("sizes and places the logo, links and buttons only when asked", () => {
+    const cta = { ctaLabel: "Book", ctaLink: { kind: "url", value: "/book" }, ctaIcon: "calendar-check" };
+    const plain = html({ links, ...cta });
+    expect(plain).not.toMatch(/data-(logo|bar-height|sides|links-shift|corners|align|sized|weight|gap|look|icon-sized)/);
+    expect(plain.match(/qb-site-cta/g)).toHaveLength(2);
+
+    const out = html({
+      links, ...cta,
+      logoHeight: { base: 30.5, md: 22 }, logoShift: { base: { x: 3, y: -2 } }, barHeight: { base: 44 }, sideSpacing: { base: "md", lg: "sm" }, corners: "md",
+      linksAlign: "center", linksShift: { base: 0, xl: 60 }, linkWeight: "400", linkSize: { base: "inherit", lg: "-1" },
+      linkSpacing: { base: "auto", lg: "2xl", xl: "custom" }, linkSpacingPx: { base: 32, xl: 104, "2xl": 152 },
+      ctaSize: "md", ctaIconSize: { base: "lg", md: "md" }, ctaInMenu: false, menuButton: "outline", actionsSpacing: "2xs",
+    });
+    for (const [name, value] of Object.entries({
+      "logo-h": "30.5px", "logo-h-md": "22px", "logo-y": "-2px", "bar-h": "44px", "bar-px-lg": "var(--qb-gap-sm)", "nav-x-xl": "60px", "nav-weight": "400", "nav-size-lg": "var(--qb-step-n1)",
+      "nav-gap": "var(--qb-gap-md)", "nav-gap-lg": "var(--qb-gap-2xl)", "nav-gap-xl": "104px", "nav-gap-2xl": "152px", "cta-icon-md": "20px", "actions-gap": "var(--qb-gap-2xs)",
+    })) expect(out).toContain(`--qb-${name}:${value}`);
+    expect(out).toContain('data-corners="md"');
+    expect(out).toContain('data-align="center"');
+    expect(out).toMatch(/qb-site-menu-toggle" data-look="outline"/);
+    expect(out.match(/qb-site-cta/g)).toHaveLength(1);
+  });
+
   it("offers the light/dark switch only on dual themes", () => {
     expect(html({ modeSwitch: true }, woosterTheme)).toContain("data-qb-mode-toggle");
     expect(html({ modeSwitch: true })).not.toContain("data-qb-mode-toggle");
