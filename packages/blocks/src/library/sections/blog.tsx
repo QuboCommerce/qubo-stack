@@ -132,7 +132,7 @@ function PostCardView({ post, badge, options, ctx, level: Tag, wide, size = "1",
         {badge || (split && category) ? (
           <p className="qb-post-labels">
             {badge ? (
-              <span className="qb-badge qb-font-accent" data-tone="accent">
+              <span className="qb-badge qb-font-accent" data-tone="primary">
                 {badge}
               </span>
             ) : null}

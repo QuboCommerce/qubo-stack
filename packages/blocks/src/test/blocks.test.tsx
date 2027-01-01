@@ -371,7 +371,7 @@ describe("blog blocks", () => {
       const node = instantiate(registry, "PostList", { props });
       return render(node, { locale: "nl-BE", data: { [node.props.id as string]: data } });
     };
-    const badged = (html: string) => html.split("<article").slice(1).flatMap((card) => (card.includes('data-tone="accent"') ? [/<h3[^>]*>(.)/.exec(card)![1]] : []));
+    const badged = (html: string) => html.split("<article").slice(1).flatMap((card) => (card.includes('data-tone="primary"') ? [/<h3[^>]*>(.)/.exec(card)![1]] : []));
 
     it("keeps the chosen category on every page of the list", () => {
       const html = list({ limit: 1 }, { items, filter: filter("Tips"), page: { number: 2, size: 1, total: 3, path: "/blog", segment: "page", params: { category: "tips & co" } } });

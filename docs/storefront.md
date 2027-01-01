@@ -66,12 +66,15 @@ The `Booking` section (`library/sections/booking.tsx`) needs the site's `booking
 | Route | Renders |
 | --- | --- |
 | `/blog` | The `blog` template. Its first `PostList` without a category or tag is the main list: it shows all posts, newest first, `limit` per page |
+| `/blog?category=<slug>` | The main list with only that category, `noindex, follow`, also on `/blog/page/<n>?category=<slug>`. Only when the list shows category buttons (`filter: categories`); an unknown category counts as none |
 | `/blog/page/<n>` | The same template on page n, `noindex, follow`. `/blog/page/1` goes to `/blog`, a page past the end is a 404 |
 | `/blog/<slug>` | The `article` template, filled with the post. `?preview=<token>` shows a draft, never cached and `noindex` |
 
 - Code: `app/sites/[site]/blog/`, `lib/blog-page.tsx`, `lib/posts.ts`. Without the `blog` capability all three are 404.
 - Blocks (`packages/blocks/src/library/sections/blog.tsx`): `PostList`, `RelatedPosts`, `ArticleHeader`, `ArticleBody`, `ArticleGallery`. `loadBlockData` fills the lists; the post itself is `ctx.metadata.data.article`. In the editor the post blocks show a sample post.
 - `ensureBlogTemplates` (`packages/studio/src/provision.ts`) creates the two templates when the Blog feature is switched on, when the Studio lists its views and when the storefront first asks for one. An existing template is never replaced.
+- Category buttons are plain links to `/blog?category=`, so they work without a script. On other pages they lead to the blog page too. They are left out for a list with its own category or tag.
+- On a not-found page Next may draw everything in the browser, where React does not run `<script>` tags. Inline scripts therefore go through `InlineScript` (`packages/blocks/src/inline-script.tsx`).
 - A post lives in one language, so posts have no `hreflang`, and the language switch leads to `/blog` in the other language.
 - The slug `blog` is reserved: a page cannot take it.
 
@@ -244,6 +247,7 @@ and `/manifest.webmanifest` and `/app-icon/*` answer 404.
   Facebook and others the sheet says which browser to open instead.
 - `?install` at the end of any address opens the sheet, for a QR code or a link in a message.
 - An inline script sets `data-qb-display` (`standalone` or `browser`) on `<html>` before the first paint.
+- The page setting `footer: hide` leaves the site footer off one page, whatever its kind.
 - A page with kind `app` has no header, footer or index listing and stays out of the sitemap.
 - There is no service worker: the installed site needs a connection.
 
