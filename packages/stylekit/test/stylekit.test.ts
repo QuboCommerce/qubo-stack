@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  baseCss,
   builtInThemes,
   collapseMode,
   compileTheme,
@@ -477,6 +478,10 @@ describe("page frame", () => {
     expect(frameLengthPx(theme, { step: "lg" }, "gap", 1920)).toBe(48);
     expect(frameLengthPx(theme, { step: "xl" }, "radius", 900)).toBe(20);
     expect(frameLengthPx(theme, { px: 11 }, "radius", 900)).toBe(11);
+  });
+
+  it("keeps the top margin of the first section on the canvas", () => {
+    expect(baseCss).toMatch(/:where\(\[data-frame\]\) \{ display: flow-root;/);
   });
 
   it("rounds the page only where the viewport radius is set", () => {
