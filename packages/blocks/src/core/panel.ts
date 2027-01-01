@@ -47,7 +47,7 @@ export function panelPaths(fields: PanelField[], audience: Audience): string[] {
   });
 }
 
-/** Text fields whose lines are broken by hand. They are typed in the panel only, not on the page. */
+/** Text fields whose lines are broken by hand. The breaks belong to the exact words, so other words lose them. */
 export function fixedLineTexts(fields: FieldMap, props: unknown, prefix = ""): PanelField[] {
   const values = (props ?? {}) as Record<string, unknown>;
   return Object.entries(fields).flatMap(([key, def]): PanelField[] => {

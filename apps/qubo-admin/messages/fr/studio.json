@@ -1433,7 +1433,7 @@
       "changedOnly": "Afficher seulement les réglages modifiés",
       "noResults": "Aucun réglage ne correspond.",
       "nothingChanged": "Rien n’a été modifié sur ce bloc.",
-      "fixedLines": "{count, plural, one {« {field} » se modifie dans ce panneau, car ses retours à la ligne sont fixés.} other {# textes se modifient dans ce panneau, car leurs retours à la ligne sont fixés.}}",
+      "fixedLines": "{count, plural, one {« {field} » a des retours à la ligne fixés. Modifier ses mots les supprime ; vous pouvez les remettre dans Style.} other {# textes ont des retours à la ligne fixés. Modifier leurs mots les supprime ; vous pouvez les remettre dans Style.}}",
       "builder": "intégrateur",
       "changed": "Modifié",
       "off": "{label} désactivé",

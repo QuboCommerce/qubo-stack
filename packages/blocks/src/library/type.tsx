@@ -7,7 +7,7 @@ const inherit = (label = "Theme") => ({ value: "inherit", label });
 const alphas = ["90", "80", "70", "60", "50"] as const;
 const weights = ["200", "300", "400", "500", "600", "700", "800", "900"] as const;
 
-export const breaksHelp = "Choose where lines break, per screen size and language. While breaks are set, edit the text in this panel instead of on the page.";
+export const breaksHelp = "Choose where lines break, per screen size and language. On the page the breaks step aside while you type; other words start without breaks.";
 
 export const trackingField = (label = "Letter spacing") => f.responsive(f.select([inherit(), "tight", "normal", "wide", "wider", "widest"], { label, default: "inherit", display: "select", group: "style" }));
 
@@ -85,6 +85,11 @@ ${breakpointNames.map((bp, i) => `@media ${only(i)} { .qb-t-tracking-${bp}.qb-t-
 .qb-eyebrow.qb-muted { color: var(--qb-text-muted); }
 .qb-br { display: none; }
 ${breakpointNames.map((bp, i) => `@media ${only(i)} { .qb-br[data-bp~="${bp}"] { display: inline; } [data-lines~="${bp}"] { text-wrap: wrap; } }`).join("\n")}
+/* Editor only: the editable text lies invisible over its composed lines until it has focus. */
+.qb-lines { display: block; position: relative; }
+.qb-lines:not(:focus-within) > .qb-lines-edit:not(:last-child) { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+.qb-lines:not(:focus-within) > .qb-lines-edit:not(:last-child) > * { display: block; height: 100%; }
+.qb-lines:focus-within > .qb-lines-shown { display: none; }
 /* ---- end of type settings ------------------------------------------------ */
 `;
 
