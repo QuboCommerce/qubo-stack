@@ -8,7 +8,7 @@ import {
   blueprintNode,
   collectAssetIds,
   collectTranslatableStrings,
-  embedSrc,
+  embedOf,
   instantiate,
   library,
   decorRanges,
@@ -329,11 +329,11 @@ describe("puck & AI contracts", () => {
   });
 
   it("embeds are allow-listed", () => {
-    expect(embedSrc("https://www.youtube.com/watch?v=abc")).toBe("https://www.youtube-nocookie.com/embed/abc");
-    expect(embedSrc("https://youtu.be/abc")).toBe("https://www.youtube-nocookie.com/embed/abc");
-    expect(embedSrc("https://evil.example.com/x")).toBeNull();
-    expect(embedSrc("http://www.youtube.com/watch?v=abc")).toBeNull();
-    expect(embedSrc("javascript:alert(1)")).toBeNull();
+    expect(embedOf("https://www.youtube.com/watch?v=abc")?.src).toBe("https://www.youtube-nocookie.com/embed/abc");
+    expect(embedOf("https://youtu.be/abc")?.src).toBe("https://www.youtube-nocookie.com/embed/abc");
+    expect(embedOf("https://evil.example.com/x")).toBeNull();
+    expect(embedOf("http://www.youtube.com/watch?v=abc")).toBeNull();
+    expect(embedOf("javascript:alert(1)")).toBeNull();
   });
 });
 

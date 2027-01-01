@@ -775,7 +775,6 @@ export function embedOf(raw: string): { src: string; provider: string; consent: 
   }
 }
 
-export const embedSrc = (raw: string): string | null => embedOf(raw)?.src ?? null;
 
 export const Embed = defineBlock({
   name: "Embed",

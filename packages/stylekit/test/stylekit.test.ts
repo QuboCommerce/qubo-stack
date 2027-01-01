@@ -409,7 +409,7 @@ describe("surfaces", () => {
 
   it("turns the bottom waves of the Lumé theme round and leaves the top ones", () => {
     const layer = (id: string) => lumeTheme.surfaces.presets.find((s) => s.id === id)!.layers[0];
-    expect(layer("waves-full-bottom")).toMatchObject({ flip: "both" });
+    expect(layer("waves-medium-bottom")).toMatchObject({ flip: "both" });
     expect(layer("waves-full-top")).toMatchObject({ flip: "none" });
   });
 

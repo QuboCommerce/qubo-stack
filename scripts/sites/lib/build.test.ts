@@ -1,7 +1,7 @@
 /** Run from the repo root: `bun test scripts/sites`. */
 import { describe, expect, it } from "vitest";
 import { apply, outline, registry, validateDocument, type DocumentData } from "@qubo/blocks";
-import { addCommands, block, clearCommands, section } from "./build";
+import { addCommands, block, section } from "./build";
 
 const empty: DocumentData = { root: { props: { title: "Wooster" } }, content: [] };
 const chrome = (o: Record<string, unknown>) => ({ section: { entrance: "inherit", ...o } });
@@ -68,7 +68,7 @@ describe("site script builder", () => {
 
   it("rebuilds a page in one batch", () => {
     const first = apply(empty, registry, addCommands(woosterHome())).data;
-    const again = apply(first, registry, [...clearCommands(first), ...addCommands(woosterHome())]);
+    const again = apply(first, registry, [...first.content.map((n) => ({ op: "remove" as const, id: n.props.id! })), ...addCommands(woosterHome())]);
     expect(again.issues).toEqual([]);
     expect(again.data.content).toHaveLength(5);
   });

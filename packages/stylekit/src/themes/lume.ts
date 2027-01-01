@@ -7,16 +7,21 @@ type SurfaceInput = NonNullable<NonNullable<ThemeInput["surfaces"]>["presets"]>[
  * The artwork is drawn for the top edge, so the bottom one is the same drawing turned round.
  */
 const waveOpacity = { subtle: 0.25, medium: 0.3, full: 0.4 } as const;
-/** Room for the drawing where a section is lower than the artwork. */
-const waveHeights: Record<string, { base: number; lg?: number }> = { "waves-medium-top": { base: 600 }, "waves-full-top": { base: 0, lg: 500 } };
-
-const waves: SurfaceInput[] = (["subtle", "medium", "full"] as const).flatMap((level) =>
-  (["top", "bottom", "both"] as const).map((side) => ({
-    id: `waves-${level}-${side}`,
-    name: `Waves, ${level}, ${side === "both" ? "top and bottom" : side}`,
-    layers: [{ kind: "art" as const, fit: "stretch" as const, opacity: waveOpacity[level], ...(side === "bottom" ? { flip: "both" as const } : {}), ...(waveHeights[`waves-${level}-${side}`] ? { minHeight: waveHeights[`waves-${level}-${side}`] } : {}) }],
-  })),
-);
+/** The ones the pages use. `minHeight`: room for the drawing where a section is lower than the artwork. */
+const waves: SurfaceInput[] = (
+  [
+    { level: "subtle", side: "top" },
+    { level: "subtle", side: "bottom" },
+    { level: "medium", side: "top", minHeight: { base: 600 } },
+    { level: "medium", side: "bottom" },
+    { level: "full", side: "top", minHeight: { base: 0, lg: 500 } },
+    { level: "full", side: "both" },
+  ] as const
+).map(({ level, side, ...room }) => ({
+  id: `waves-${level}-${side}`,
+  name: `Waves, ${level}, ${side === "both" ? "top and bottom" : side}`,
+  layers: [{ kind: "art" as const, fit: "stretch" as const, opacity: waveOpacity[level], ...(side === "bottom" ? { flip: "both" as const } : {}), ...room }],
+}));
 
 /** The warm light of the canvas: how strong, where, and where it has faded out. */
 const fading = (alpha: number, at = { x: 50, y: 50 }, end = 70) => ({ kind: "radial" as const, at, stops: [{ paint: { role: "accent" as const, alpha }, at: 0 }, { paint: { role: "accent" as const, alpha: 0 }, at: end }] });

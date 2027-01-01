@@ -87,5 +87,3 @@ export function addCommands(sections: Block[]): Command[] {
   return out;
 }
 
-/** Commands that take every section off a page, for scripts that rebuild it from scratch. */
-export const clearCommands = (data: { content: { props: { id?: string } }[] }): Command[] => data.content.map((n) => ({ op: "remove", id: n.props.id! }));

@@ -10,8 +10,6 @@ const anchors = ["top-left", "top", "top-right", "left", "center", "right", "bot
 
 export const tuneLengthUnits = ["px", "%", "vw", "ch", "rem"] as const;
 export const tuneHeightUnits = ["px", "vh", "svh"] as const;
-export type TuneLength = { v: number; u: (typeof tuneLengthUnits)[number] };
-export type TuneHeight = { v: number; u: (typeof tuneHeightUnits)[number] };
 
 /** Bounds of every numeric key; the schema and the editor both read this. */
 export const tuneBounds = {
@@ -55,7 +53,6 @@ export const tuneSchema = z.strictObject({
 });
 export type Tune = z.infer<typeof tuneSchema>;
 export type TuneKey = keyof Tune;
-export const tuneKeys = Object.keys(tuneSchema.shape) as TuneKey[];
 
 export type TuneValue = { base: Tune } & { [K in Exclude<Breakpoint, "base">]?: Tune };
 

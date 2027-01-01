@@ -205,7 +205,6 @@ export const TypeScaleSchema = z.object({
   mode: z.enum(["fluid", "steps"]).default("fluid"),
   steps: z.partialRecord(z.enum(typeStepKeys), responsiveSchema(z.number().min(6).max(400)).extend({ lineHeight: z.number().min(0.8).max(2.4).optional() })).default({}),
 });
-export type TypeScale = z.infer<typeof TypeScaleSchema>;
 
 export const TypesetSchema = z.object({
   fonts: z.array(FontSchema).min(1),
@@ -330,7 +329,6 @@ export type Frame = z.infer<typeof FrameSchema>;
 // ---------------------------------------------------------------- buttons ---
 
 export const buttonStyleSizes = ["md", "xl", "2xl"] as const;
-export type ButtonStyleSize = (typeof buttonStyleSizes)[number];
 
 /**
  * A named visual recipe. Colours come from the scheme the button sits in
@@ -472,7 +470,6 @@ export const introIcons = ["auto", "logo", "logoInverse", "mark"] as const;
 export const introFrequencies = ["session", "visit", "load"] as const;
 /** What ends the opening stage of a staged intro. `timer` is `hold`, `interaction` a scroll, swipe, key or tap. */
 export const introEnds = ["timer", "interaction", "media-end"] as const;
-export type IntroEnd = (typeof introEnds)[number];
 export const introBrandExits = ["none", "fly-up", "fade"] as const;
 /** How the page comes in under the leaving cover. */
 export const introContentEnters = ["none", "rise"] as const;
@@ -643,7 +640,6 @@ export const builtInGradients: z.input<typeof GradientSchema>[] = [
 ];
 
 export const blendModes = ["normal", "overlay", "soft-light", "multiply", "screen"] as const;
-export type BlendMode = (typeof blendModes)[number];
 
 /** Where an art layer sits, same names as a block's anchor field. */
 export const surfaceAnchors = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"] as const;
