@@ -1224,7 +1224,7 @@ unchanged. Each block spreads `nodeRoot(ctx)`, or `slotRoot(ctx)` when its root 
 sections get it in `SectionChrome`. Blocks are registered with Puck `inline: true`, so the
 canvas has no wrapper and the root is the layout item in both modes. A new block must attach
 the handle on every render path, or it cannot be selected. `nodeCss` compiles tuned nodes into
-one `<style data-qb-nodes>` per document. The Apprentice (the Studio assistant) must pass `deny: ["css"]`.
+one `<style data-qb-nodes>` per document. Qubit (the Studio assistant, in the Composer) must pass `deny: ["css"]`.
 
 ### 72. Page frame and layered surfaces (2026-12-30)
 
