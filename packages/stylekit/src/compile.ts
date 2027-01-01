@@ -164,16 +164,20 @@ function effectDeclarations(e: Effect): string[] {
  * near white on light grounds, a raised tint of the ground on dark ones.
  * `--qb-ink-light` / `--qb-ink-dark` are the scheme's light and dark text
  * colours, for text that lies over a picture instead of the ground.
+ * `--qb-primary-ink-dark` is the dark one for a filled button, or the button's
+ * own text colour where the fill is too dark for it.
  */
 function toneDeclarations(theme: Theme, scheme: Scheme, mode: Mode): string[] {
   const bg = resolveRoleColor(theme, scheme, mode, "background");
   const dark = bg ? bg.l < 0.55 : mode === "dark";
+  const fill = resolveRoleColor(theme, scheme, mode, "primary");
   return [
     `--${CSS_PREFIX}-tone: ${dark ? "dark" : "light"};`,
     `--${CSS_PREFIX}-on-light: ${dark ? "none" : "block"};`,
     `--${CSS_PREFIX}-on-dark: ${dark ? "block" : "none"};`,
     `--${CSS_PREFIX}-ink-light: var(${roleVar(dark ? "heading" : "background")});`,
     `--${CSS_PREFIX}-ink-dark: var(${roleVar(dark ? "background" : "heading")});`,
+    `--${CSS_PREFIX}-primary-ink-dark: var(${fill && fill.l > 0.7 ? `--${CSS_PREFIX}-ink-dark` : roleVar("onPrimary")});`,
     `--${CSS_PREFIX}-blend-plate: ${dark ? `color-mix(in oklch, var(${roleVar("heading")}) 86%, var(${roleVar("background")}))` : "transparent"};`,
     `--${CSS_PREFIX}-glow: ${dark ? `color-mix(in oklab, var(${roleVar("heading")}) 18%, var(${roleVar("background")}))` : `color-mix(in oklab, #fff 85%, var(${roleVar("background")}))`};`,
   ];

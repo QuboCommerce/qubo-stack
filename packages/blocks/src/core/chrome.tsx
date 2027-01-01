@@ -1,3 +1,4 @@
+import { frameLength } from "@qubo/stylekit";
 import { imgSource } from "./image";
 import type { CSSProperties, ReactNode } from "react";
 import { nodeRoot, resolveMedia, type BlockContext } from "./context";
@@ -35,6 +36,21 @@ export const sectionChromeFields = {
       bottom: f.toggle({ label: "Round the bottom", default: true }),
     },
     { label: "Card corners", group: "layout" },
+  ),
+  radius: f.responsive(f.length("radius", { label: "Card corner size", empty: "Theme", group: "layout", default: null })),
+  gutter: f.select(
+    [
+      { value: "inherit", label: "Theme" },
+      { value: "none", label: "None" },
+    ],
+    { label: "Card side space", description: "None lets this card run to the edges of the page.", default: "inherit", group: "layout" },
+  ),
+  join: f.select(
+    [
+      { value: "none", label: "No" },
+      { value: "previous", label: "To the card above" },
+    ],
+    { label: "Join", description: "Closes the gap and squares the corners between two cards, so they read as one. Give both the same color scheme; a surface or picture still belongs to its own section.", default: "none", group: "layout" },
   ),
   clip: f.toggle({ label: "Clip to the card", description: "Turn off to let artwork reach outside a card.", default: true, group: "layout" }),
   background: f.group(
@@ -169,6 +185,7 @@ export function SectionChrome({
   const responsive = responsiveStyle({
     "section-pt": mapResponsive(v.spacingTop, spaceVar),
     "section-pb": mapResponsive(v.spacingBottom, spaceVar),
+    ...(card ? { "section-radius": mapResponsive(v.radius, (r) => (r ? frameLength(r, "radius") : undefined)) } : {}),
     ...(steppedWidth
       ? {
           container: mapResponsive(v.width, (w) => containers[w]),
@@ -191,6 +208,8 @@ export function SectionChrome({
       data-scheme={v.scheme || (card ? ctx.metadata.theme?.defaultScheme : undefined) || undefined}
       data-shape={shape === "band" ? undefined : shape}
       data-corners={card ? roundedSides(v.corners) : undefined}
+      data-gutter={card && v.gutter === "none" ? "none" : undefined}
+      data-join={(card && v.join === "previous") || undefined}
       data-clip={(card && v.clip !== false) || undefined}
       data-width={steppedWidth ? undefined : v.width.base}
       data-entrance={v.entrance === "inherit" ? undefined : v.entrance}

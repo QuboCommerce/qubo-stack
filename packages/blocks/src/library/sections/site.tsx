@@ -489,6 +489,7 @@ export const SiteHeader = defineSection({
         data-hide-on-scroll={(hideOnScroll && stays && !still) || undefined}
         data-entrance={entrance === "drop" && !still ? "drop" : undefined}
         data-tone={ink}
+        data-page-tone={ctx.metadata.headerTone}
         data-stacked={(stacked && (pattern === "bar" || pattern === "bar-mega")) || undefined}
         data-collapse={inline ? "auto" : "always"}
         data-collapse-at={ownStep}

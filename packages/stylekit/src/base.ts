@@ -7,12 +7,13 @@ const hiddenRanges = [
   ["tablet", "(min-width: 768px) and (max-width: 1023px)"],
   ["desktop", "(min-width: 1024px)"],
 ] as const;
+const apart = `${card}:where(:not([data-join]))`;
 /** Cards that follow each other keep a gap; a section hidden at a width does not count as a neighbour there. */
 const cardGaps = [
-  `${card} + ${card} { ${gap} }`,
+  `${card} + ${apart} { ${gap} }`,
   ...hiddenRanges.map(([device, query]) => {
     const hidden = `[data-hide-${device}="true"]`;
-    return `@media ${query} { ${card}${hidden} + ${card} { margin-top: 0; } ${card} + ${hidden} + ${card} { ${gap} } }`;
+    return `@media ${query} { ${card}${hidden} + ${card} { margin-top: 0; } ${card} + ${hidden} + ${apart} { ${gap} } }`;
   }),
 ].join("\n");
 
@@ -203,11 +204,16 @@ ${["display", "heading", "body", "accent", "mono"]
 [data-page-kind="app"] { box-sizing: border-box; padding-block: var(--${p}-safe-top, 0px) var(--${p}-safe-bottom, 0px); }
 .${p}-section[data-shape="card"] {
   margin-inline: var(--${p}-frame-gutter, var(--${p}-gap-sm));
-  border-radius: var(--${p}-frame-card-radius, var(--${p}-radius-xl));
+  border-radius: var(--${p}-section-radius, var(--${p}-frame-card-radius, var(--${p}-radius-xl)));
   box-shadow: var(--${p}-frame-card-shadow, none);
 }
 .${p}-section[data-corners="top"], .${p}-section[data-corners="none"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .${p}-section[data-corners="bottom"], .${p}-section[data-corners="none"] { border-top-left-radius: 0; border-top-right-radius: 0; }
+${card}[data-gutter="none"] { margin-inline: 0; }
+/* Joined cards: no corners where they meet, and the lower one's shadow stays off the upper one. */
+${card}:has(+ ${card}[data-join]) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+${card} + ${card}[data-join] { border-top-left-radius: 0; border-top-right-radius: 0; }
+${card} + ${card}[data-join][data-clip] { clip-path: inset(0 -100vmax -100vmax); }
 /* \`clip\`, not \`hidden\`: a scroll container would break sticky children and view() timelines. */
 .${p}-section[data-clip] { overflow: clip; }
 .${p}-section[data-shape="card"] > :is(.${p}-section-bg, .${p}-section-gradient, .${p}-effect) { border-radius: inherit; }

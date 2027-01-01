@@ -807,6 +807,8 @@ ${stepRules("nav-x", {}, (x) => `.qb-site-header[data-links-shift]:not([data-pat
 .qb-site-header[data-tone] .qb-site-nav-list > li > .qb-site-dropdown > summary,
 .qb-site-header[data-tone] > .qb-site-actions > :is(.qb-site-icon, .qb-site-search, .qb-site-account),
 .qb-site-header[data-tone] > .qb-site-actions > .qb-site-lang a { color: var(--qb-site-ink); }
+.qb-site-header[data-tone] > .qb-site-actions > .qb-site-lang a + a { border-color: color-mix(in oklab, var(--qb-site-ink) 45%, transparent); }
+.qb-site-header[data-page-tone="dark"] > .qb-site-actions > .qb-site-cta { --qb-btn-fg: var(--qb-primary-ink-dark); }
 .qb-site-header[data-tone] > .qb-site-actions > .qb-site-search { border-color: color-mix(in oklab, var(--qb-site-ink) 45%, transparent); }
 .qb-site-header[data-tone] .qb-site-nav-list > li > a:hover,
 .qb-site-header[data-tone] .qb-site-nav-list > li > .qb-site-dropdown > summary:hover,

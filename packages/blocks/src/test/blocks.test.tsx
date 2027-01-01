@@ -172,6 +172,14 @@ describe("rendering", () => {
       expect(tag(cards, "SiteHeader", { shape: "bare" })).toContain('data-shape="bare"');
     });
 
+    it("lets one card choose its corners, its side space and to join the card above", () => {
+      expect(tag(cards, "Hero")).not.toMatch(/section-radius|data-gutter|data-join/);
+      const own = { radius: { base: { px: 12 } }, gutter: "none", join: "previous" };
+      expect(tag(cards, "Hero", own)).toMatch(/data-gutter="none" data-join="true".*--qb-section-radius:12px/);
+      expect(tag(cards, "Hero", { ...own, shape: "band" })).not.toMatch(/section-radius|data-gutter|data-join/);
+      expect(tag(cards, "Hero", { radius: { base: null, lg: { step: "lg" } } })).toMatch(/--qb-r-section-radius:initial.*--qb-r-section-radius-lg:var\(--qb-radius-lg\)/);
+    });
+
     it("gives a card the default scheme so the canvas never shows through it", () => {
       expect(tag(cards, "Hero")).toContain(`data-scheme="${cards.defaultScheme}"`);
       expect(tag(cards, "Hero", { shape: "bare" })).not.toContain("data-scheme");
@@ -539,6 +547,8 @@ describe("SiteHeader navigation patterns", () => {
   it("lets a page choose the header's text colour", () => {
     expect(at({ tone: "light" }, {})).toContain('data-tone="light"');
     expect(at({ tone: "light" }, { headerTone: "dark" })).toContain('data-tone="dark"');
+    expect(at({ tone: "light" }, { headerTone: "dark" })).toContain('data-page-tone="dark"');
+    expect(at({ tone: "dark" }, {})).not.toContain("data-page-tone");
     expect(at({}, {})).not.toContain("data-tone");
   });
 
