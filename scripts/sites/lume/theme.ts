@@ -7,7 +7,7 @@ type Fonts = NonNullable<NonNullable<ThemeInput["typeset"]>["fonts"]>;
 
 /** Phone and wide artwork per surface; other surfaces have none. */
 function artwork(kit: MediaKit, surface: string) {
-  const name = surface === "sheet" ? "subtle-both" : surface.match(/^waves-(.+)$/)?.[1];
+  const name = surface === "sheet" ? "subtle-both" : surface.match(/^waves-(.+?)(?:-light)?$/)?.[1];
   return name ? { media: kit.get(`art/wave-${name}-mobile.svg`), mediaWide: kit.get(`art/wave-${name}-desktop.svg`) } : null;
 }
 

@@ -40,10 +40,12 @@ describe("picture frame", () => {
 describe("type and wrapping", () => {
   const withLeading = { ...lumeTheme, typeset: { ...lumeTheme.typeset, scale: { ...lumeTheme.typeset.scale, steps: { ...lumeTheme.typeset.scale.steps, "4": { base: 30, lineHeight: 1.2 } } } } } as Theme;
 
+  const withoutLeading = { ...lumeTheme, typeset: { ...lumeTheme.typeset, scale: { ...lumeTheme.typeset.scale, steps: {} } } } as Theme;
+
   it("uses the line height of the step only in a theme that has one", () => {
     expect(html("Heading", { text: "A", size: { base: "4" } }, withLeading)).toContain("--qb-type-leading:var(--qb-step-4-leading)");
     expect(html("Text", { body: "A", size: { base: "-1", md: "4" } }, withLeading)).toContain("--qb-r-leading:var(--qb-step-n1-leading)");
-    expect(html("Heading", { text: "A", size: { base: "4" } })).not.toContain("--qb-type-leading");
+    expect(html("Heading", { text: "A", size: { base: "4" } }, withoutLeading)).not.toContain("--qb-type-leading");
   });
 
   it("chooses wrapping and hyphens, and migrates the balance switch", () => {
