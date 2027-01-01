@@ -53,6 +53,7 @@ export function headerDocument(kit: MediaKit, shell: Shell): DocumentData {
         ctaIconSize: { base: "lg", md: "md" },
         ctaMobile: "icon",
         ctaHideOnTarget: true,
+        ctaInMenu: false,
         sheet: { width: { base: { v: 75, u: "vw" }, sm: { v: 384, u: "px" } }, radius: "custom", radiusPx: 32, scheme: "cream", surface: "sheet", blur: 12, showLogo: true, itemEntrance: "stagger", activeStyle: "pill" },
         section: { scheme: "header", width: "full", spacingTop: { base: "md", lg: "sm", xl: "lg" }, spacingBottom: { base: "md", lg: "sm", xl: "lg" }, anchorId: "header" },
       },
