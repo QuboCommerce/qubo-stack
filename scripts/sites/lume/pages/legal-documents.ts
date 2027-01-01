@@ -15,19 +15,29 @@ const withoutTables = (html: string) =>
     return rows.map(([name, ...rest]) => box(`<p><strong>${name}</strong></p><p>${rest.map((cell, i) => `${head[i + 1]}: ${cell}`).join("<br>")}</p>`)).join("\n");
   });
 
-/** The live page puts an emoji beside a title and a text; here they are one paragraph. */
-const withIcons = (html: string) =>
-  html.replace(/<p>(\p{Extended_Pictographic}\uFE0F?)<\/p>\n<p>([^\n]*)<\/p>(?:\n<p>([^\n]*)<\/p>)?/gu, (_, icon, title, text) =>
-    text && title.length < 40 ? box(`<p>${icon} <strong>${title}</strong><br>${text}</p>`) : `${box(`<p>${icon} ${title}</p>`)}${text ? `\n<p>${text}</p>` : ""}`);
+const icon = String.raw`\p{Extended_Pictographic}\uFE0F?`;
 
-/** Company details come as a label and a value in separate paragraphs. */
-const asDetails = (html: string) =>
-  html.replace(/<h2>.*?<\/h2>\n(?:<p>.*?<\/p>\n?)+/g, (part) => {
-    const lines = [...part.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]!);
-    const note = lines.length % 2 ? lines.pop() : undefined;
-    const pairs = lines.flatMap((label, i) => (i % 2 ? [] : [`<p>${label}<br><strong>${lines[i + 1]}</strong></p>`]));
-    return `${box(part.slice(0, part.indexOf("\n")) + pairs.join(""))}\n${note ? box(`<p>${note}</p>`) : ""}`;
-  });
+/** The live page puts an emoji beside a title and a text, in a box. A paragraph that opens with a bold label or an emoji is a box too. */
+const withBoxes = (html: string) =>
+  html
+    .replace(new RegExp(`<p>(${icon})</p>\\n<p>([^\\n]*)</p>(?:\\n<p>([^\\n]*)</p>)?`, "gu"), (_, emoji, title, text) =>
+      text && title.length < 40 ? box(`<p>${emoji} <strong>${title}</strong></p><p>${text}</p>`) : `${box(`<p>${emoji} ${title}</p>`)}${text ? `\n<p>${text}</p>` : ""}`)
+    .replace(new RegExp(`<h3>(${icon}[^\\n]*)</h3>\\n<p>([^\\n]*)</p>`, "gu"), (_, title, text) => box(`<p><strong>${title}</strong></p><p>${text}</p>`))
+    .replace(new RegExp(`^<p>(?:<strong>[^<]*:</strong>|${icon} )[^\\n]*</p>$`, "gmu"), box)
+    .replace(/^(?:<p>[^\n]*<\/p>\n)+(?=<h2>)/, (intro) => `${box(intro.trim().replaceAll("\n", ""))}\n`);
+
+/** Company details come as a label and a value in separate paragraphs, an address as three lines. */
+const asDetails = (html: string) => {
+  const parts = [...html.matchAll(/(<h2>.*?<\/h2>)\n((?:<p>.*?<\/p>\n?)+)/g)];
+  return parts
+    .map(([, title, text], i) => {
+      const lines = [...text!.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]!);
+      const note = i === parts.length - 1 && lines.length % 2 ? box(`<p>${lines.pop()}</p>`) : "";
+      const details = lines.length % 2 ? `<p><strong>${lines.join("<br>")}</strong></p>` : lines.flatMap((label, n) => (n % 2 ? [] : [`<p>${label}<br><strong>${lines[n + 1]}</strong></p>`])).join("");
+      return `${box(title + details)}\n${note}`;
+    })
+    .join("");
+};
 
 const contactBox = (html: string) => html.replace(/(?:<p>[^\n]*<\/p>\n?){4}$/, (lines) => (lines.includes("mailto:") && lines.includes("tel:") ? box(lines.trim().replaceAll("\n", "")) : lines));
 
@@ -41,8 +51,7 @@ async function body({ id, file }: LegalDocument): Promise<Block[]> {
     const [, before, small, after] = /^(.*<strong>10\.1<\/strong>[^\n]*\n)(<p>[^\n]*<\/p>)\n(.*)$/s.exec(aside)!;
     return [text(before!.trim()), text(small!, { size: "-1", leading: "inherit" }), text(contactBox(after!))];
   }
-  const boxed = withIcons(withoutTables(html)).replace(/<h3>(\p{Extended_Pictographic}[^\n]*)<\/h3>\n<p>([^\n]*)<\/p>/gu, (_, title, explanation) => box(`<p><strong>${title}</strong></p><p>${explanation}</p>`));
-  return [text(contactBox(boxed))];
+  return [text(withBoxes(contactBox(withoutTables(html))))];
 }
 
 /** One tab: the document's title, what it is, its date and its text. `updated` is the live label before the date. */
