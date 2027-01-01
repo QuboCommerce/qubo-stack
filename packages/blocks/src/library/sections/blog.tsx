@@ -1,9 +1,10 @@
 import { Fragment, type CSSProperties } from "react";
-import { defineSection, f, imgSource, linkTarget, resolveBodyLinks, resolveLink, textOf, type BlockContext, type RenderMetadata } from "../../core";
+import { defineSection, f, imgSource, linkTarget, resolveBodyLinks, resolveLink, responsiveStyle, textOf, type BlockContext, type RenderMetadata } from "../../core";
 import { blogWords } from "../blog-words";
 import { measures } from "../elements";
 import { IconGlyph } from "../icons";
-import { aspectOptions, gap, typeStep } from "../shared";
+import { changeProps, cornersCss, cornersField, cornersFromStep } from "../frame";
+import { aspectOptions, cx, gap, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 import { GalleryImages } from "./lists";
 import { Pagination, type ListPage } from "./more";
@@ -423,22 +424,25 @@ export const ArticleGallery = defineSection({
   icon: "images",
   requires: ["blog"],
   keywords: ["blog", "article", "photos", "lightbox"],
+  version: 3,
+  migrate: { 3: changeProps({ radius: cornersFromStep }) },
   fields: {
     header: header({ title: "", align: "start" }),
     columns: columnsField(2, 3, 3),
     aspect: f.select(aspectOptions, { label: "Image ratio", default: "4/3", group: "style" }),
-    radius: f.select(["none", "sm", "md", "lg", "xl"], { label: "Corners", default: "md", group: "style" }),
+    radius: cornersField("md"),
     lightbox: f.toggle({ label: "Open images in a lightbox", default: true, group: "advanced" }),
   },
   chrome: { spacingTop: { base: "md" }, spacingBottom: { base: "md" } },
   render: ({ header: h, columns, aspect: ratio, radius, lightbox }, ctx) => {
     const view = article(ctx);
-    const style = { ...colsStyle(columns, "xs"), "--qb-media-aspect": ratio, "--qb-media-radius": `var(--qb-radius-${radius})` } as CSSProperties;
+    const corners = responsiveStyle({ "media-radius": cornersCss(radius) });
+    const style = { ...colsStyle(columns, "xs"), "--qb-media-aspect": ratio, ...corners.style } as CSSProperties;
     if (view?.sample)
       return (
         <>
           <SectionHeader value={h} ctx={ctx} />
-          <ul className="qb-grid qb-gallery" style={style}>
+          <ul className={cx("qb-grid qb-gallery", corners.className)} style={style}>
             {[0, 1, 2].map((i) => (
               <li key={i}>
                 <span className="qb-media-placeholder" aria-hidden="true" />
@@ -451,7 +455,7 @@ export const ArticleGallery = defineSection({
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
-        <GalleryImages items={view.post.gallery.map((media) => ({ media }))} layout="grid" style={style} lightbox={lightbox} ctx={ctx} />
+        <GalleryImages items={view.post.gallery.map((media) => ({ media }))} layout="grid" className={corners.className} style={style} lightbox={lightbox} ctx={ctx} />
       </>
     );
   },

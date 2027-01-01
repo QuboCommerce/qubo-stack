@@ -28,8 +28,7 @@ export function headerDocument(kit: MediaKit, shell: Shell): DocumentData {
         indicator: "underline-slide",
         separators: true,
         linkShadow: "nav",
-        linkSpacing: { base: "md", lg: "xl", xl: "custom" },
-        linkSpacingPx: { base: 32, xl: 105, "2xl": 153 },
+        linkSpacing: { base: { step: "md" }, lg: { step: "xl" }, xl: { px: 105 }, "2xl": { px: 153 } },
         linkWeight: "400",
         // Centred in the room between the logo and the button, then moved to where the live bar has them.
         linksAlign: "center",
@@ -54,7 +53,7 @@ export function headerDocument(kit: MediaKit, shell: Shell): DocumentData {
         ctaMobile: "icon",
         ctaHideOnTarget: true,
         ctaInMenu: false,
-        sheet: { width: { base: { v: 75, u: "vw" }, sm: { v: 384, u: "px" } }, radius: "custom", radiusPx: 32, scheme: "cream", surface: "sheet", blur: 12, showLogo: true, itemEntrance: "stagger", activeStyle: "pill" },
+        sheet: { width: { base: { v: 75, u: "vw" }, sm: { v: 384, u: "px" } }, radius: { px: 32 }, scheme: "cream", surface: "sheet", blur: 12, showLogo: true, itemEntrance: "stagger", activeStyle: "pill" },
         section: { scheme: "header", width: "full", spacingTop: { base: "md", lg: "sm", xl: "lg" }, spacingBottom: { base: "md", lg: "sm", xl: "lg" }, anchorId: "header" },
       },
       { "sheet.footer": [block("Button", { label: shell.menuButton, link: { kind: "action", value: "install-app" }, buttonStyle: "shine", size: "sm", fullWidth: true })] },

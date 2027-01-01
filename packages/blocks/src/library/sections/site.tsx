@@ -1,8 +1,8 @@
 import { imgSource } from "../../core";
-import { breakpointNames, breakpoints } from "@qubo/stylekit";
+import { breakpointNames, breakpoints, lengthCss, type LengthValue } from "@qubo/stylekit";
 import type { CSSProperties } from "react";
 import {
-  cameFromSite, currentLink, defineSection, f, linkTarget, localHref, mapResponsive, resolveLink, resolveMedia, spaceStepNames, stepVars, SurfaceLayers, textOf, valueAt,
+  cameFromSite, currentLink, defineSection, f, linkTarget, localHref, mapResponsive, resolveLink, resolveMedia, spaceStepNames, stepVars, SurfaceLayers, textOf, toResponsive, valueAt,
   type BlockContext, type LinkValue, type Responsive,
 } from "../../core";
 import { InlineScript } from "../../inline-script";
@@ -100,24 +100,13 @@ export const menuPanelKind = (pattern: HeaderPattern, menu: MenuPanelKind): Menu
 const menuIdOf = (id: string) => `qb-menu-${(id || "site").replace(/[^\w-]/g, "")}`;
 
 type Indicator = "none" | "underline" | "underline-slide";
-type ListLook = { indicator: Indicator; separators: boolean; shadow: string; spacing: Responsive<string>; spacingPx: Responsive<number>; align: string; weight: string; size: Responsive<string> };
+type ListLook = { indicator: Indicator; separators: boolean; shadow: string; spacing: Responsive<LengthValue | null>; align: string; weight: string; size: Responsive<string> };
 
 /** True when any step says something else than the setting's standard value. */
 const differs = <T,>(value: Responsive<T>, standard: T) => breakpointNames.some((bp) => value[bp] !== undefined && value[bp] !== standard);
 
-/** The gap between links at every step that changes it: a theme step, or the header's own size. */
-const linkGaps = ({ spacing, spacingPx }: ListLook) =>
-  Object.fromEntries(
-    breakpointNames
-      .filter((bp) => bp === "base" || spacing[bp] !== undefined || spacingPx[bp] !== undefined)
-      .map((bp) => {
-        const s = valueAt(spacing, bp);
-        return [bp, s === "custom" ? `${valueAt(spacingPx, bp)}px` : `var(--qb-gap-${s === "auto" ? "md" : s})`];
-      }),
-  ) as Responsive<string>;
-
 function DesktopList({ links, mega, name, look, ctx }: { links: NavItem[]; mega: boolean; name: string; look: ListLook; ctx: BlockContext }) {
-  const spaced = differs(look.spacing, "auto");
+  const spaced = differs(look.spacing, null);
   const sized = differs(look.size, "inherit");
   const styled = look.indicator !== "none";
   return (
@@ -132,7 +121,7 @@ function DesktopList({ links, mega, name, look, ctx }: { links: NavItem[]; mega:
       style={
         spaced || sized || look.weight !== "inherit"
           ? ({
-              ...(spaced ? stepVars("nav-gap", linkGaps(look)) : {}),
+              ...(spaced ? stepVars("nav-gap", mapResponsive(look.spacing, (v) => (v ? lengthCss(v, "gap") : gap("md")))) : {}),
               ...(sized ? stepVars("nav-size", mapResponsive(look.size, (s) => (s === "inherit" ? "inherit" : typeSize(s)))) : {}),
               ...(look.weight === "inherit" ? {} : { "--qb-nav-weight": look.weight }),
             } as CSSProperties)
@@ -232,12 +221,7 @@ const sheetFields = {
     { label: "Width", min: 1, max: 2000, default: 26, unit: "rem" },
     { description: "Left and right sheets. px and rem always leave a strip of the page visible." },
   ),
-  radius: f.select([{ value: "auto", label: "Standard" }, "none", "sm", "md", "lg", "xl", { value: "custom", label: "Own size" }], {
-    label: "Corners",
-    default: "auto",
-    description: "Rounds the side that faces the page.",
-  }),
-  radiusPx: f.number({ label: "Own corner size", unit: "px", min: 0, max: 80, default: 32 }),
+  radius: f.length("radius", { label: "Corners", empty: "Standard", description: "Rounds the side that faces the page." }),
   scheme: f.scheme({ label: "Color scheme" }),
   surface: f.preset("surface", { label: "Surface", description: "Theme surface painted over the sheet. With blur, a surface with a strong gradient replaces the sheet's own colour." }),
   blur: f.number({ label: "Blur the page behind", unit: "px", min: 0, max: 40, default: 0, description: "Makes the sheet slightly see-through." }),
@@ -264,6 +248,29 @@ function sheetGround(surface: string, blur: number, ctx: BlockContext): "surface
   return covers ? "surface" : "glass";
 }
 
+/** Migration: the space between links and the corners of the sheet each had a list of steps and, for "Own size", a number of its own. */
+function headerLengths(old: Record<string, unknown>): Record<string, unknown> {
+  const { linkSpacing, linkSpacingPx, sheet, ...props } = toResponsive("linkSpacing", "linkSpacingPx")(old) as Record<string, unknown> & {
+    linkSpacing?: Responsive<string>;
+    linkSpacingPx?: Responsive<number>;
+    sheet?: { radius?: string; radiusPx?: number };
+  };
+  const length = (step: string, px = 32) => (step === "auto" ? null : step === "custom" ? { px } : { step });
+  const own = linkSpacingPx ?? { base: 32 };
+  const next: Record<string, unknown> = { ...props };
+  if (linkSpacing)
+    next.linkSpacing = Object.fromEntries(
+      breakpointNames
+        .filter((bp) => linkSpacing[bp] !== undefined || (own[bp] !== undefined && valueAt(linkSpacing, bp) === "custom"))
+        .map((bp) => [bp, length(valueAt(linkSpacing, bp), valueAt(own, bp))]),
+    );
+  if (sheet) {
+    const { radius, radiusPx, ...look } = sheet;
+    next.sheet = { ...look, ...(radius === undefined ? {} : { radius: length(radius, radiusPx) }) };
+  }
+  return next;
+}
+
 /** What the block CSS does while these settings are left alone. */
 const STANDARD = { logo: 40, bar: 48 };
 
@@ -288,9 +295,10 @@ export const SiteHeader = defineSection({
   icon: "house",
   keywords: ["header", "navigation", "menu", "navbar", "logo", "mega menu", "sidebar", "drawer", "fullscreen"],
   chrome: { width: "wide", spacingTop: "xs", spacingBottom: "xs", entrance: "none" },
-  version: 3,
+  version: 4,
   migrate: {
     3: ({ sticky, ...props }) => ({ ...props, position: props.position ?? (sticky === true ? "sticky" : "static") }),
+    4: headerLengths,
   },
   fields: {
     logo: f.media({ label: "Logo" }),
@@ -369,8 +377,7 @@ export const SiteHeader = defineSection({
     ),
     separators: f.toggle({ label: "Lines between links", default: false, group: "style" }),
     linkShadow: f.preset("textShadow", { label: "Link shadow" }),
-    linkSpacing: f.responsive(f.select([{ value: "auto", label: "Standard" }, ...spaceStepNames, { value: "custom", label: "Own size" }], { label: "Space between links", default: "auto", group: "layout", display: "select" }), { label: "Space between links" }),
-    linkSpacingPx: f.responsive(f.number({ label: "Own space between links", unit: "px", min: 0, max: 240, default: 32, group: "layout" }), { label: "Own space between links" }),
+    linkSpacing: f.responsive(f.length("gap", { label: "Space between links", empty: "Standard", group: "layout" }), { label: "Space between links" }),
     linksAlign: f.select([{ value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "end", label: "Right" }], { label: "Links sit", default: "start", group: "layout", description: "Within the room between the logo and the buttons." }),
     linksShift: f.responsive(f.number({ label: "Move the links sideways", unit: "px", min: -200, max: 200, default: 0, group: "layout" }), { label: "Move the links sideways", description: "Evens out a logo and buttons of different widths." }),
     linkWeight: f.select([{ value: "inherit", label: "Standard" }, "400", "500", "600", "700"], { label: "Link weight", default: "inherit", group: "style" }),
@@ -416,7 +423,7 @@ export const SiteHeader = defineSection({
     sheet: f.group(sheetFields, { label: "Side sheet", group: "style", description: "Look of the menu when it is a side sheet. The bottom area shows in every menu." }),
   },
   render: (
-    { logo, logoDark, name, links, pattern, menu, side, megaColumns, collapseAt, stacked, position, hideOnScroll, entrance, tone, indicator, separators, linkShadow, linkSpacing, linkSpacingPx, linksAlign, linksShift, linkWeight, linkSize, logoHeight, logoShift, barHeight, sideSpacing, corners, menuButton, menuButtonSize, actionsSpacing, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink, ctaIcon, ctaStyle, ctaSize, ctaIconSize, ctaMobile, ctaInMenu, ctaHideOnTarget, sheet },
+    { logo, logoDark, name, links, pattern, menu, side, megaColumns, collapseAt, stacked, position, hideOnScroll, entrance, tone, indicator, separators, linkShadow, linkSpacing, linksAlign, linksShift, linkWeight, linkSize, logoHeight, logoShift, barHeight, sideSpacing, corners, menuButton, menuButtonSize, actionsSpacing, showSearch, searchPlaceholder, showAccount, accountLabel, showCart, languageSwitch, modeSwitch, modeLabel, ctaLabel, ctaLink, ctaIcon, ctaStyle, ctaSize, ctaIconSize, ctaMobile, ctaInMenu, ctaHideOnTarget, sheet },
     ctx,
   ) => {
     const locales = ctx.metadata.locales ?? [];
@@ -446,7 +453,6 @@ export const SiteHeader = defineSection({
     const ink = ctx.metadata.headerTone ?? (tone === "auto" ? undefined : tone);
     const isSheet = panel === "sheet";
     const ground = isSheet ? sheetGround(sheet.surface, sheet.blur, ctx) : undefined;
-    const corner = sheet.radius === "custom" ? `${sheet.radiusPx}px` : sheet.radius === "auto" ? undefined : sheet.radius === "none" ? "0px" : `var(--qb-radius-${sheet.radius})`;
     const ctaHref = resolveLink(ctaLink, ctx.metadata);
     const phoneCta = ctaMobile === "icon" && !ctaIcon ? "full" : ctaMobile;
     const ctaIcons = differs(ctaIconSize as Responsive<CtaIconSize>, "auto");
@@ -505,7 +511,7 @@ export const SiteHeader = defineSection({
         <Brand logo={logo} logoDark={logoDark} name={siteName} ctx={ctx} />
         {inline ? (
           <nav className="qb-site-nav" aria-label="Main">
-            <DesktopList links={inBar} mega={pattern === "bar-mega"} name={`${menuId}-dd`} look={{ indicator, separators, shadow: linkShadow, spacing: linkSpacing, spacingPx: linkSpacingPx, align: linksAlign, weight: linkWeight, size: linkSize }} ctx={ctx} />
+            <DesktopList links={inBar} mega={pattern === "bar-mega"} name={`${menuId}-dd`} look={{ indicator, separators, shadow: linkShadow, spacing: linkSpacing, align: linksAlign, weight: linkWeight, size: linkSize }} ctx={ctx} />
             {indicator === "underline-slide" ? <span className="qb-site-nav-bar" aria-hidden="true" /> : null}
           </nav>
         ) : null}
@@ -568,7 +574,7 @@ export const SiteHeader = defineSection({
                 "data-active": sheet.activeStyle === "none" ? undefined : sheet.activeStyle,
                 style: {
                   ...stepVars("sheet-w", mapResponsive(sheet.width, sheetWidth)),
-                  ...(corner ? { "--qb-sheet-radius": corner } : {}),
+                  ...(sheet.radius ? { "--qb-sheet-radius": lengthCss(sheet.radius, "radius") } : {}),
                   ...(sheet.blur ? { "--qb-sheet-blur": `${sheet.blur}px` } : {}),
                 } as CSSProperties,
               }

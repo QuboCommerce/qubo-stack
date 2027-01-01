@@ -2,7 +2,8 @@ import { defineSection, f, linkTarget, mapResponsive, pageLanguage, resolveLink,
 import { bookingPlan, bookingProviders, type BookingPlan } from "../booking";
 import { consentGate } from "../consent";
 import { IconGlyph } from "../icons";
-import { cx, radiusOptions } from "../shared";
+import { changeProps, cornersCss, cornersField, cornersFromStep } from "../frame";
+import { cx } from "../shared";
 import { sizeCss, sizeField } from "../size";
 import { header, SectionHeader } from "./header";
 
@@ -52,6 +53,8 @@ export const Booking = defineSection({
   requires: ["booking"],
   icon: "calendar",
   keywords: ["appointment", "reservation", "salonized", "calendly", "schedule", "agenda"],
+  version: 3,
+  migrate: { 3: changeProps({ radius: cornersFromStep }) },
   fields: {
     header: header({ title: "Book an appointment" }),
     provider: f.select(bookingProviders, { label: "Booking tool", default: "salonized" }),
@@ -71,7 +74,7 @@ export const Booking = defineSection({
     fallbackLabel: f.text({ label: "Link text", default: "Book online", inline: false, description: "On the button, and on the link for visitors who do not load the widget." }),
     fallbackLink: f.link({ label: "Link", description: "Empty opens the booking page of the tool." }),
     height: sizeField(["px", "vh", "svh"], { label: "Height", min: 10, max: 2000, default: 800 }, { group: "layout" }),
-    radius: f.select(radiusOptions.filter((r) => r !== "full"), { label: "Corners", default: "lg", group: "style" }),
+    radius: cornersField(),
     border: f.toggle({ label: "Border", default: true, group: "style" }),
   },
   render: ({ header: h, provider, account, mode, fallbackLabel, fallbackLink, height, radius, border }, ctx) => {
@@ -81,12 +84,12 @@ export const Booking = defineSection({
     const label = fallbackLabel || plan?.name || "";
     const embeds = Boolean(plan?.frame || plan?.widget);
     const note = ctx.isEditing && mode !== "link" ? editorNote(plan, provider, mode) : null;
-    const size = responsiveStyle({ minh: mapResponsive(height, sizeCss) });
+    const size = responsiveStyle({ minh: mapResponsive(height, sizeCss), corners: cornersCss(radius) });
     return (
       <>
         <SectionHeader value={h} ctx={ctx} />
         {note || embeds ? (
-          <div className={cx("qb-booking-frame", size.className)} data-border={border || undefined} style={{ ...size.style, borderRadius: `var(--qb-radius-${radius})` }}>
+          <div className={cx("qb-booking-frame", size.className)} data-border={border || undefined} style={size.style}>
             {note ? (
               <p className="qb-booking-note">
                 <IconGlyph name="calendar" size="1.5em" />

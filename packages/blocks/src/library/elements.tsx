@@ -5,9 +5,9 @@ import { Decorated, defineBlock, f, linesAttribute, linkTarget, mapResponsive, n
 import { documentWords } from "./document-words";
 import { entranceFields, entranceStyle } from "./entrance";
 import { IconGlyph, iconNames } from "./icons";
-import { frameFields, frameStyle, toFrame, type FrameValues } from "./frame";
+import { changeProps, cornersCss, cornersField, cornersFromStep, frameFields, frameStyle, toFrame, type FrameValues } from "./frame";
 import { breaksHelp, stepLeading, typeFields, typeStyle } from "./type";
-import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
+import { alignOptions, aspectOptions, cx, Empty, gap, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
 import { VideoControls, VideoLoader, videoSources } from "./video-player";
 import { consentGate } from "./consent";
 import { sizeCss, sizeField } from "./size";
@@ -783,21 +783,23 @@ export const Embed = defineBlock({
   description: "YouTube, Vimeo, Google Maps, Spotify, Calendly, Typeform or Salonized embed (allow-listed).",
   category: "elements",
   icon: "code",
+  version: 2,
+  migrate: { 2: changeProps({ radius: cornersFromStep }) },
   fields: {
     url: f.text({ label: "URL", translatable: false, placeholder: "https://www.youtube.com/watch?v=…" }),
     title: f.text({ label: "Accessible title", default: "Embedded content" }),
     aspect: f.select(aspectOptions.filter((o) => o.value !== "auto"), { label: "Aspect ratio", default: "16/9", group: "style" }),
     height: sizeField(["px", "vh", "svh"], { label: "Height", default: 0, min: 0, max: 2000, step: 10 }, { group: "style", description: "0: the height follows the ratio." }),
-    radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
+    radius: cornersField(),
   },
   render: ({ url, title, aspect, height, radius }, ctx) => {
     const embed = embedOf(url);
     if (!embed) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
-    const { className, style: box } = responsiveStyle({
+    const { className, style } = responsiveStyle({
       aspect: mapResponsive(height, (h) => (h.v ? undefined : aspect)),
       height: mapResponsive(height, (h) => (h.v ? sizeCss(h) : undefined)),
+      corners: cornersCss(radius),
     });
-    const style = { ...box, borderRadius: `var(--qb-radius-${radius})` };
     return consentGate(
       ctx,
       { category: embed.consent, root: nodeRoot(ctx), link: { href: url, label: embed.provider }, className, style },

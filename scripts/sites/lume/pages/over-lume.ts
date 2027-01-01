@@ -40,9 +40,9 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
 
   /** A see-through tile with its icon on a paler square. */
   const card = (i: number, icon: string) =>
-    block("Container", { scheme: "canvas", surface: "tile-warm", padding: "md", radius: "lg", gap: "none" }, [
+    block("Container", { scheme: "canvas", surface: "tile-warm", padding: "md", radius: { step: "lg" }, gap: "none" }, [
       block("Stack", { gap: "none", align: "top", tune: { base: { width: full } } }, [
-        block("Container", { scheme: "canvas", surface: "tile-pale", padding: "sm", radius: "md", gap: "none", tune: { base: { width: px(64), minHeight: px(64), mb: 16 } } }, [
+        block("Container", { scheme: "canvas", surface: "tile-pale", padding: "sm", radius: { step: "md" }, gap: "none", tune: { base: { width: px(64), minHeight: px(64), mb: 16 } } }, [
           block("Icon", { icon, size: "lg", tone: "text", framed: false, tune: { base: { ml: 1, mt: 1, scale: 1.07 } } }),
         ]),
         title(values.text("h3", i), { level: "h3", size: { base: 2 }, font: "body", weight: "600", align: "center", mb: 8 }),
@@ -71,7 +71,7 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
       images: [1, 2, 3, 4, 5].map((i) => ({ image: picture(clinic.image(i)) })),
       layout: "spotlight",
       aspect: "auto",
-      radius: "xl",
+      radius: { step: "xl" },
       lightbox: true,
       css: clinicCss,
       section: { ...onLight("spot-center-soft"), spacingTop: { base: "xl", md: "2xl-3xl" }, spacingBottom: { base: "xl", md: "2xl-3xl" }, anchorId: "clinic" },

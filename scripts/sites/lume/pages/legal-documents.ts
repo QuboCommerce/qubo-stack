@@ -55,7 +55,7 @@ function details(html: string): Block[] {
     const content = lines.length % 2
       ? [text(`<p>${lines.join("<br>")}</p>`, { weight: "500" })]
       : [block("Grid", { columns: { base: 1, md: 2, lg: 2 }, gap: "sm" }, lines.flatMap((label, n) => (n % 2 ? [] : [text(`<p>${label}</p><p>${lines[n + 1]}</p>`, { weight: "500", leading: "normal" })])))];
-    return [block("Container", { scheme: "cream", surface: "panel", padding: "md", radius: "md", border: true, gap: "sm" }, [heading(name!), ...content]), ...note];
+    return [block("Container", { scheme: "cream", surface: "panel", padding: "md", radius: { step: "md" }, border: true, gap: "sm" }, [heading(name!), ...content]), ...note];
   });
 }
 

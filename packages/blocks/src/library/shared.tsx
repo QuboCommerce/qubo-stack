@@ -49,8 +49,6 @@ export const textAlign = (a: AlignOption): CSSProperties["textAlign"] => (a === 
 export const aspectRatios = ["auto", "1/1", "4/3", "3/2", "16/9", "21/9", "4/5", "3/4", "2/3", "9/16"] as const;
 export const aspectOptions = aspectRatios.map((r) => ({ value: r, label: r === "auto" ? "Original" : r.replace("/", ":") }));
 
-export const radiusOptions = ["none", "sm", "md", "lg", "xl", "full"] as const;
-
 /** `root`: the node handle, when this placeholder stands in for a whole block. */
 export function Empty({ label, ctx, minHeight = 96, root }: { label: string; ctx: { isEditing: boolean }; minHeight?: number; root?: NodeRoot }) {
   if (!ctx.isEditing) return null;

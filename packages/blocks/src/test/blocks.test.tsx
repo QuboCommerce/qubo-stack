@@ -535,7 +535,7 @@ describe("SiteHeader navigation patterns", () => {
       links, ...cta,
       logoHeight: { base: 30.5, md: 22 }, logoShift: { base: { x: 3, y: -2 } }, barHeight: { base: 44 }, sideSpacing: { base: "md", lg: "sm" }, corners: "md",
       linksAlign: "center", linksShift: { base: 0, xl: 60 }, linkWeight: "400", linkSize: { base: "inherit", lg: "-1" },
-      linkSpacing: { base: "auto", lg: "2xl", xl: "custom" }, linkSpacingPx: { base: 32, xl: 104, "2xl": 152 },
+      linkSpacing: { base: null, lg: { step: "2xl" }, xl: { px: 104 }, "2xl": { px: 152 } },
       ctaSize: "md", ctaIconSize: { base: "lg", md: "md" }, ctaInMenu: false, menuButton: "outline", actionsSpacing: "2xs",
     });
     for (const [name, value] of Object.entries({
@@ -616,7 +616,7 @@ describe("SiteHeader navigation patterns", () => {
   });
 
   it("styles the side sheet only, and keeps px and rem sheets narrower than the screen", () => {
-    const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: "custom", radiusPx: 32, blur: 12, itemEntrance: "stagger" };
+    const sheet = { ...(header.defaults as unknown as { sheet: object }).sheet, width: { base: { v: 75, u: "vw" }, md: { v: 480, u: "px" } }, radius: { px: 32 }, blur: 12, itemEntrance: "stagger" };
     const out = html({ menu: "sheet", sheet });
     expect(out).toContain("--qb-sheet-w:75vw");
     expect(out).toContain("--qb-sheet-w-md:min(480px, 88vw)");

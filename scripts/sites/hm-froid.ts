@@ -466,7 +466,7 @@ function pages(split?: Media): PageSpec[] {
             media: split ?? { alt: "" },
             mediaPosition: "end",
             mediaAspect: "3/2",
-            mediaRadius: "sm",
+            mediaRadius: { step: "sm" },
             content: [
               eyebrow("Occasions"),
               h1("Matériel horeca d'occasion, révisé et garanti"),

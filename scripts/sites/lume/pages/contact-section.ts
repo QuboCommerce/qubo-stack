@@ -92,7 +92,7 @@ export async function contactSection(slug: string, corners: Partial<Corners> = {
             ]),
           ]),
         ],
-        right: [block("Embed", { url: MAP_URL, title: `${b.line1}, ${b.postalCode} ${b.city}`, height: { base: px(320), sm: px(540), md: px(320) }, radius: "xl", tune: { base: { mt: -4 }, md: { mt: 0 } } })],
+        right: [block("Embed", { url: MAP_URL, title: `${b.line1}, ${b.postalCode} ${b.city}`, height: { base: px(320), sm: px(540), md: px(320) }, radius: { step: "xl" }, tune: { base: { mt: -4 }, md: { mt: 0 } } })],
       }),
     ],
   );

@@ -1,12 +1,13 @@
 import { imgSource } from "../../core";
 import { faqPage, JsonLd } from "../../json-ld";
 import type { CSSProperties } from "react";
-import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type BlockContext, type ResolvedMedia } from "../../core";
+import { defineSection, f, linkTarget, resolveLink, resolveMedia, responsiveStyle, textOf, type BlockContext, type ResolvedMedia } from "../../core";
 import { AccordionItems } from "../accordion";
 import { CompareSlider } from "../compare";
 import { documentWords } from "../document-words";
+import { changeProps, cornersCss, cornersField, cornersFromStep } from "../frame";
 import { IconGlyph } from "../icons";
-import { aspectOptions, cx, Empty, radiusOptions, typeStep } from "../shared";
+import { aspectOptions, cx, Empty, typeStep } from "../shared";
 import { columnsField, colsStyle, header, SectionHeader } from "./header";
 
 export const FeatureGrid = defineSection({
@@ -381,15 +382,16 @@ function GalleryPicture({ item: it, index: i, lightbox, sizes = "(min-width: 768
 }
 
 /** The gallery's image grid with its lightbox; post galleries use it too. */
-export function GalleryImages({ items, layout, style, lightbox, ctx }: {
+export function GalleryImages({ items, layout, className, style, lightbox, ctx }: {
   items: GalleryItem[];
   layout: "grid" | "masonry" | "carousel";
+  className?: string;
   style: CSSProperties;
   lightbox: boolean;
   ctx: BlockContext;
 }) {
   return (
-    <ul className={cx(layout === "carousel" ? "qb-rail" : "qb-grid", "qb-gallery")} data-layout={layout} style={style}>
+    <ul className={cx(layout === "carousel" ? "qb-rail" : "qb-grid", "qb-gallery", className)} data-layout={layout} style={style}>
       {items.map((it, i) => (
         <li key={i}>
           <GalleryPicture item={it} index={i} lightbox={lightbox} ctx={ctx} />
@@ -410,14 +412,14 @@ const ratioVar = (media: ResolvedMedia | null) => (media?.width && media.height 
  * `runtime/gallery.ts` turns the links into a switch. The frame is as tall as
  * the tallest picture needs, so switching never moves the page.
  */
-function GallerySpotlight({ items, aspect, style, lightbox, ctx }: { items: GalleryItem[]; aspect: string; style: CSSProperties; lightbox: boolean; ctx: BlockContext }) {
+function GallerySpotlight({ items, aspect, className, style, lightbox, ctx }: { items: GalleryItem[]; aspect: string; className?: string; style: CSSProperties; lightbox: boolean; ctx: BlockContext }) {
   const shown = ctx.isEditing ? items : items.filter((it) => it.media);
   if (!shown.length) return <Empty label="Add an image" ctx={ctx} minHeight={240} />;
   const ratios = shown.flatMap(({ media }) => (media?.width && media.height ? [media.width / media.height] : []));
   const frame = aspect !== "auto" ? aspect : ratios.length ? String(Math.round(Math.min(...ratios) * 1000) / 1000) : "4/3";
   const word = documentWords(ctx.metadata).image;
   return (
-    <div className="qb-spotlight" data-fit={aspect === "auto" ? "contain" : undefined} style={{ ...style, "--qb-spotlight-frame": frame } as CSSProperties}>
+    <div className={cx("qb-spotlight", className)} data-fit={aspect === "auto" ? "contain" : undefined} style={{ ...style, "--qb-spotlight-frame": frame } as CSSProperties}>
       <ul className="qb-gallery qb-spotlight-stage">
         {shown.map((it, i) => (
           <li key={i} hidden={i > 0}>
@@ -448,6 +450,8 @@ export const Gallery = defineSection({
   category: "sections",
   icon: "images",
   keywords: ["photos", "portfolio", "projects", "lightbox", "before after"],
+  version: 3,
+  migrate: { 3: changeProps({ radius: cornersFromStep }) },
   fields: {
     header: header({ title: "Our work" }),
     images: f.list(
@@ -460,15 +464,16 @@ export const Gallery = defineSection({
     layout: f.select(["grid", "masonry", "carousel", "spotlight", "before-after"], { label: "Layout", default: "grid", group: "layout" }),
     columns: columnsField(2, 3, 3),
     aspect: f.select(aspectOptions, { label: "Image ratio", default: "1/1", group: "style" }),
-    radius: f.select(radiusOptions, { label: "Corners", default: "md", group: "style" }),
+    radius: cornersField("md"),
     lightbox: f.toggle({ label: "Open images in a lightbox", default: true, group: "advanced" }),
   },
   render: ({ header: h, images, layout, columns, aspect, radius, lightbox }, ctx) => {
     const resolved = images.map((it) => ({ ...it, media: resolveMedia(it.image, ctx.metadata) }));
+    const corners = responsiveStyle({ "media-radius": cornersCss(radius) });
     const style = {
       ...colsStyle(columns, "xs"),
       "--qb-media-aspect": aspect === "auto" || layout === "masonry" ? "auto" : aspect,
-      "--qb-media-radius": `var(--qb-radius-${radius})`,
+      ...corners.style,
     } as CSSProperties;
 
     if (layout === "before-after") {
@@ -477,7 +482,7 @@ export const Gallery = defineSection({
       return (
         <>
           <SectionHeader value={h} ctx={ctx} />
-          <CompareSlider before={before.media} after={after.media} style={style} />
+          <CompareSlider before={before.media} after={after.media} className={corners.className} style={style} />
         </>
       );
     }
@@ -486,9 +491,9 @@ export const Gallery = defineSection({
       <>
         <SectionHeader value={h} ctx={ctx} />
         {layout === "spotlight" ? (
-          <GallerySpotlight items={resolved} aspect={aspect} style={style} lightbox={lightbox} ctx={ctx} />
+          <GallerySpotlight items={resolved} aspect={aspect} className={corners.className} style={style} lightbox={lightbox} ctx={ctx} />
         ) : (
-          <GalleryImages items={resolved} layout={layout} style={style} lightbox={lightbox} ctx={ctx} />
+          <GalleryImages items={resolved} layout={layout} className={corners.className} style={style} lightbox={lightbox} ctx={ctx} />
         )}
       </>
     );
