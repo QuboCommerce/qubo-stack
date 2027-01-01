@@ -51,17 +51,18 @@ const sizes: Record<Step, { size: number; line: number }> = {
   6: { size: 48, line: 48 },
 };
 
-type TitleOptions = {
+type TitleFields = {
   level?: "h1" | "h2" | "h3";
   size: Steps<Step>;
-  /** Space under the title. */
-  mb: number | Steps<number>;
   /** Number of lines, where it is not one. */
   lines?: Partial<Record<Breakpoint, number>>;
   breaks?: Parameters<typeof breaks>[1];
   tune?: Partial<Record<Breakpoint, Record<string, unknown>>>;
   [field: string]: unknown;
 };
+
+/** `mb` is the space under the title. */
+type TitleOptions = TitleFields & { mb: number | Steps<number> };
 
 /** Live line heights of a 24px title that becomes 30px. Needed where the same title has one or two lines within one step; such a title is `exact`. */
 export const exactLines = ".qb-heading { line-height: 32px; } @media (min-width: 768px) { .qb-heading { line-height: 36px; } }";
@@ -105,7 +106,7 @@ export const paragraphs = (texts: string[], fields: Record<string, unknown> = {}
 
 type Cta = {
   title: string;
-  titleFields: Omit<TitleOptions, "mb">;
+  titleFields: TitleFields;
   titleGap: number;
   text: string;
   textFields: Record<string, unknown>;
