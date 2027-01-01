@@ -279,6 +279,21 @@ the same on every TV. A portrait screen on a landscape TV gets bars at the sides
 The Studio opens these pages at the TV size. What does not fit in the height is cut off on the TV.
 Not there yet: playlists, schedules, differences per screen, playing after a restart without network.
 
+### 2.16 Content blocks: accordion, table, callout, tiles, spotlight
+
+- `AccordionItems` (`library/accordion.tsx`) is the only accordion: the `Accordion` block and the `Faq`
+  section both render through it. It is `<details>` with a shared `name`, so one closes the other without
+  a script, and the height grows in CSS where the browser has `::details-content`. The canvas shows every
+  answer open so each can be edited.
+- `Table` cells are plain text. Rich text has no tables: Puck's Tiptap build ships no table extension. On
+  phones a table scrolls in its own box, or each row becomes a card with `data-label` in front of each cell.
+- `Callout` takes its tone from the theme (`info` is the brand colour, `note` the text colour); only the
+  warning amber is a constant.
+- Tiles are a look, not a block: `Tabs` `style: tiles` keeps the tab list, `SocialLinks` `look: tiles` uses
+  the brand colours listed per platform in `library/actions.tsx`.
+- `Gallery` `layout: spotlight` links its thumbnails to the files and `runtime/gallery.ts` turns them into a
+  switch. The frame fits the tallest picture, so switching never moves the page.
+
 ## 3. Runtime decisions
 
 - **Storefront motion runtime**: CSS first (scroll-driven `animation-timeline: view()` already
