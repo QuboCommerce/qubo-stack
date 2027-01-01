@@ -80,7 +80,7 @@ export async function overLume(kit: MediaKit): Promise<DocumentData> {
             ...paragraphs(story.all("p"), { tone: "80" }),
           ]),
         ],
-        right: [block("Image", { image: picture(story.image()), radius: "lg", tune: { base: { ml: 8, mr: 8 }, sm: { ml: 128, mr: 128 }, md: { ml: 0, mr: 0 } } })],
+        right: [block("Image", { image: picture(story.image()), radius: "lg", tune: { base: { ml: 8, mr: 8, mb: -0.3 }, sm: { ml: 128, mr: 128 }, md: { ml: 0, mr: 0, mb: -0.2 }, lg: { mb: 0 } } })],
       }),
     ]),
     section("Gallery", {

@@ -138,7 +138,7 @@ export const banner = (b: Banner): Block =>
       css: `
 ${spotlight("center", b.glow)}
 ${plainWrap}
-.qb-heading { line-height: 36px; }
+.qb-heading { line-height: 36px; hyphens: manual; }
 p { line-height: 28px; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12)); }
 @media (min-width: 640px) { .qb-heading { line-height: 40px; } }
 @media (min-width: 768px) { .qb-heading { line-height: 48px; } }

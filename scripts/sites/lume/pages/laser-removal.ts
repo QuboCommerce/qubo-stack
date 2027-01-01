@@ -32,14 +32,14 @@ export async function laserRemoval(kit: MediaKit): Promise<DocumentData> {
         block("Columns", { gap: { base: "md", md: "lg" }, alignItems: "center", reverseOnMobile: true, tune: { base: { ml: 24, mr: 24 }, md: { mt: 16, mb: 16, ml: 32, mr: 32 }, lg: { width: px(936), ml: "auto", mr: "auto" } } }, {
           left: [
             block("Stack", { gap: "none", tune: { base: { width: { v: 80, u: "%" }, ml: "auto", mr: "auto", mt: 24 }, sm: { width: { v: 65, u: "%" } }, md: { width: { v: 70, u: "%" }, ml: 0, mr: 0, mt: 0 } } }, [
-              title(line, { ...lineTitle, italic: "inherit", decor: { preset: "accent", match: line.split(" ").slice(3).join(" "), ranges: [] }, mb: 24, lines: { base: 2 }, align: { base: "center", md: "start" }, breaks: { base: [3] } }),
+              title(line, { ...lineTitle, italic: "inherit", decor: { preset: "accent", match: line.split(" ").slice(3).join(" "), ranges: [] }, mb: 24, exact: true, tune: { base: { width: full } }, align: { base: "center", md: "start" }, breaks: { base: [3] } }),
               copyText(results!.text("p"), { leading: "normal", align: { base: "center", md: "start" } }),
             ]),
           ],
           right: [video("laser-benefits", { base: { mt: 32 }, md: { mt: 0 } }, { poster: kit.get("/videos/laser-benefits.png") })],
         }),
       ],
-      ".qb-decor { font-style: italic; color: inherit; }",
+      `${exactLines} .qb-decor { font-style: italic; color: inherit; }`,
     ),
     card("safe", {}, [
       title(safe!.text("h3"), { ...lineTitle, mb: 32, align: "center", tune: { base: { width: full } } }),
