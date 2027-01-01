@@ -36,7 +36,7 @@ function pairTexts(ref, cand) {
 }
 
 /** Diffs one page at one width. Issues carry a region name, or "page". */
-export function diffPage({ refDir, candDir, outDir, slug, width, budgets, accept = [], path, strict }) {
+export function diffPage({ refDir, candDir, outDir, slug, width, budgets, accept = [], fontAliases = {}, path, strict }) {
   const ref = read(refDir, slug, width);
   const cand = read(candDir, slug, width);
   const result = { path, slug, width, regions: [], issues: [], lines: [] };
@@ -99,8 +99,9 @@ export function diffPage({ refDir, candDir, outDir, slug, width, budgets, accept
       result.lines.push({ region: r.region, ref: r.lines, cand: c.lines });
     }
     if (!r.heading) continue;
+    const font = { ...r.font, family: fontAliases[r.font.family] ?? r.font.family };
     for (const k of ["family", "size", "weight", "style"]) {
-      const same = k === "size" ? Math.abs(r.font.size - c.font.size) <= (strict ? 0 : 0.1) : r.font[k] === c.font[k];
+      const same = k === "size" ? Math.abs(r.font.size - c.font.size) <= (strict ? 0 : 0.1) : font[k] === c.font[k];
       if (!same) issue(r.region, "geometry", `${label} font ${k} ${r.font[k]} became ${c.font[k]}`);
     }
   }

@@ -10,9 +10,12 @@
     },
     "candidate": {"session": {"qb-intro": "1"}}
   },
-  "hide": ["[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"candidate": ".qb-scroll-top, .qb-intro"}, {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
+  "hide": [{"candidate": "[data-qb-consent-root]"}, "[data-sonner-toaster]", "button.w-14.h-14.rounded-full", {"candidate": ".qb-scroll-top, .qb-intro"}, {"ref": ".select-none > .z-20.pointer-events-none"}, ".qb-chat", "nextjs-portal"],
+  "fontAliases": {"ttramillas": "ttramillastrl"},
   "masks": [
     "iframe",
+    {"ref": "#contact-section .h-\\[320px\\]", "candidate": "#contact .qb-consent-gate"},
+    {"ref": "main.z-10 .shimmer-grain-card", "candidate": "#price-list .qb-booking-frame"},
     "video:not([poster])",
     {"ref": "main.z-10 > div > div > section > div.relative > div:not(.text-center):not(.flex)", "candidate": "#reviews [data-parity-mask]"},
     {"ref": "main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 > .w-full, main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 img", "candidate": "#hero [data-parity-mask]"}
@@ -70,7 +73,10 @@
       "path": "/pricing",
       "regions": [
         {"name": "header", "kind": "layout", "ref": "header"},
-        {"name": "prices", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "prices", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1) > div:last-child > div:nth-of-type(1)", "candidate": "#prices > .qb-container"},
+        {"name": "price-list", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1) > div:last-child > div:nth-of-type(2)", "candidate": "#price-list > .qb-container"},
+        {"name": "prices-button", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1) > div:last-child > div:nth-of-type(3) > div:nth-of-type(1)", "candidate": "#prices-cta .qb-button-group:first-child"},
+        {"name": "prices-links", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1) > div:last-child > div:nth-of-type(3) > div:nth-of-type(2)", "candidate": "#prices-cta .qb-button-group:last-child"},
         {"name": "contact", "kind": "text", "ref": "#contact-section"},
         {"name": "footer", "kind": "text", "ref": "footer"}
       ]

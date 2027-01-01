@@ -52,6 +52,7 @@ database and the installed Chromium, so it is only valid on the machine that wro
 | `budgets` | Overrides for `compare` and `regress`, see `lib/config.mjs` for the defaults |
 | `accept[]` | `{page, width?, section, why}`. `section` is a region name or index. Reported as accepted by `compare` only |
 | `allowFonts` | Font families that may render without a web font |
+| `fontAliases` | `{"reference name": "candidate name"}` in lower case without spaces, for one font file with two names |
 | `reel` | Per side selectors: `menuOpen`, optional `menuClose`, `link` |
 
 `masks` and `hide` entries are a selector for both sides, or `{ref, candidate}`. Mask the same
