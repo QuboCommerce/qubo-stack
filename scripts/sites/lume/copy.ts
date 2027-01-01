@@ -17,11 +17,15 @@ export async function pageCopy(slug: string) {
       return item;
     };
     const texts = found.flatMap((s) => s.texts ?? []);
+    const links = found.flatMap((s) => s.links ?? []);
     const images = found.flatMap((s) => s.images ?? []);
     return {
       /** Every text with this tag, in page order. */
       all: (tag: string) => texts.filter((t) => t.tag === tag).map((t) => t.text),
       text: (tag: string, i = 0) => pick(texts.filter((t) => t.tag === tag), `<${tag}>`, i).text,
+      /** A link by where it goes, or a button (no `href`) by its place. */
+      link: (start: string) => pick(links.filter((l) => l.href?.startsWith(start)), `link to ${start}`, 0),
+      button: (i = 0) => pick(links.filter((l) => !l.href), "button", i).label,
       image: (i = 0) => pick(images, "image", i).src,
     };
   };
