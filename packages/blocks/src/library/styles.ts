@@ -549,8 +549,10 @@ ${stepRules("cols", { base: 2, md: 3 }, (cols) => `.qb-gallery[data-layout="maso
 .qb-spotlight-stage figure > button { display: grid; grid-template-rows: minmax(0, 1fr); }
 .qb-spotlight-stage figure > button > img { height: 100%; min-height: 0; aspect-ratio: auto; }
 .qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure { align-items: center; }
-.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button { place-items: center; }
-.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button > img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button { place-items: center; container-type: size; }
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button > img { object-fit: contain; }
+/* As large as the frame allows in its own shape, so the rounded corners are the picture's. */
+.qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > button > img[style*="--qb-ratio"] { width: min(100cqw, 100cqh * var(--qb-ratio)); height: auto; aspect-ratio: var(--qb-ratio); }
 .qb-spotlight[data-fit="contain"] .qb-spotlight-stage figure > img { object-fit: contain; }
 .qb-spotlight-stage figcaption { text-align: center; }
 .qb-spotlight-thumbs { display: flex; gap: var(--qb-gap-2xs); justify-content: safe center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; list-style: none; padding: 4px; }

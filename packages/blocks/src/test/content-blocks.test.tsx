@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { registry } from "../library";
+import { blockCss, registry } from "../library";
 
 const render = (name: string, props: Record<string, unknown> = {}, puck: Record<string, unknown> = {}) => {
   const def = registry.get(name)!;
@@ -107,6 +107,13 @@ describe("Gallery spotlight", () => {
   it("makes the frame as tall as the tallest picture unless a ratio is chosen", () => {
     expect(render("Gallery", { images, layout: "spotlight", aspect: "auto" })).toContain("--qb-spotlight-frame:0.667");
     expect(render("Gallery", { images, layout: "spotlight", aspect: "4/3" })).toContain("--qb-spotlight-frame:4/3");
+  });
+
+  it("gives a whole picture its own shape to fill the frame with, however small the file", () => {
+    const small = [image("a", 200, 100)];
+    expect(render("Gallery", { images: small, layout: "spotlight", aspect: "auto" })).toMatch(/<button[^>]*><img[^>]*--qb-ratio:2"/);
+    expect(render("Gallery", { images: small, layout: "spotlight", aspect: "4/3" })).not.toContain("--qb-ratio");
+    expect(blockCss).toContain("width: min(100cqw, 100cqh * var(--qb-ratio))");
   });
 
   it("leaves out missing pictures on the site, and the row for a single one", () => {
