@@ -196,6 +196,8 @@ the storefront 404s on them and 302s `/admin*` to the panel. The panel opens the
   up to 3 images or PDFs (10 MB each) per message unless the block's "Visitors can send files" is
   off; the send is then multipart, and `/api/chat/files/<id>` streams a file back only to the
   visitor whose chat it's in. Visitor files are deleted after 30 days unless staff keep them.
+  `status` is a line under the title. `suggestions` shows questions to tap until the first message;
+  a tap sends that question on its own and leaves a draft and its picked files in the form.
 - **E-mail in:** Resend receives mail on `EMAIL_INBOUND_DOMAIN` and calls
   `POST https://api.<base>/webhooks/resend` (event `email.received`, signed with
   `RESEND_WEBHOOK_SECRET`). Mail to `<site-slug>@<domain>` opens an `email` conversation, so a
