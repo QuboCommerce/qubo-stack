@@ -215,7 +215,7 @@ export const lumeTheme = defineTheme({
     ],
     presets: [
       ...builtInSurfaces,
-      { id: "lume-canvas", name: "Lumé canvas", layers: [...builtInLayers("grain-sand"), ...builtInLayers("spotlight")] },
+      { id: "lume-canvas", name: "Lumé canvas", layers: builtInLayers("grain-sand") },
       ...waves,
       { id: "spot-top-right", name: "Light in the top right", layers: [{ kind: "radial", at: { x: 100, y: 0 }, stops: [{ paint: { role: "accent", alpha: 0.15 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }] }] },
       { id: "spot-bottom-left", name: "Light in the bottom left", layers: [{ kind: "radial", at: { x: 0, y: 100 }, stops: [{ paint: { role: "accent", alpha: 0.15 }, at: 0 }, { paint: { role: "accent", alpha: 0 }, at: 70 }] }] },
