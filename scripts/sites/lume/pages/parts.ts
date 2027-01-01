@@ -13,6 +13,6 @@ const withoutArrow = (label: string) => label.replace(/\s*→\s*$/, "");
 
 /** One or two large buttons, and a row of arrow links under them. Styled by `actionsCss`. */
 export const bigButtons = (buttons: Action[], tune?: Record<string, unknown>) =>
-  block("ButtonGroup", { align: "center", gap: "sm", ...(tune ? { tune } : {}) }, buttons.map((b, i) => block("Button", { label: b.label, link: pageLink(b.page), size: "lg", font: "heading", ...(i ? { emphasis: "soft", buttonStyle: "plain" } : {}) })));
+  block("ButtonGroup", { align: "center", gap: "sm", ...(tune ? { tune } : {}) }, buttons.map((b, i) => block("Button", { label: b.label, link: pageLink(b.page), size: "lg", font: "heading", buttonStyle: "solid", ...(i ? { emphasis: "soft" } : {}) })));
 export const arrowLinks = (links: Action[], tune?: Record<string, unknown>) =>
   block("ButtonGroup", { align: "center", gap: "sm", ...(tune ? { tune } : {}) }, links.map((l) => block("Button", { label: withoutArrow(l.label), link: pageLink(l.page), emphasis: "link", trail: "arrow", buttonStyle: "plain" })));

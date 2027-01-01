@@ -14,6 +14,8 @@
   "fontAliases": {"ttramillas": "ttramillastrl"},
   "masks": [
     "iframe",
+    {"ref": "main.z-10 > div section h2 + p + div.max-w-4xl", "candidate": "#widget > .qb-container"},
+    {"ref": "main.z-10 > section .h-\\[400px\\]", "candidate": "#details .qb-consent-gate"},
     {"ref": "#contact-section .h-\\[320px\\]", "candidate": "#contact .qb-consent-gate"},
     {"ref": "main.z-10 .shimmer-grain-card", "candidate": "#price-list .qb-booking-frame"},
     "video:not([poster])",
@@ -85,7 +87,9 @@
       "path": "/booking",
       "regions": [
         {"name": "header", "kind": "layout", "ref": "header"},
-        {"name": "booking", "kind": "text", "ref": "main.z-10 > div"},
+        {"name": "booking-title", "kind": "text", "ref": "main.z-10 > div section h2", "candidate": "#booking .qb-heading"},
+        {"name": "booking-text", "kind": "text", "ref": "main.z-10 > div section h2 + p", "candidate": "#booking .qb-prose"},
+        {"name": "booking-widget", "kind": "text", "ref": "main.z-10 > div section h2 + p + div", "candidate": "#widget > .qb-container"},
         {"name": "contact", "kind": "text", "ref": "#contact-section"},
         {"name": "footer", "kind": "text", "ref": "footer"}
       ]

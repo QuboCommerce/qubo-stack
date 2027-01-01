@@ -5,13 +5,17 @@ import { toDocument } from "../document";
 import { contactSection } from "./contact-section";
 import { actionsCss, arrowLinks, bigButtons } from "./parts";
 
-/** One cream background with its waves behind three sections. The price list has a fixed height, so the total is fixed too. */
+/**
+ * One cream background with its waves behind three sections: the title, the price list and the buttons.
+ * A surface ends with its own section, so the title's is stretched. The price list has a fixed height, so the total is fixed too.
+ */
 const titleCss = `
-.qb-surface-layer { bottom: auto; height: 1368px; border-radius: 32px 32px 0 0; background-color: #faf1e2; }
+&::before { content: ""; position: absolute; inset: 0 0 auto; height: 1368px; border-radius: 32px 32px 0 0; background: #faf1e2; }
+.qb-surface-layer { bottom: auto; height: 1368px; border-radius: 32px 32px 0 0; }
 h3 { line-height: 40px; }
 h2 { line-height: 32px; }
-@media (min-width: 640px) { .qb-surface-layer { border-radius: 0; } }
-@media (min-width: 768px) { .qb-surface-layer { height: 1424px; } h3 { line-height: 48px; } h2 { line-height: 40px; } }
+@media (min-width: 640px) { &::before, .qb-surface-layer { border-radius: 0; } }
+@media (min-width: 768px) { &::before, .qb-surface-layer { height: 1424px; } h3 { line-height: 48px; } h2 { line-height: 40px; } }
 `;
 const listCss = `
 > .qb-container { padding-inline: 8px; }
@@ -25,8 +29,8 @@ export async function pricing(): Promise<DocumentData> {
   return toDocument(
     "lume-pricing",
     [
-      section("Section", { align: "top", gap: "none", section: { ...bare, spacingTop: "none", spacingBottom: "2xl", anchorId: "prices", background: { surface: "waves-medium-top" } }, css: titleCss }, [
-        block("Heading", { text: copy.text("h3"), level: "h3", size: { base: "5", md: "6" }, font: "body", weight: "200", tracking: "wide", align: "center", tune: { base: { mt: 144 } } }),
+      section("Section", { align: "top", gap: "none", section: { ...bare, spacingTop: "xl", spacingBottom: "2xl", anchorId: "prices", background: { surface: "waves-medium-top" } }, css: titleCss }, [
+        block("Heading", { text: copy.text("h3"), level: "h3", size: { base: "5", md: "6" }, font: "body", weight: "200", tracking: "wide", align: "center", tune: { base: { mt: 96 } } }),
         block("Heading", { text: copy.text("h2"), level: "h2", size: { base: "3", md: "5" }, italic: "on", shadow: "soft", align: "center" }),
       ]),
       section("Booking", {
