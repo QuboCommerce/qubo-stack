@@ -80,8 +80,8 @@ export function footerDocument(shell: Shell): DocumentData {
             { platform: "tiktok", icon: "tiktok-solid", url: tiktok, label: shell.footer.tiktok },
           ],
         }),
-        block("Text", { body: `<p><a href="/${shell.footer.termsPage}">${escape(shell.footer.terms)}</a></p>`, size: "-1", leading: "snug", align: "center", tune: { base: { mb: 8 } } }),
-        ...shell.footer.lines.map((line, i, all) => block("Text", { body: paragraph(line), size: "-2", leading: "snug", tracking: "wide", align: "center", ...(i === all.length - 1 ? { tune: { base: { mt: 8, mb: 16 } } } : {}) })),
+        block("Text", { body: `<p><a href="/${shell.footer.termsPage}">${escape(shell.footer.terms)}</a></p>`, size: "-1", leading: "normal", align: "center", tune: { base: { mb: 7 } } }),
+        ...shell.footer.lines.map((line, i, all) => block("Text", { body: paragraph(line), size: "-2", leading: "snug", tracking: "wide", align: "center", ...(i === all.length - 1 ? { tune: { base: { mt: 7, mb: 16 } } } : {}) })),
       ],
     ),
   ]);
