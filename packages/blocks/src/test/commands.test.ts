@@ -304,3 +304,49 @@ describe("outline", () => {
     ]);
   });
 });
+
+describe("apply: slots inside list items", () => {
+  const head = (text: string, id?: string) => ({ type: "Heading", props: { text, ...(id ? { id } : {}) } });
+  const tabs = () => {
+    const res = apply(page(), registry, [
+      { op: "add", parent: "sec", slot: "content", type: "Tabs", id: "tabs", props: { tabs: [{ label: "One", content: [head("A", "a")] }, { label: "Two", content: [head("B", "b")] }] } },
+    ]);
+    expect(res.issues).toEqual([]);
+    return res.data;
+  };
+
+  it("keeps the blocks of each tab", () => {
+    const data = tabs();
+    expect([props(data, "tabs").tabs.length, props(data, "a").text, props(data, "b").text]).toEqual([2, "A", "B"]);
+  });
+
+  it("refuses a child that carries its blocks outside its props", () => {
+    const child = { type: "Stack", id: "x", props: {}, children: { items: [head("Lost")] } };
+    const issues = refused(page(), [{ op: "add", parent: "sec", slot: "content", type: "Tabs", props: { tabs: [{ label: "One", content: [child] }] } }]);
+    expect(issues.map((i) => i.path)).toEqual(["tabs.0.content.0.id", "tabs.0.content.0.children"]);
+  });
+
+  it("keeps the blocks when the list is set without them, and completes those of a new item", () => {
+    const { data, issues } = apply(tabs(), registry, [{ op: "set", id: "tabs", props: { tabs: [{ label: "Uno" }, { label: "Dos" }, { label: "Tres" }] } }]);
+    expect(issues).toEqual([]);
+    const list = props(data, "tabs").tabs;
+    expect(list.map((t: { label: string }) => t.label)).toEqual(["Uno", "Dos", "Tres"]);
+    expect([list[0].content[0].props.id, list[1].content[0].props.id]).toEqual(["a", "b"]);
+    expect(list[2].content[0].props.id).toBeTruthy();
+    expect(list[2].content[0].props._v).toBe(registry.get("Text")!.version);
+  });
+
+  it("does not drop an item that still holds blocks", () => {
+    const data = apply(tabs(), registry, [
+      { op: "set", id: "tabs", props: { tabs: [{ label: "One" }, { label: "Two" }, { label: "Three" }] } },
+      { op: "add", parent: "tabs", slot: "tabs.2.content", type: "Heading", id: "c" },
+    ]).data;
+    const shorter: Command = { op: "set", id: "tabs", props: { tabs: [{ label: "One" }, { label: "Two" }] } };
+    expect(refused(data, [shorter])[0]!.message).toContain('"tabs.2" holds blocks');
+    expect(refused(data, [{ op: "unset", id: "tabs", paths: ["tabs"] }])[0]!.message).toContain("would drop");
+    const [filler] = props(data, "tabs").tabs[2].content;
+    const res = apply(data, registry, [{ op: "remove", id: "c" }, { op: "remove", id: filler.props.id }, shorter]);
+    expect(res.issues).toEqual([]);
+    expect(props(res.data, "tabs").tabs).toHaveLength(2);
+  });
+});

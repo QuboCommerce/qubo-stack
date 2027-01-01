@@ -1,4 +1,4 @@
-import { newNodeId, registry, setPath, slotPaths, type Command } from "@qubo/blocks";
+import { newNodeId, registry, setPath, slotPaths, type Command, type SlotNode } from "@qubo/blocks";
 
 /**
  * Page builder for site scripts: describe a page as nested blocks, get the
@@ -10,6 +10,8 @@ import { newNodeId, registry, setPath, slotPaths, type Command } from "@qubo/blo
  *       block("Columns", {}, { left: [block("Text", { body })], right: [block("Image", { image })] }),
  *     ]),
  *   ]) });
+ *
+ * Blocks for the slot of a list item go in that item: `block("Tabs", { tabs: [{ label, content: [block(...)] }] })`.
  *
  * Props merge over the block's defaults. A bare value for a responsive prop means
  * every width. A `{ base, md }` object merges with the default, so it must say
@@ -35,6 +37,19 @@ const definition = (type: string) => {
   return def;
 };
 
+const isBlock = (node: object): node is Block => "children" in node;
+
+/** The children of a block by slot, with the blocks its props hold in the slots of list items, such as tab panels. */
+function childrenOf(b: Block): Block["children"] {
+  const inProps = slotPaths(definition(b.type).fields, b.props).filter((s) => s.content.some(isBlock));
+  const asBlock = (node: Block | SlotNode): Block => {
+    if (isBlock(node)) return node;
+    const { id, ...props } = node.props;
+    return { id: id ?? newNodeId(node.type), type: node.type, props, children: {} };
+  };
+  return { ...Object.fromEntries(inProps.map((s) => [s.path, s.content.map(asBlock)])), ...b.children };
+}
+
 /** `children` is a list for a block with one slot, or lists by slot name. A slot left out keeps its default content. */
 export function block(type: string, props: Record<string, unknown> = {}, children?: Block[] | Record<string, Block[]>, opts: BlockOptions = {}): Block {
   const def = definition(type);
@@ -57,10 +72,16 @@ export function section(type: string, props?: Record<string, unknown>, children?
 export function addCommands(sections: Block[]): Command[] {
   const out: Command[] = [];
   const add = (b: Block, parent: string | null, slot: string | null) => {
+    const children = childrenOf(b);
+    const { defaults } = definition(b.type);
     // Emptied first, or the children would land after the slot's default content.
-    const props = Object.keys(b.children).reduce((acc, path) => setPath(acc, path, []), b.props);
+    const props = Object.keys(children).reduce((acc, path) => {
+      const [list, index] = path.split(".");
+      const known = index === undefined || acc[list!] !== undefined ? acc : { ...acc, [list!]: structuredClone(defaults[list!]) };
+      return setPath(known, path, []);
+    }, b.props);
     out.push({ op: "add", parent, slot, type: b.type, id: b.id, props, ...(b.preset ? { preset: b.preset } : {}) });
-    for (const [path, list] of Object.entries(b.children)) for (const child of list) add(child, b.id, path);
+    for (const [path, list] of Object.entries(children)) for (const child of list) add(child, b.id, path);
   };
   for (const s of sections) add(s, null, null);
   return out;
