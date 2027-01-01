@@ -113,6 +113,15 @@ Layout declarations are `!important` because blocks set some of them inline; the
 and opacity ones are not, so entrance animations still run. The Doctor lists CSS boxes as a
 warning: they are outside what a theme change or the assistant can reach.
 
+### 2.2d Lengths and corners on blocks
+
+A measure on a block is a theme step or an own length, `{ step }` or `{ v, u }`, and can differ per
+breakpoint. Corners are always that shape, whichever block they are on (`cornersField` in
+`library/frame.tsx`): Container, Embed, Booking, Gallery and article galleries as `radius`, Hero and
+SplitMedia as `mediaRadius`. A Container `shadow` is the id of a theme shadow, empty for none. The link
+spacing and the sheet corners of the header are one length each, empty for the standard look. Older
+documents are converted by the block's `migrate`.
+
 ### 2.3 Surfaces (theme) + Section Chrome `surface`
 Chrome `background` becomes `surface = { fill: "scheme" | "token" | "gradient" | "media",
 gradient?: presetId | inline, media?, overlay, grain?: 0..1, pattern?: presetId, glow?: [...] }`.
@@ -165,7 +174,7 @@ are native popovers, motion comes from `theme.motion.nav` in CSS, the site runti
 Header: an overlay header floats over the first section and takes its ink from the page setting
 `headerTone`. A sticky or overlay header can hide on the way down and return on the way up. Both
 publish `--qb-header-h`. The underline of the active link slides between links by script and stands
-still without it. The side sheet has its own width, corners, surface and blur, and every menu has a
+still without it. The side sheet has its own width, corners (one length, empty for the standard ones), surface and blur, and every menu has a
 footer slot. In the Studio canvas the menu is not a popover (`data-canvas-open`), because the top
 layer would cover the selection frame. `collapseAt` picks the width from which the full navigation
 shows (`library/header-css.ts`); a bar whose links do not fit still collapses by itself.
