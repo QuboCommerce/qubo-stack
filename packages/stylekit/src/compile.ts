@@ -9,7 +9,7 @@ import {
   tokenHex,
   type NormalizedRef,
 } from "./resolve";
-import type { ButtonStyle, ColorMix, Decor, Effect, Font, FontRole, Frame, Glyph, Gradient, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, Shadow, SpaceStep, SpaceStepOrPx, SurfaceLayer, TextShadow, Theme, TypeStep } from "./schema";
+import type { ButtonStyle, ColorMix, Decor, Effect, Font, FontRole, Frame, Glyph, Gradient, LengthScale, LengthValue, Mode, Paint, RadiusStep, RadiusStepOrPx, Role, Scheme, Shadow, SpaceStep, SurfaceLayer, TextShadow, Theme, TypeStep } from "./schema";
 import { fontRoles, FrameSchema, radiusSteps, roles, spaceSteps, typeSteps } from "./schema";
 
 export const CSS_PREFIX = "qb";
@@ -497,12 +497,12 @@ export function typeStepPx(scale: Theme["typeset"]["scale"], step: TypeStep, wid
 
 const textShadowValue = (s: TextShadow) => `${s.x}px ${s.y}px ${s.blur}px ${paintExpression(s.color)}`;
 
-/** CSS length of a frame value. */
-export const frameLength = (v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius"): string =>
+/** CSS of a step or an exact size. */
+export const lengthCss = (v: LengthValue, scale: LengthScale): string =>
   "px" in v ? `${v.px}px` : `var(--${CSS_PREFIX}-${scale}-${v.step})`;
 
 /** The same value in px at a viewport width, for previews drawn at another size. */
-export function frameLengthPx(theme: Pick<Theme, "space" | "shape" | "typeset">, v: SpaceStepOrPx | RadiusStepOrPx, scale: "gap" | "radius", width: number): number {
+export function lengthPx(theme: Pick<Theme, "space" | "shape" | "typeset">, v: LengthValue, scale: LengthScale, width: number): number {
   if ("px" in v) return v.px;
   if (scale === "radius") return radiusPx(theme.shape.radius, v.step as RadiusStep);
   const { viewportMin, viewportMax } = theme.typeset.scale;
@@ -532,7 +532,7 @@ function frameRules(theme: Theme): string[] {
       ["card-radius", frame.radius, "radius"],
     ];
     const at = (bp: Breakpoint) =>
-      steps.flatMap(([name, value, scale]) => (value[bp] ? [`--${CSS_PREFIX}-frame-${name}: ${frameLength(value[bp], scale)};`] : [])).join(" ");
+      steps.flatMap(([name, value, scale]) => (value[bp] ? [`--${CSS_PREFIX}-frame-${name}: ${lengthCss(value[bp], scale)};`] : [])).join(" ");
     out.push(
       perBreakpoint((bp) => (at(bp) ? `${root} { ${at(bp)} }` : "")),
       block(root, [`--${CSS_PREFIX}-frame-card-shadow: ${frame.shadow ? `var(--${CSS_PREFIX}-shadow-${frame.shadow})` : "none"};`]),
@@ -546,7 +546,7 @@ function frameRules(theme: Theme): string[] {
       perBreakpoint((bp) => {
         const v = corners[bp];
         if (!v) return "";
-        return isSquare(v) ? `${page} { border-radius: 0; overflow: visible; }` : `${page} { border-radius: ${frameLength(v, "radius")}; overflow: clip; }`;
+        return isSquare(v) ? `${page} { border-radius: 0; overflow: visible; }` : `${page} { border-radius: ${lengthCss(v, "radius")}; overflow: clip; }`;
       }),
     );
   }

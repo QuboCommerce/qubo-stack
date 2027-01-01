@@ -1,7 +1,6 @@
 "use client";
 
-import type { LengthScale, LengthValue } from "@qubo/blocks";
-import { frameLengthPx, radiusSteps, spaceSteps, type SpaceStep, type Theme } from "@qubo/stylekit";
+import { lengthPx, radiusSteps, spaceSteps, type LengthScale, type LengthValue, type SpaceStep, type Theme } from "@qubo/stylekit";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,7 +26,7 @@ export function LengthControl({ theme, label, scale, width, value, empty, onChan
   id?: string;
 }) {
   const t = useTranslations("studio.theme.frame");
-  const px = (v: LengthValue) => (theme ? Math.round(frameLengthPx(theme, v, scale, width)) : "px" in v ? v.px : 0);
+  const px = (v: LengthValue) => (theme ? Math.round(lengthPx(theme, v, scale, width)) : "px" in v ? v.px : 0);
   const exact = value && "px" in value ? value.px : undefined;
   const pick = (v: string) => onChange(v === EMPTY ? null : v === EXACT ? { px: value ? Math.min(maxPx[scale], px(value)) : 0 } : ({ step: v } as LengthValue));
   return (

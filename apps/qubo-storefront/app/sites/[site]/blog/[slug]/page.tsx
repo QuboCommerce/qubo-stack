@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@qubo/blocks";
 import { QuboApiError } from "@qubo/storefront";
 import { blogPaths } from "@/lib/posts";
 import { RenderView, viewMetadata } from "@/lib/render";
-import { JsonLd, articleLd, breadcrumbLd } from "@/lib/seo";
+import { articleLd, breadcrumbLd } from "@/lib/seo";
 import { draftClient, getStorefront, hostFromParam, notFoundOrRedirect } from "@/lib/site";
 import { hasCapability } from "@/lib/template-page";
 

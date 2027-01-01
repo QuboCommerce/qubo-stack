@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@qubo/blocks";
 import { permanentRedirect } from "next/navigation";
 import { RenderView, viewMetadata } from "@/lib/render";
-import { JsonLd, breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd } from "@/lib/seo";
 import { getStorefront, hostFromParam, localeHref, notFoundOrRedirect, requestPath } from "@/lib/site";
 
 type Params = Promise<{ site: string; slug: string[] }>;

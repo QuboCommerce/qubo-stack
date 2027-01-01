@@ -1,3 +1,4 @@
+import { referredBySite } from "../core/arrival";
 import type { ConsentChoice } from "../core/context";
 import { isStandalone } from "./app";
 import { afterIntro, type ConsentApi } from "./consent";
@@ -324,12 +325,8 @@ function arm(win: Window, c: NudgeConfig, uncovered: Promise<void>, fire: () => 
       offs.push(() => doc.removeEventListener("mouseout", leave));
     },
     "after-navigation": () => {
-      let inside = false;
-      try {
-        inside = new URL(doc.referrer).origin === win.location.origin;
-      } catch {}
       const [entry] = win.performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-      if (inside && entry?.type !== "reload") void uncovered.then(() => off || later(150));
+      if (referredBySite(doc, win) && entry?.type !== "reload") void uncovered.then(() => off || later(150));
     },
   };
   for (const t of c.triggers) if (!off) starts[t]?.();

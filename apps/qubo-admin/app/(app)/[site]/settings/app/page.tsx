@@ -17,7 +17,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { requireSite } from "@/lib/admin";
 import { appValues, shortcutField, shortcutSlots, textField } from "@/lib/app-form";
 import { formatters } from "@/lib/format";
-import { getLocales } from "@/lib/queries";
+import { siteLocaleCodes } from "@/lib/site-settings";
 
 const displayIcons = { standalone: Smartphone, "minimal-ui": AppWindow, browser: Globe };
 
@@ -35,15 +35,14 @@ export default async function AppSettingsPage({ params }: { params: Promise<{ si
   const { site, siteId, user } = await requireSite(slug);
   const t = await getTranslations("settings.app");
   const readOnly = !canManage(site.memberRole);
-  const [row, localeRows, pages, theme] = await Promise.all([
+  const [row, codes, pages, theme] = await Promise.all([
     db.query.siteSettings.findFirst({ where: eq(siteSettings.siteId, siteId), columns: { app: true } }),
-    getLocales(siteId),
+    siteLocaleCodes(site),
     listPages({ siteId, userId: user.id }),
     liveTheme(siteId),
   ]);
   const s = appSettings(row?.app);
   const { localeName } = formatters(await getLocale());
-  const codes = localeRows.length ? localeRows.map((l) => l.locale) : [site.locale];
   const locales = codes.map((locale) => ({ locale, name: localeName(locale) }));
   const values = appValues(s, codes);
   const brandIcon = theme?.brand?.mark?.url || theme?.brand?.favicon?.url || undefined;

@@ -18,9 +18,9 @@ import { SettingsGroup, Surface } from "@/components/settings/settings-group";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { Button } from "@/components/ui/button";
 import { requireSite } from "@/lib/admin";
-import { assistantValues } from "@/lib/form-specs";
+import { assistantValues } from "@/lib/assistant-form";
 import { formatters } from "@/lib/format";
-import { getLocales } from "@/lib/queries";
+import { siteLocaleCodes } from "@/lib/site-settings";
 
 export default async function AssistantSettingsPage({ params }: { params: Promise<{ site: string }> }) {
   const t = await getTranslations("settings.assistant");
@@ -52,9 +52,9 @@ export default async function AssistantSettingsPage({ params }: { params: Promis
       </SettingsPage>
     );
 
-  const [settings, localeRows, pages, entries] = await Promise.all([
+  const [settings, locales, pages, entries] = await Promise.all([
     db.query.siteSettings.findFirst({ where: eq(siteSettings.siteId, siteId), columns: { assistant: true } }),
-    getLocales(siteId),
+    siteLocaleCodes(site),
     db
       .select({ id: page.id, title: page.title, slug: page.slug })
       .from(page)
@@ -63,7 +63,6 @@ export default async function AssistantSettingsPage({ params }: { params: Promis
     listKnowledge(siteId),
   ]);
   const s = assistantSettings(settings?.assistant);
-  const locales = localeRows.length ? localeRows.map((l) => l.locale) : [site.locale];
   const { localeName } = formatters(await getLocale());
   const several = locales.length > 1;
 

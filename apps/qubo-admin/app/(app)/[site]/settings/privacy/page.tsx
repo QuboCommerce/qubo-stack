@@ -18,7 +18,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { requireSite } from "@/lib/admin";
 import { consentValues, linkField, textField } from "@/lib/consent-form";
 import { formatters } from "@/lib/format";
-import { getLocales } from "@/lib/queries";
+import { siteLocaleCodes } from "@/lib/site-settings";
 
 const styleIcons = { bar: PanelBottom, card: PictureInPicture2, modal: SquareStack };
 
@@ -36,9 +36,9 @@ export default async function PrivacySettingsPage({ params }: { params: Promise<
   const { site, siteId } = await requireSite(slug);
   const t = await getTranslations("settings.privacy");
   const readOnly = !canManage(site.memberRole);
-  const [row, localeRows, pages, theme, ga4] = await Promise.all([
+  const [row, codes, pages, theme, ga4] = await Promise.all([
     db.query.siteSettings.findFirst({ where: eq(siteSettings.siteId, siteId), columns: { consent: true } }),
-    getLocales(siteId),
+    siteLocaleCodes(site),
     db
       .select({ title: page.title, slug: page.slug })
       .from(page)
@@ -49,7 +49,6 @@ export default async function PrivacySettingsPage({ params }: { params: Promise<
   ]);
   const s = consentSettings(row?.consent);
   const { localeName } = formatters(await getLocale());
-  const codes = localeRows.length ? localeRows.map((l) => l.locale) : [site.locale];
   const locales = codes.map((locale) => ({ locale, name: localeName(locale) }));
   const values = consentValues(s, codes);
   const policies = pages.map((p) => ({ value: `page:${p.slug}`, label: p.title }));

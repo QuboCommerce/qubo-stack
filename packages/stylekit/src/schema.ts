@@ -292,6 +292,9 @@ export const SpaceStepOrPx = stepOrPx(z.enum(Object.keys(spaceSteps) as [SpaceSt
 export const RadiusStepOrPx = stepOrPx(z.enum(radiusSteps), 200);
 export type SpaceStepOrPx = z.infer<typeof SpaceStepOrPx>;
 export type RadiusStepOrPx = z.infer<typeof RadiusStepOrPx>;
+export type LengthValue = SpaceStepOrPx | RadiusStepOrPx;
+/** The theme scale a length takes its steps from. */
+export type LengthScale = "gap" | "radius";
 
 /**
  * How sections sit on the page: full-bleed bands, or cards on a canvas.

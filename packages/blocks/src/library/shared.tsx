@@ -2,9 +2,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { breakpointNames, type Breakpoint } from "@qubo/stylekit";
 import { mapResponsive, valueAt, type Anchor, type NodeRoot, type Responsive } from "../core";
 
+export { gap } from "../core";
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
-export const gap = (step: string) => `var(--qb-gap-${step})`;
 export const typeSize = (step: string | number) => {
   const n = Number(step);
   return `var(--qb-step-${n < 0 ? `n${-n}` : n})`;

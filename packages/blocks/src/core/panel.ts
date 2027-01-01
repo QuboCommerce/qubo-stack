@@ -1,8 +1,8 @@
-import type { Breakpoint, Theme } from "@qubo/stylekit";
+import type { Breakpoint, LengthValue, Theme } from "@qubo/stylekit";
 import { lineBreaks } from "./breaks";
 import type { BlockRegistry } from "./define";
 import { getPath, slotPaths } from "./document";
-import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LengthValue, LinkValue, MediaValue, SlotNode } from "./fields";
+import type { AnyFieldDef, Audience, BreaksValue, DecorValue, FieldGroup, FieldMap, LinkValue, MediaValue, SlotNode } from "./fields";
 import { presetList } from "./puck";
 import { isResponsive, valueAt } from "./responsive";
 import { isTuned, tuneAt, type TuneValue } from "./tune";

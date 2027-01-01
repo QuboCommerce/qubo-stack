@@ -1,4 +1,4 @@
-import { resolveMedia, type MediaValue, type RenderMetadata } from "../core";
+import { resolveMedia, wordsFor, type MediaValue, type RenderMetadata } from "../core";
 import { IconGlyph } from "./icons";
 
 export type VideoSource = { src: string; type?: string; media?: string };
@@ -36,8 +36,7 @@ const words = {
  * itself is linked instead.
  */
 export function VideoControls({ autoplay, src, muteSide, meta }: { autoplay: boolean; src: string; muteSide: "start" | "end"; meta: RenderMetadata }) {
-  const lang = (meta.locale || meta.site?.locale || "en").slice(0, 2).toLowerCase();
-  const w = words[lang as keyof typeof words] ?? words.en;
+  const w = wordsFor(words, meta);
   return (
     <>
       <div className="qb-video-ui" data-state={autoplay ? "playing" : "paused"} data-muted={autoplay} data-mute-side={muteSide}>

@@ -1,9 +1,9 @@
-import { frameLength } from "@qubo/stylekit";
+import { lengthCss } from "@qubo/stylekit";
 import { imgSource } from "./image";
 import type { CSSProperties, ReactNode } from "react";
 import { nodeRoot, resolveMedia, type BlockContext } from "./context";
 import { entranceOptions, f, type InferValues } from "./fields";
-import { hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
+import { gap, hasOverrides, mapResponsive, responsiveStyle, toResponsive } from "./responsive";
 import { SurfaceLayers } from "./surface";
 
 /**
@@ -111,7 +111,6 @@ const chromeMigration = toResponsive("width", "spacingTop", "spacingBottom");
 export const chromeToResponsive = (props: Record<string, unknown>) =>
   props.section && typeof props.section === "object" ? { ...props, section: chromeMigration(props.section as Record<string, unknown>) } : props;
 
-const spaceVar = (step: string) => `var(--qb-gap-${step})`;
 const containers = { narrow: "44rem", content: "72rem", wide: "88rem", full: "none" } as const;
 
 // Edge paths in a 100×10 box, drawn in the section's own background colour
@@ -184,9 +183,9 @@ export function SectionChrome({
   // One width for the whole page keeps the attribute the theme CSS reads.
   const steppedWidth = hasOverrides(v.width);
   const responsive = responsiveStyle({
-    "section-pt": mapResponsive(v.spacingTop, spaceVar),
-    "section-pb": mapResponsive(v.spacingBottom, spaceVar),
-    ...(card ? { "section-radius": mapResponsive(v.radius, (r) => (r ? frameLength(r, "radius") : undefined)) } : {}),
+    "section-pt": mapResponsive(v.spacingTop, gap),
+    "section-pb": mapResponsive(v.spacingBottom, gap),
+    ...(card ? { "section-radius": mapResponsive(v.radius, (r) => (r ? lengthCss(r, "radius") : undefined)) } : {}),
     ...(steppedWidth
       ? {
           container: mapResponsive(v.width, (w) => containers[w]),
@@ -197,7 +196,7 @@ export function SectionChrome({
   });
   const style = {
     ...responsive.style,
-    ...(hasEdges ? { "--qb-edge-height": `var(--qb-gap-${edges?.height ?? "lg"})` } : {}),
+    ...(hasEdges ? { "--qb-edge-height": gap(edges?.height ?? "lg") } : {}),
   } as CSSProperties;
 
   return (

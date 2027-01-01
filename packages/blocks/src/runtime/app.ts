@@ -1,5 +1,6 @@
 import { registerAction } from "./actions";
 import { afterIntro } from "./consent";
+import { isIos, isIpad } from "./device";
 import { showToast } from "./toast";
 
 /**
@@ -32,17 +33,16 @@ export function appScript(): string {
 /** Apps that open links in a window of their own. */
 const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|LinkedInApp|Snapchat|Pinterest|\bLine\//i;
 
-export function installWay({ userAgent: ua, maxTouchPoints }: Pick<Navigator, "userAgent" | "maxTouchPoints">): InstallWay {
-  // An iPad asks for desktop pages by default and then calls itself a Mac.
-  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
-  if (ipad || /iPhone|iPod/.test(ua)) {
+export function installWay(nav: Pick<Navigator, "userAgent" | "maxTouchPoints">): InstallWay {
+  const ua = nav.userAgent;
+  if (isIos(nav)) {
     if (IN_APP.test(ua) || !/Safari\//.test(ua)) return "open-safari";
     if (/CriOS|FxiOS|EdgiOS|OPT\/|DuckDuckGo/.test(ua)) {
       // Other browsers can add to the home screen since iOS 16.4.
       const [, major, minor] = /OS (\d+)[_.](\d+)/.exec(ua) ?? [];
       return major && Number(major) + Number(minor) / 100 < 16.04 ? "open-safari" : "ios-browser";
     }
-    return ipad ? "ipad" : "iphone";
+    return isIpad(nav) ? "ipad" : "iphone";
   }
   if (IN_APP.test(ua) || /; wv\)/.test(ua)) return "open-chrome";
   if (/Android/.test(ua)) return "menu";

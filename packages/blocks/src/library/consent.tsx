@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { linkTarget, resolveLink, type BlockContext, type ConsentChoice, type ConsentInfo, type NodeRoot, type RenderMetadata } from "../core";
+import { linkTarget, resolveLink, wordsFor, type BlockContext, type ConsentChoice, type ConsentInfo, type NodeRoot, type RenderMetadata } from "../core";
 import { cx } from "./shared";
 
 /** Wording around the banner that is not a setting. */
@@ -8,7 +8,6 @@ const words = {
   fr: { policy: "Politique de confidentialité", close: "Fermer" },
   nl: { policy: "Privacybeleid", close: "Sluiten" },
 };
-const wordsOf = (meta: RenderMetadata) => words[(meta.locale ?? "en").slice(0, 2).toLowerCase() as keyof typeof words] ?? words.en;
 
 type GateOptions = {
   category: ConsentChoice;
@@ -62,7 +61,7 @@ export function consentGate(
  */
 export function ConsentBanner({ consent, metadata, scheme, open }: { consent: ConsentInfo; metadata: RenderMetadata; scheme?: string; open?: "banner" | "choices" }) {
   const { texts } = consent;
-  const w = wordsOf(metadata);
+  const w = wordsFor(words, metadata);
   const policy = resolveLink(consent.policyLink, metadata);
   const policyLink = policy ? (
     <p>

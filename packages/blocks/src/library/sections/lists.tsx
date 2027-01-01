@@ -1,4 +1,5 @@
 import { imgSource } from "../../core";
+import { faqPage, JsonLd } from "../../json-ld";
 import type { CSSProperties } from "react";
 import { defineSection, f, linkTarget, resolveLink, resolveMedia, textOf, type BlockContext, type ResolvedMedia } from "../../core";
 import { AccordionItems } from "../accordion";
@@ -204,17 +205,6 @@ export const Faq = defineSection({
     structuredData: f.toggle({ label: "FAQ rich results (SEO)", default: true, group: "advanced" }),
   },
   render: ({ header: h, items, layout, openFirst, structuredData }, ctx) => {
-    const jsonLd = structuredData
-      ? JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: items.map((it) => ({
-            "@type": "Question",
-            name: textOf(it.question),
-            acceptedAnswer: { "@type": "Answer", text: textOf(it.answer) },
-          })),
-        }).replace(/</g, "\\u003c")
-      : null;
     return (
       <div className="qb-faq" data-layout={layout}>
         <SectionHeader value={{ ...h, align: layout === "side" ? "start" : h.align }} ctx={ctx} />
@@ -234,7 +224,7 @@ export const Faq = defineSection({
             ctx={ctx}
           />
         </div>
-        {jsonLd && !ctx.isEditing ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
+        {structuredData && !ctx.isEditing ? <JsonLd data={faqPage(items)} /> : null}
       </div>
     );
   },
@@ -469,7 +459,7 @@ export const Gallery = defineSection({
     ),
     layout: f.select(["grid", "masonry", "carousel", "spotlight", "before-after"], { label: "Layout", default: "grid", group: "layout" }),
     columns: columnsField(2, 3, 3),
-    aspect: f.select(aspectOptions.map((o) => o), { label: "Image ratio", default: "1/1", group: "style" }),
+    aspect: f.select(aspectOptions, { label: "Image ratio", default: "1/1", group: "style" }),
     radius: f.select(radiusOptions, { label: "Corners", default: "md", group: "style" }),
     lightbox: f.toggle({ label: "Open images in a lightbox", default: true, group: "advanced" }),
   },

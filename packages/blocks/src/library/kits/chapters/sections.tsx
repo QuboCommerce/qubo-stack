@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { defineSection, f, textOf, type BlockContext } from "../../../core";
+import { faqPage, JsonLd } from "../../../json-ld";
 import {
   A,
   action,
@@ -785,17 +786,6 @@ export const ChapterFaq = defineSection({
   },
   render: ({ id, eyebrow, eyebrowIcon, heading, copy, button, items, structuredData }, ctx) => {
     const tid = titleId(id, "title");
-    const jsonLd = structuredData
-      ? JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: items.map((it) => ({
-            "@type": "Question",
-            name: textOf(it.question),
-            acceptedAnswer: { "@type": "Answer", text: textOf(it.answer) },
-          })),
-        }).replace(/</g, "\\u003c")
-      : null;
     return (
       <section {...KIT} className="qb-ch-buyer-faq" aria-labelledby={tid}>
         <div className="qb-ch-shell qb-ch-buyer-faq__inner">
@@ -821,7 +811,7 @@ export const ChapterFaq = defineSection({
             ))}
           </div>
         </div>
-        {jsonLd && !ctx.isEditing ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
+        {structuredData && !ctx.isEditing ? <JsonLd data={faqPage(items)} /> : null}
       </section>
     );
   },

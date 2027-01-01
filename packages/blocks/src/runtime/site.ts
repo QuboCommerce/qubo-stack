@@ -18,7 +18,7 @@ import { startReviews } from "./reviews";
 import { startBooking } from "./booking";
 import { startIntro } from "./intro";
 import { createTransition, type TransitionRun, type TransitionTheme } from "./transition";
-import { pageTransitionId, type PageSettings } from "../page-settings";
+import { pageOverlay, pageTransitionId, type PageSettings } from "../page-settings";
 
 /**
  * Everything a rendered site needs in the browser, framework free: ambient
@@ -34,14 +34,6 @@ const ARRIVAL_TTL = 8000;
 const MAX_HOLD = 2500;
 
 export type ArrivalRecord = { id: string; t: number; color: string; image: string; blur: number };
-
-/** The overlay preset a theme uses between pages, or null for none / native View Transitions. */
-export function overlayTransition(theme: Pick<Theme, "motion"> | undefined): Transition | null {
-  if (!theme || theme.motion.profile === "none") return null;
-  const id = theme.motion.transition;
-  if (!id || id === "native") return null;
-  return theme.motion.transitions.find((t) => t.id === id) ?? null;
-}
 
 const clean = (v: string) => v.replace(/[;{}<>\\]/g, "");
 
@@ -217,7 +209,7 @@ export function startSiteRuntime(win: Window, theme: TransitionTheme | undefined
   stops.push(() => fx.stop());
   if (!reduced) stops.push(startDecor(doc));
 
-  const t = overlayTransition(theme);
+  const t = pageOverlay(theme);
   if (theme && (t || doc.documentElement.hasAttribute("data-qb-arriving"))) stops.push(startTransitions(win, theme, t, reduced));
   else {
     doc.documentElement.removeAttribute("data-qb-arriving");

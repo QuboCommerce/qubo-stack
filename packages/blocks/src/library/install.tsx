@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { AppInfo, RenderMetadata } from "../core";
+import { wordsFor, type AppInfo, type RenderMetadata } from "../core";
 import type { InstallWay } from "../runtime/app";
 
 const closeLabels = { en: "Close", fr: "Fermer", nl: "Sluiten" };
@@ -52,7 +52,7 @@ const art = {
 export function InstallSheet({ app, metadata, scheme, preview }: { app: AppInfo; metadata: RenderMetadata; scheme?: string; preview?: InstallWay | "prompt" }) {
   const say = (text: string, browser = "") => text.replaceAll("{name}", app.name).replaceAll("{browser}", browser);
   const t = app.texts;
-  const close = closeLabels[(metadata.locale ?? "en").slice(0, 2).toLowerCase() as keyof typeof closeLabels] ?? closeLabels.en;
+  const close = wordsFor(closeLabels, metadata);
   const homeSteps = (share: string): ReactNode => (
     <ol className="qb-install-steps">
       <li>

@@ -1,4 +1,7 @@
 import type { LinkAction } from "../core/fields";
+import { referredBySite } from "../core/arrival";
+import { languageOf, wordsIn } from "../core/words";
+import { isIos } from "./device";
 import { showToast } from "./toast";
 
 /**
@@ -42,7 +45,7 @@ const words = {
   fr: { copied: "Copié", linkCopied: "Lien copié", failed: "La copie a échoué" },
   nl: { copied: "Gekopieerd", linkCopied: "Link gekopieerd", failed: "Kopiëren is mislukt" },
 };
-const wordsOf = (doc: Document) => words[doc.documentElement.lang.slice(0, 2).toLowerCase() as keyof typeof words] ?? words.en;
+const wordsOf = (doc: Document) => wordsIn(words, languageOf(doc.documentElement.lang));
 
 async function writeText({ doc, win }: ActionCall, text: string): Promise<boolean> {
   try {
@@ -84,21 +87,15 @@ async function share(call: ActionCall) {
 }
 
 function back({ doc, win }: ActionCall): void | false {
-  let inside = false;
-  try {
-    inside = Boolean(doc.referrer) && new URL(doc.referrer).origin === win.location.origin;
-  } catch {}
   // Arrived from elsewhere: "back" would leave the site, so the link leads home.
-  if (!inside || win.history.length < 2) return false;
+  if (!referredBySite(doc, win) || win.history.length < 2) return false;
   win.history.back();
 }
 
 /** The maps app of this device, or null where the web map is the better answer. */
 export function mapsApp(address: string, nav: Pick<Navigator, "userAgent" | "maxTouchPoints">): { app: string; web: string } | null {
   const q = encodeURIComponent(address);
-  // iPadOS presents itself as a Mac with a touch screen.
-  if (/iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1))
-    return { app: `maps://?q=${q}`, web: `https://maps.apple.com/?q=${q}` };
+  if (isIos(nav)) return { app: `maps://?q=${q}`, web: `https://maps.apple.com/?q=${q}` };
   if (/Android/.test(nav.userAgent)) return { app: `geo:0,0?q=${q}`, web: `https://www.google.com/maps/search/?api=1&query=${q}` };
   return null;
 }

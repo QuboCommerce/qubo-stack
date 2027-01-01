@@ -10,6 +10,7 @@ import { breaksHelp, stepLeading, typeFields, typeStyle } from "./type";
 import { alignOptions, aspectOptions, cx, Empty, gap, radiusOptions, Richtext, textAlign, typeSize, anchorFlex, textAlignOf } from "./shared";
 import { VideoControls, VideoLoader, videoSources } from "./video-player";
 import { consentGate } from "./consent";
+import { sizeCss, sizeField } from "./size";
 
 const align = () => f.select(alignOptions, { label: "Alignment", default: "inherit", group: "layout" });
 
@@ -253,7 +254,6 @@ export const ButtonGroup = defineBlock({
 export const mediaMasks = ["none", "circle", "arch", "squircle", "blob", "slant", "custom"] as const;
 export type MediaMask = (typeof mediaMasks)[number];
 
-/** Shape, scroll reveal and parallax: shared by Image and Video, all CSS. */
 const ambientField = () =>
   f.select(
     [
@@ -267,6 +267,7 @@ const ambientField = () =>
 /** Value of `data-ambient`; nothing where the element should stand still. */
 const ambientOf = (ambient: string, ctx: BlockContext) => (ambient === "none" || ctx.isEditing || ctx.metadata.theme?.motion.profile === "none" ? undefined : ambient);
 
+/** Shape, scroll reveal and parallax: shared by Image and Video, all CSS. */
 const mediaFx = {
   mask: f.select(
     [
@@ -299,6 +300,26 @@ type MediaFxValues = { mask: MediaMask; maskImage: Parameters<typeof resolveMedi
 /** Square shapes default to a square ratio when the ratio is left on Original. */
 const frameRatio = (aspect: string, mask: MediaMask) =>
   aspect !== "auto" ? aspect : mask === "circle" || mask === "squircle" ? "1/1" : undefined;
+
+type Annotation = { x: number; y: number; label: string; side: string };
+
+const annotationFields = {
+  annotations: f.list(
+    {
+      label: f.text({ label: "Label", default: "Detail" }),
+      x: f.number({ label: "Across (%)", default: 50, min: 0, max: 100, step: 1 }),
+      y: f.number({ label: "Down (%)", default: 50, min: 0, max: 100, step: 1 }),
+      side: f.select(["auto", "left", "right"], { label: "Label side", default: "auto" }),
+    },
+    {
+      label: "Annotations",
+      summary: "label",
+      itemLabel: "Pin",
+      group: "advanced",
+      description: "Numbered pins on the picture. Labels sit beside the pin on wide screens and move into a legend below on narrow ones.",
+    },
+  ),
+};
 
 function MediaFigure({
   ambient,
@@ -354,83 +375,6 @@ function MediaFigure({
       ))}
     </ol>
   ) : null;
-  return (
-    <MediaFigureBase
-      ambient={ambient}
-      fx={fx}
-      aspect={aspect}
-      frame={frame}
-      hover={hover}
-      caption={caption}
-      captionPosition={captionPosition}
-      captionStyle={captionStyle}
-      annotated={pins.length > 0}
-      onFrame={onFrame}
-      after={legend}
-      ctx={ctx}
-      root={root}
-      enter={enter}
-    >
-      {children}
-    </MediaFigureBase>
-  );
-}
-
-type Annotation = { x: number; y: number; label: string; side: string };
-
-const annotationFields = {
-  annotations: f.list(
-    {
-      label: f.text({ label: "Label", default: "Detail" }),
-      x: f.number({ label: "Across (%)", default: 50, min: 0, max: 100, step: 1 }),
-      y: f.number({ label: "Down (%)", default: 50, min: 0, max: 100, step: 1 }),
-      side: f.select(["auto", "left", "right"], { label: "Label side", default: "auto" }),
-    },
-    {
-      label: "Annotations",
-      summary: "label",
-      itemLabel: "Pin",
-      group: "advanced",
-      description: "Numbered pins on the picture. Labels sit beside the pin on wide screens and move into a legend below on narrow ones.",
-    },
-  ),
-};
-
-function MediaFigureBase({
-  ambient,
-  fx,
-  aspect,
-  frame,
-  hover,
-  caption,
-  captionPosition,
-  captionStyle,
-  annotated,
-  onFrame,
-  after,
-  ctx,
-  root,
-  enter,
-  children,
-}: {
-  ambient?: string;
-  fx: MediaFxValues;
-  aspect: Responsive<string>;
-  frame: FrameValues;
-  hover?: string;
-  caption?: string;
-  captionPosition?: string;
-  captionStyle?: string;
-  annotated?: boolean;
-  /** Drawn over the media, inside the frame (annotation pins). */
-  onFrame?: ReactNode;
-  /** Below the frame, before a caption (annotation legend). */
-  after?: ReactNode;
-  ctx: { metadata: Parameters<typeof resolveMedia>[1] };
-  root?: NodeRoot;
-  enter?: ReturnType<typeof entranceStyle>;
-  children: ReactNode;
-}) {
   const maskSrc = fx.mask === "custom" ? resolveMedia(fx.maskImage, ctx.metadata)?.src : undefined;
   const ratio = mapResponsive(aspect, (a) => frameRatio(a, fx.mask));
   const responsive = responsiveStyle({ aspect: ratio });
@@ -441,7 +385,7 @@ function MediaFigureBase({
       {...root}
       className={cx("qb-figure", enter?.className)}
       style={enter?.style}
-      data-annotated={annotated || undefined}
+      data-annotated={pins.length > 0 || undefined}
       data-reveal={fx.reveal !== "none" ? fx.reveal : undefined}
       data-hover={hover && hover !== "none" ? hover : undefined}
       data-ambient={ambient}
@@ -467,7 +411,7 @@ function MediaFigureBase({
           </figcaption>
         ) : null}
       </div>
-      {after}
+      {legend}
       {caption && !overlay ? <figcaption className="qb-muted">{caption}</figcaption> : null}
     </figure>
   );
@@ -842,14 +786,8 @@ export const Embed = defineBlock({
   fields: {
     url: f.text({ label: "URL", translatable: false, placeholder: "https://www.youtube.com/watch?v=…" }),
     title: f.text({ label: "Accessible title", default: "Embedded content" }),
-    aspect: f.select(aspectOptions.filter((o) => o.value !== "auto").map((o) => o), { label: "Aspect ratio", default: "16/9", group: "style" }),
-    height: f.responsive(
-      f.group({
-        v: f.number({ label: "Height", default: 0, min: 0, max: 2000, step: 10 }),
-        u: f.select(["px", "vh", "svh"].map((u) => ({ value: u, label: u })), { label: "Unit", default: "px" }),
-      }),
-      { label: "Height", group: "style", description: "0: the height follows the ratio." },
-    ),
+    aspect: f.select(aspectOptions.filter((o) => o.value !== "auto"), { label: "Aspect ratio", default: "16/9", group: "style" }),
+    height: sizeField(["px", "vh", "svh"], { label: "Height", default: 0, min: 0, max: 2000, step: 10 }, { group: "style", description: "0: the height follows the ratio." }),
     radius: f.select(radiusOptions, { label: "Corners", default: "lg", group: "style" }),
   },
   render: ({ url, title, aspect, height, radius }, ctx) => {
@@ -857,7 +795,7 @@ export const Embed = defineBlock({
     if (!embed) return <Empty label={url ? "This provider isn't allowed" : "Paste a video, map or booking URL"} ctx={ctx} minHeight={180} root={nodeRoot(ctx)} />;
     const { className, style: box } = responsiveStyle({
       aspect: mapResponsive(height, (h) => (h.v ? undefined : aspect)),
-      height: mapResponsive(height, (h) => (h.v ? `${h.v}${h.u}` : undefined)),
+      height: mapResponsive(height, (h) => (h.v ? sizeCss(h) : undefined)),
     });
     const style = { ...box, borderRadius: `var(--qb-radius-${radius})` };
     return consentGate(
@@ -886,7 +824,7 @@ export const Card = defineBlock({
   icon: "square",
   fields: {
     image: f.media({ label: "Image" }),
-    aspect: f.select(aspectOptions.map((o) => o), { label: "Image ratio", default: "4/3", group: "style" }),
+    aspect: f.select(aspectOptions, { label: "Image ratio", default: "4/3", group: "style" }),
     content: f.slot({
       label: "Content",
       default: [

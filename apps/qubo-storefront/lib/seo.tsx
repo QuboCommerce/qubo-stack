@@ -46,11 +46,6 @@ const absolute = (sf: Storefront, url: string | undefined | null) => (url ? new 
 
 const compact = <T extends Record<string, unknown>>(obj: T): T => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== "")) as T;
 
-export function JsonLd({ data }: { data: object | object[] }) {
-  // "<" is escaped so no value can close the script element.
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
-}
-
 /** Pathname test: media URLs keep their extension, with or without a query. */
 const isSvg = (url: string | undefined): url is string => Boolean(url && /\.svg$/i.test(url.split(/[?#]/)[0]!));
 

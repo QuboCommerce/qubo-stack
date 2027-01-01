@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@qubo/blocks";
 import { QuboApiError } from "@qubo/storefront";
 import { RenderView, tidyName, viewMetadata } from "@/lib/render";
-import { JsonLd, breadcrumbLd, productLd } from "@/lib/seo";
+import { breadcrumbLd, productLd } from "@/lib/seo";
 import { getStorefront, hostFromParam, notFoundOrRedirect } from "@/lib/site";
 
 type Params = Promise<{ site: string; handle: string }>;

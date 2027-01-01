@@ -8,7 +8,8 @@ import {
 import { InlineScript } from "../../inline-script";
 import { IconGlyph } from "../icons";
 import { CartCount } from "../cart";
-import { typeSize } from "../shared";
+import { typeSize, gap } from "../shared";
+import { sizeCss, sizeField, type Size } from "../size";
 import { collapseSteps, headerBarCss, headerRailCss, type CollapseStep } from "../header-css";
 
 const has = (ctx: BlockContext, capability: string) =>
@@ -226,12 +227,10 @@ function PanelList({ links, styled, ctx }: { links: NavItem[]; styled: boolean; 
 }
 
 const sheetFields = {
-  width: f.responsive(
-    f.group({
-      v: f.number({ label: "Width", min: 1, max: 2000, default: 26 }),
-      u: f.select(["px", "rem", "vw"], { label: "Unit", default: "rem" }),
-    }),
-    { label: "Width", description: "Left and right sheets. px and rem always leave a strip of the page visible." },
+  width: sizeField(
+    ["px", "rem", "vw"],
+    { label: "Width", min: 1, max: 2000, default: 26, unit: "rem" },
+    { description: "Left and right sheets. px and rem always leave a strip of the page visible." },
   ),
   radius: f.select([{ value: "auto", label: "Standard" }, "none", "sm", "md", "lg", "xl", { value: "custom", label: "Own size" }], {
     label: "Corners",
@@ -248,8 +247,7 @@ const sheetFields = {
   footer: f.slot({ label: "Bottom of the menu", disallow: ["SiteHeader", "SiteFooter", "Nudge"] }),
 };
 
-type SheetWidth = { v: number; u: "px" | "rem" | "vw" };
-const sheetWidth = ({ v, u }: SheetWidth) => (u === "vw" ? `${Math.min(v, 100)}vw` : `min(${v}${u}, 88vw)`);
+const sheetWidth = (size: Size) => (size.u === "vw" ? `${Math.min(size.v, 100)}vw` : `min(${sizeCss(size)}, 88vw)`);
 
 /**
  * How a blurred sheet is painted. Blur needs a see-through ground: a surface with
@@ -458,7 +456,7 @@ export const SiteHeader = defineSection({
       "logo-x": breakpointNames.some((bp) => shifts[bp]?.x || shifts[bp]?.y) && mapResponsive(shifts, (s) => `${s.x}px`),
       "logo-y": breakpointNames.some((bp) => shifts[bp]?.x || shifts[bp]?.y) && mapResponsive(shifts, (s) => `${s.y}px`),
       "bar-h": differs(barHeight, STANDARD.bar) && mapResponsive(barHeight, (n) => `${n}px`),
-      "bar-px": differs(sideSpacing, "auto") && mapResponsive(sideSpacing, (s) => (s === "auto" ? "0px" : `var(--qb-gap-${s})`)),
+      "bar-px": differs(sideSpacing, "auto") && mapResponsive(sideSpacing, (s) => (s === "auto" ? "0px" : gap(s))),
       "nav-x": differs(linksShift, 0) && mapResponsive(linksShift, (n) => `${n}px`),
     };
     const cta =
@@ -511,7 +509,7 @@ export const SiteHeader = defineSection({
             {indicator === "underline-slide" ? <span className="qb-site-nav-bar" aria-hidden="true" /> : null}
           </nav>
         ) : null}
-        <div className="qb-site-actions" data-gap={actionsSpacing === "auto" ? undefined : ""} style={actionsSpacing === "auto" ? undefined : ({ "--qb-actions-gap": `var(--qb-gap-${actionsSpacing})` } as CSSProperties)}>
+        <div className="qb-site-actions" data-gap={actionsSpacing === "auto" ? undefined : ""} style={actionsSpacing === "auto" ? undefined : ({ "--qb-actions-gap": gap(actionsSpacing) } as CSSProperties)}>
           {showSearch ? (
             <>
               <form className="qb-site-search" action={localHref("/search", ctx.metadata)} role="search">
@@ -569,7 +567,7 @@ export const SiteHeader = defineSection({
                 "data-stagger": (sheet.itemEntrance === "stagger" && !still) || undefined,
                 "data-active": sheet.activeStyle === "none" ? undefined : sheet.activeStyle,
                 style: {
-                  ...stepVars("sheet-w", mapResponsive(sheet.width as Responsive<SheetWidth>, sheetWidth)),
+                  ...stepVars("sheet-w", mapResponsive(sheet.width, sheetWidth)),
                   ...(corner ? { "--qb-sheet-radius": corner } : {}),
                   ...(sheet.blur ? { "--qb-sheet-blur": `${sheet.blur}px` } : {}),
                 } as CSSProperties,

@@ -119,3 +119,6 @@ export function responsiveStyle(values: Partial<Record<ResponsiveProperty, Respo
   }
   return { ...(classes.length ? { className: classes.join(" ") } : {}), style: style as CSSProperties };
 }
+
+/** CSS of a step of the theme's space scale. */
+export const gap = (step: string) => `var(--qb-gap-${step})`;

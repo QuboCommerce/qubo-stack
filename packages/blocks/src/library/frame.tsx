@@ -1,6 +1,6 @@
-import { frameLength, tokenVar } from "@qubo/stylekit";
+import { lengthCss, tokenVar, type LengthValue } from "@qubo/stylekit";
 import type { CSSProperties } from "react";
-import { f, mapResponsive, responsiveStyle, type LengthValue, type Responsive } from "../core";
+import { f, mapResponsive, responsiveStyle, type Responsive } from "../core";
 
 /** Corners, shadow and border of a picture or video frame. */
 export const frameFields = ({ shadow = "" } = {}) => ({
@@ -20,7 +20,7 @@ export type FrameValues = { radius: Responsive<LengthValue | null>; shadow: stri
 
 /** Class and variables for an element that carries `qb-frame`. */
 export function frameStyle({ radius, shadow, border }: FrameValues): { className: string; style: CSSProperties } {
-  const corners = responsiveStyle({ radius: mapResponsive(radius, (v) => frameLength(v ?? { step: "none" }, "radius")) });
+  const corners = responsiveStyle({ radius: mapResponsive(radius, (v) => lengthCss(v ?? { step: "none" }, "radius")) });
   const line = border.color ? `color-mix(in srgb, var(${tokenVar(border.color)}) ${border.opacity}%, transparent)` : "color-mix(in oklab, currentColor 20%, transparent)";
   return {
     className: ["qb-frame", corners.className].filter(Boolean).join(" "),
