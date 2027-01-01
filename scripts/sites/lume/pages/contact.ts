@@ -6,7 +6,7 @@ import { toDocument } from "../document";
 import { MAP_URL } from "./contact-section";
 import { actionsCss, arrowLinks, bigButtons } from "./parts";
 
-const inner = "> .qb-container { max-width: 1000px; padding-inline: 24px; }";
+const inner = "padding-inline: 24px; > .qb-container { max-width: 952px; }";
 
 const heroCss = `
 background-image: radial-gradient(circle at center, rgb(162 121 96 / 0.5), transparent 100%);
@@ -20,18 +20,19 @@ h1 { line-height: 36px; }
 const detailsCss = `
 border-radius: 24px 24px 0 0;
 ${inner}
-h2 { line-height: 32px; margin-bottom: 8px; }
-.qb-columns { gap: 48px; }
+h2 { line-height: 32px; }
+.qb-columns { width: 100%; gap: 48px !important; }
 .qb-prose { color: rgb(92 74 61 / 0.8); }
-.qb-prose a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.qb-prose a { color: inherit; text-decoration: none; }
+.qb-prose a[href^="mailto:"] { word-break: break-all; }
 .qb-prose a:hover { color: #a27960; }
 .qb-prose p + p { margin-top: 4px; }
-.qb-prose p:has(> br) + p { margin-top: 0; }
+.qb-prose p:has(br) + p { margin-top: 0; }
 .qb-prose strong { font-weight: 500; }
 h3 { font-size: 16px !important; line-height: 24px; }
 .qb-icon { width: 48px; height: 48px; font-size: 24px; border-radius: 12px; background: rgb(162 121 96 / 0.2); }
 .qb-icon + .qb-stack { flex: 1; min-width: 0; }
-.qb-button[data-qb-action] { width: 50px; height: 32px; min-height: 0; padding: 0; gap: 0; flex: none; border: 0; border-radius: 12px; background: transparent; box-shadow: none; }
+.qb-button[data-qb-action] { width: 50px; height: 32px; min-height: 0; padding: 0; gap: 0; flex: none; border: 1px solid lab(48 10.9 14.5 / 0.6); border-radius: 12px; background: transparent; box-shadow: none; }
 .qb-button[data-qb-action]:hover { background: rgb(162 121 96 / 0.2); }
 .qb-button[data-qb-action] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .qb-button[data-qb-action] svg { width: 16px; height: 16px; }
@@ -41,7 +42,7 @@ h3 { font-size: 16px !important; line-height: 24px; }
 .qb-consent-gate, .qb-embed { aspect-ratio: auto !important; width: 100%; height: 100%; min-height: 400px; border-radius: 24px !important; }
 .qb-consent-gate { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
 @media (min-width: 768px) { h2 { line-height: 36px; } }
-@media (min-width: 1024px) { .qb-columns { gap: 64px; } }
+@media (min-width: 1024px) { .qb-columns { gap: 64px !important; } }
 `;
 
 const ctaCss = `

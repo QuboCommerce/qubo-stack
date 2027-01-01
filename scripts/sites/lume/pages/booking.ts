@@ -31,7 +31,7 @@ ${panel(773, 104)}
 --panel: calc(var(--content) + 800px);
 padding-top: calc(var(--top) + var(--spare));
 &:has(+ .qb-section .qb-consent-gate[data-state="waiting"]) { --spare: max(0px, (100vh - var(--content)) / 2); --panel: max(100vh, var(--content)); }
-&::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--panel); background: radial-gradient(circle at center, rgb(162 121 96 / 0.3), transparent 70%); }
+&::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: var(--panel); background: radial-gradient(circle at center, rgb(162 121 96 / 0.3), transparent 70%); }
 .qb-prose { max-width: 896px; padding-inline: 16px; font-size: 15px !important; }
 .qb-prose strong { font-weight: 600; }
 .qb-prose strong ~ em ~ strong { font-weight: 700; }
@@ -40,7 +40,8 @@ padding-top: calc(var(--top) + var(--spare));
 `;
 const widgetCss = `
 margin-bottom: 80px;
-> .qb-container { max-width: 928px; padding-inline: 16px; }
+padding-inline: 16px;
+> .qb-container { max-width: 896px; }
 .qb-booking-frame { border-radius: 16px !important; }
 .qb-consent-gate { min-height: 249px; }
 &:has(.qb-consent-gate[data-state="waiting"]) { margin-bottom: calc(80px + max(0px, (100vh - 773px) / 2)); }
@@ -54,7 +55,7 @@ export async function booking(): Promise<DocumentData> {
   return toDocument("lume-booking", [
     section("Section", { align: "top", gap: "md", section: { ...bare, spacingTop: "3xl", spacingBottom: "lg", anchorId: "booking" }, css: titleCss }, [
       block("Heading", { text: copy.text("h2"), level: "h2", size: { base: "3", md: "5" }, shadow: "soft", leading: "relaxed", align: "center" }),
-      block("Text", { body: stressed(copy.text("p")), leading: "relaxed", align: "center", measure: "full" }),
+      block("Text", { body: stressed(copy.text("p")), leading: "relaxed", align: "center" }),
     ]),
     section("Booking", {
       header: { title: "", intro: "", eyebrow: "" },
@@ -63,7 +64,7 @@ export async function booking(): Promise<DocumentData> {
       mode: "widget",
       fallbackLabel: copy.text("a"),
       fallbackLink: { kind: "url", value: copy.link("https://lume-2.salonized.com").href },
-      height: { v: 249, u: "px" },
+      height: { base: { v: 249, u: "px" } },
       border: false,
       section: { ...bare, spacingTop: "none", spacingBottom: "md", anchorId: "widget" },
       css: widgetCss,

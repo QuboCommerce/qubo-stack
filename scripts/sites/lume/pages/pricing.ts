@@ -10,7 +10,7 @@ import { actionsCss, arrowLinks, bigButtons } from "./parts";
  * A surface ends with its own section, so the title's is stretched. The price list has a fixed height, so the total is fixed too.
  */
 const titleCss = `
-&::before { content: ""; position: absolute; inset: 0 0 auto; height: 1368px; border-radius: 32px 32px 0 0; background: #faf1e2; }
+&::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 1368px; border-radius: 32px 32px 0 0; background: #faf1e2; }
 .qb-surface-layer { bottom: auto; height: 1368px; border-radius: 32px 32px 0 0; }
 h3 { line-height: 40px; }
 h2 { line-height: 32px; }
@@ -18,9 +18,9 @@ h2 { line-height: 32px; }
 @media (min-width: 768px) { &::before, .qb-surface-layer { height: 1424px; } h3 { line-height: 48px; } h2 { line-height: 40px; } }
 `;
 const listCss = `
-> .qb-container { padding-inline: 8px; }
+padding-inline: 8px;
 .qb-booking-frame { max-width: 1000px; margin-inline: auto; border-color: #66574f; border-radius: 24px !important; filter: drop-shadow(0 25px 25px rgb(0 0 0 / 0.15)); }
-@media (min-width: 768px) { > .qb-container { padding-inline: 48px; } }
+@media (min-width: 768px) { padding-inline: 48px; }
 `;
 
 export async function pricing(): Promise<DocumentData> {
@@ -38,7 +38,7 @@ export async function pricing(): Promise<DocumentData> {
         provider: "salonized",
         mode: "services",
         fallbackLabel: copy.text("a"),
-        height: { v: 800, u: "px" },
+        height: { base: { v: 800, u: "px" } },
         section: { ...bare, spacingTop: "none", spacingBottom: "none", anchorId: "price-list" },
         css: listCss,
       }),
