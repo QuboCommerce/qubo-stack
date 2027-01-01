@@ -31,19 +31,19 @@ padding: 24px 16px;
 
 /** Tabs as a grid of tiles, each document on a card, and rules between its articles: `Tabs` and `Text` have no fields for these. */
 const tabsCss = `
---quiet: rgb(92 74 61 / 0.7);
+--quiet: #5c4a3db3;
 --rule: 1px solid rgb(204 180 162 / 0.5);
 .qb-tabs-bar { margin-bottom: 32px; }
 .qb-tabs-bar > [role="tablist"] { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; overflow: visible; }
 .qb-tabs-bar [role="tab"][role="tab"] { min-height: 79px; padding: 16px; border: 2px solid #ddd2c3; border-radius: 12px; box-shadow: none; background: rgb(250 241 226 / 0.5); color: #8b7b6e; font: 500 12px/15px var(--qb-font-heading); }
-.qb-tabs-bar [role="tab"][aria-selected="true"][aria-selected="true"] { border-color: #a27960; background: rgb(162 121 96 / 0.1); color: #5c4a3d; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
-.qb-tabs-panel { text-align: left; padding: 24px 24px 25px; border: 1px solid rgb(204 180 162 / 0.2); border-radius: 16px; background: #f9f3ea; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+.qb-tabs-bar [role="tab"][aria-selected="true"][aria-selected="true"] { border-color: #a27960; background: rgb(162 121 96 / 0.1); color: #5c4a3d; box-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a; }
+.qb-tabs-panel { text-align: left; padding: 24px 24px 25px; border: 1px solid rgb(204 180 162 / 0.2); border-radius: 16px; background: #f9f3ea; box-shadow: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a; }
 .qb-tabs-panel > .qb-stack { gap: 12px !important; }
 .qb-tabs-panel .qb-heading { line-height: 32px; margin-bottom: -4px; }
 .qb-tabs-panel .qb-prose * { text-wrap: wrap; }
-.qb-tabs-panel .qb-prose { color: rgb(92 74 61 / 0.9); }
+.qb-tabs-panel .qb-prose { color: #5c4a3de6; }
 .qb-tabs-panel .qb-heading + .qb-prose { color: var(--quiet); line-height: 20px; }
-.qb-tabs-panel .qb-heading + .qb-prose + .qb-prose:not(.qb-t-leading) { margin-top: -4px; color: rgb(92 74 61 / 0.5); line-height: 16px; }
+.qb-tabs-panel .qb-heading + .qb-prose + .qb-prose:not(.qb-t-leading) { margin-top: -4px; color: #5c4a3d80; line-height: 16px; }
 .qb-tabs-panel .qb-prose:not(.qb-t-leading) + .qb-t-leading { margin-top: 20px; padding-top: 32px; border-top: var(--rule); }
 .qb-tabs-panel .qb-t-leading + .qb-prose + .qb-t-leading { margin: 0; padding: 0; border: 0; }
 .qb-tabs-panel .qb-t-leading + .qb-prose:not(.qb-t-leading) { line-height: 20px; }
