@@ -72,11 +72,13 @@ export async function clinicScreen(kit: MediaKit): Promise<DocumentData> {
 /** Shown to visitors while the site is closed. */
 export async function maintenance(kit: MediaKit): Promise<DocumentData> {
   const { title } = (await systemCopy()).maintenance;
+  // Beige running down into brown, which no theme surface has, with a light behind the logo.
+  const dusk = "background: radial-gradient(circle 180px at 50% calc(50% - 80px), rgb(250 241 226 / 0.3), transparent), linear-gradient(180deg, #D6CBBF, #A27960) !important;";
   return toDocument(
     "lume-maintenance",
     [
-      section("Section", { align: "center", gap: "xl", minHeight: "100vh", section: { ...onCanvas, entrance: "none", anchorId: "maintenance" }, css: spotlight("center", 0.5) }, [
-        logo(kit, (await readShell()).siteName, 200),
+      section("Section", { align: "center", gap: "none", minHeight: "100vh", section: { ...onCanvas, entrance: "none", anchorId: "maintenance" }, css: dusk }, [
+        logo(kit, (await readShell()).siteName, 200, { mb: 88 }),
         block("Heading", { text: title, level: "h1", size: { base: "3", md: "4" }, weight: "500", italic: "on", tracking: "wide", align: "center", breaks: breaks(title, { base: [5] }) }),
       ]),
     ],
@@ -90,7 +92,7 @@ export async function notFound(): Promise<DocumentData> {
   return toDocument(
     "lume-not-found",
     [
-      section("Section", { align: "center", gap: "md", minHeight: "75vh", section: { ...onCanvas, spacingTop: "4xl", spacingBottom: "3xl", entrance: "none", anchorId: "not-found" }, css: spotlight("center", 0.4) }, [
+      section("Section", { align: "center", gap: "md", minHeight: "75vh", section: { ...onCanvas, spacingTop: "4xl", spacingBottom: "3xl", entrance: "none", anchorId: "not-found" }, css: "background-image: radial-gradient(closest-side, rgb(162 121 96 / 0.5), transparent);" }, [
         block("Heading", { text: "404", level: "p", size: { base: "6", md: "7" }, weight: "600", italic: "on", align: "center" }),
         block("Heading", { text: copy.title, level: "h1", size: { base: "4", md: "5" }, weight: "500", shadow: "soft", align: "center" }),
         block("Text", { body: paragraph(copy.text), size: { base: "0", md: "1" }, tone: "90", align: "center" }),
