@@ -520,10 +520,10 @@
     },
     "ai": {
       "title": "IA",
-      "description": "Tri et brouillons de réponse pour la boîte de réception, avec votre propre compte chez un fournisseur d'IA.",
+      "description": "Tri et brouillons de réponse pour la boîte de réception et assistant sur votre site, avec votre propre compte chez un fournisseur d'IA.",
       "upsell": {
         "title": "L'IA est incluse à partir de la formule Starter",
-        "description": "Apportez une clé OpenAI, Anthropic, Mistral, xAI ou OpenRouter, ou faites pointer Qubo vers votre propre serveur de modèles. Qubo ne voit jamais vos conversations et ne facture pas les jetons : c'est votre fournisseur qui le fait.",
+        "description": "Apportez une clé OpenAI, Anthropic, Google, Meta, Mistral, xAI, Groq ou OpenRouter, ou faites pointer Qubo vers votre propre serveur de modèles. Qubo ne voit jamais vos conversations et ne facture pas les jetons : c'est votre fournisseur qui le fait.",
         "cta": "Voir votre formule"
       },
       "provider": "Fournisseur",
@@ -540,6 +540,27 @@
       "keyPaste": "Collez votre clé",
       "keyOptional": "Facultatif",
       "removeKey": "Supprimer la clé enregistrée",
+      "customServer": "Serveur compatible OpenAI",
+      "abilities": "Ce que ce modèle sait faire",
+      "abilitiesHelp": "D'après la documentation du fournisseur pour le modèle choisi.",
+      "capabilities": {
+        "streaming": "Réponse en continu",
+        "tools": "Appel d'outils"
+      },
+      "support": {
+        "yes": "Fonctionne",
+        "suitable": "Ce modèle convient",
+        "no": "Pas avec ce modèle",
+        "depends": "Dépend du serveur ou du modèle"
+      },
+      "features": {
+        "triage": "Tri de la boîte de réception",
+        "draft": "Brouillons de réponse",
+        "assistant": "Assistant du site",
+        "composer": "Composer (Qubit)"
+      },
+      "soon": "À venir",
+      "unsaved": "Ces réglages ne sont pas encore enregistrés.",
       "budget": "Budget mensuel de jetons",
       "budgetHint": "Jetons d'entrée et de sortie par mois civil. Vide signifie sans plafond ; votre fournisseur vous facture dans les deux cas.",
       "noCap": "Sans plafond",

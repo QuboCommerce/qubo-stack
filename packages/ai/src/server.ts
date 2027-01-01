@@ -46,7 +46,8 @@ const isAbort = (e: unknown) => e instanceof Error && (e.name === "TimeoutError"
 function connectionError(e: unknown, what: string, ep: Endpoint) {
   if (isAbort(e)) return new AiError("The AI provider took too long to answer.", "timeout");
   const cause = e instanceof Error && e.cause instanceof Error ? `${e.message} (${e.cause.message})` : e instanceof Error ? e.message : String(e);
-  return new AiError(`${what}: ${maskKeys(cause, ep.apiKey)}`, "network");
+  const detail = maskKeys(cause, ep.apiKey);
+  return new AiError(`${what}: ${detail}`, "network", detail);
 }
 
 /** POSTs one chat request in the provider's wire format; throws AiError unless it answered 2xx. */
@@ -203,7 +204,7 @@ export async function requireAi(orgId: string, feature: AiFeature, opts: { manua
 
 /** complete() plus a usage row, success or not. With `onText` the reply streams. */
 export async function run(
-  ready: AiReady,
+  ready: { settings: Pick<AiSettingsRow, "provider">; endpoint: Endpoint },
   ctx: { orgId: string; siteId?: string | null; feature: AiFeature },
   turns: ChatTurn[],
   opts: CompleteOptions = {},

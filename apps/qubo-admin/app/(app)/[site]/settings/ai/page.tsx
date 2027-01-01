@@ -73,7 +73,7 @@ export default async function AiSettings({ params }: { params: Promise<{ site: s
                 </span>
                 <span className="text-[13px] text-muted-foreground">
                   {t("calls", { count: usage.calls })}
-                  {usage.failed ? `, ${t("failed", { count: usage.failed })}` : ""} · {providerById(saved.provider)?.label ?? saved.provider}, {saved.model}
+                  {usage.failed ? `, ${t("failed", { count: usage.failed })}` : ""} · {saved.provider === "custom" ? t("customServer") : (providerById(saved.provider)?.label ?? saved.provider)}, {saved.model}
                 </span>
               </div>
               {pct !== null && (

@@ -520,10 +520,10 @@
     },
     "ai": {
       "title": "AI",
-      "description": "Triage and reply drafts for the inbox, on your own AI provider account.",
+      "description": "Triage and reply drafts for the inbox and the assistant on your site, on your own AI provider account.",
       "upsell": {
         "title": "AI is included from the Starter plan",
-        "description": "Bring a key from OpenAI, Anthropic, Mistral, xAI or OpenRouter, or point Qubo at your own model server. Qubo never sees your conversations or bills for tokens; your provider does.",
+        "description": "Bring a key from OpenAI, Anthropic, Google, Meta, Mistral, xAI, Groq or OpenRouter, or point Qubo at your own model server. Qubo never sees your conversations or bills for tokens; your provider does.",
         "cta": "See your plan"
       },
       "provider": "Provider",
@@ -540,6 +540,27 @@
       "keyPaste": "Paste your key",
       "keyOptional": "Optional",
       "removeKey": "Remove the saved key",
+      "customServer": "OpenAI-compatible server",
+      "abilities": "What this model can do",
+      "abilitiesHelp": "Based on the provider's documentation for the chosen model.",
+      "capabilities": {
+        "streaming": "Streaming",
+        "tools": "Tool calling"
+      },
+      "support": {
+        "yes": "Works",
+        "suitable": "This model is suitable",
+        "no": "Not with this model",
+        "depends": "Depends on the server or model"
+      },
+      "features": {
+        "triage": "Inbox triage",
+        "draft": "Reply drafts",
+        "assistant": "Website assistant",
+        "composer": "Composer (Qubit)"
+      },
+      "soon": "Coming later",
+      "unsaved": "These settings aren't saved yet.",
       "budget": "Monthly token budget",
       "budgetHint": "Input plus output tokens per calendar month. Empty means no cap; your provider bills you either way.",
       "noCap": "No cap",
