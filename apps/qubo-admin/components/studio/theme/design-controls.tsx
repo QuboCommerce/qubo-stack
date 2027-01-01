@@ -106,7 +106,7 @@ export function DurationField({
     else setText(String(value));
   };
   return (
-    <div className={cn("space-y-2", disabled && "pointer-events-none opacity-50")}>
+    <div inert={disabled} className={cn("space-y-2", disabled && "pointer-events-none opacity-50")}>
       <div className="flex items-center justify-between gap-2">
         {bare ? <Slider value={[value]} min={min} max={max} step={100} onValueChange={([v]) => v !== undefined && onChange(v)} aria-label={label} /> : <label htmlFor={id} className="text-[13px] font-medium">{label}</label>}
         <span className="flex items-center gap-1">
