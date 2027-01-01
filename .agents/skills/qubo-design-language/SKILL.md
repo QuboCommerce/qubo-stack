@@ -24,6 +24,7 @@ listed in the JSON schema the AI sees. Plan: `docs/plans/design-system.md`.
 | Page frame (cards on a canvas, gutters, corners, browser colour, selection, scrollbar) | `theme.frame` | Chrome `shape`, `corners`, `clip` | stylekit `frameRules` + base CSS, `ThemeRoot`, storefront `generateViewport` |
 | Edges, art, entrance | Section Chrome fields | every section | `core/chrome.tsx`, stylekit base CSS |
 | Element entrance (once, on load or on scroll) | block props `entrance`, `entranceDelay` | Stack, Container, Image; per side on Columns, per item on Grid | `library/entrance.ts` (`entranceFields`, `entranceStyle`), `.qb-enter` in stylekit `base.ts`, `runtime/entrance.ts`. A section's `entrance` follows the scroll position, an element's plays in time |
+| Ambient movement (a slow pulse or float that never ends) | block prop `ambient` | Image, Logo | CSS keyframes on `data-ambient`; still in the editor, with reduced motion and with motion profile `none` |
 | Decor (word highlights per locale) | `theme.decor` | `f.decor` on text fields | `Decorated` / `DecorMark` (`core/decor.tsx`) |
 | Motion tokens, nav enter/exit | `theme.motion` | Chrome `entrance`, SiteHeader | stylekit CSS vars, `data-enter`/`data-exit` |
 | Page transitions | `theme.motion.transitions` | theme default | `runtime/transition.ts` |
