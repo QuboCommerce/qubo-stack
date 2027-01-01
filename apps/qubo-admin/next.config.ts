@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // proxy.ts sees every /api request; its 10 MB default would cut media and attachment uploads short.
     proxyClientMaxBodySize: "210mb",
+    // Dev only. With the separate debug channel on, React on Next 16.3 can copy the same debug
+    // entries millions of times in one render and fill the heap. Fixed in Next 16.4; drop this then.
+    reactDebugChannel: false,
   },
   // The panel is never indexed, on any host.
   async headers() {

@@ -56,7 +56,8 @@
       "host": "dev.by-ali.dev",
       "env": {
         "BETTER_AUTH_URL": "{url:admin}",
-        "PORTAL_URL": "https://portal.qubo.dev.by-ali.dev"
+        "PORTAL_URL": "https://portal.qubo.dev.by-ali.dev",
+        "NODE_OPTIONS": "--max-old-space-size=4096"
       }
     },
     "web": {
