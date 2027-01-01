@@ -144,10 +144,10 @@ export const PROVIDERS: Provider[] = [
 
 export const providerById = (id: string) => PROVIDERS.find((p) => p.id === id) ?? null;
 
-export const AI_FEATURES = ["triage", "draft", "assistant", "test"] as const;
+export const AI_FEATURES = ["triage", "draft", "assistant", "composer", "test"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
-/** What each feature needs from a model. The Composer (Qubit) is listed ahead of its AI, so customers can pick a model that will serve it. */
+/** What each feature needs from a model. */
 export const FEATURE_NEEDS = { triage: [], draft: [], assistant: ["streaming"], composer: ["tools"] } as const satisfies Record<string, readonly Capability[]>;
 export type ModelFeature = keyof typeof FEATURE_NEEDS;
 
@@ -181,6 +181,17 @@ export const AI_LIMITS = {
   knowledgeEntries: 8,
   knowledgeTokens: 12_000,
   knowledgeBodyChars: 8000,
+  /** Input + output tokens the Composer may use per organisation and month, inside the organisation's own budget. */
+  composerMonthlyTokens: 30_000_000,
+  /** Model calls in one Composer turn. */
+  composerSteps: 12,
+  /** Input + output tokens of one Composer turn. Every step sends the conversation again, so this is mostly input. */
+  composerRunTokens: 600_000,
+  /** A section with all its props and blocks inside fits well within this. */
+  composerOutputTokens: 6_000,
+  /** One model call that writes a whole section takes longer than a chat reply. */
+  composerTimeoutMs: 120_000,
+  composerRequestChars: 4000,
 } as const;
 
 // ------------------------------------------------------------- triage ---
@@ -364,11 +375,12 @@ export function searchTerms(text: string, max = 6) {
   return [...seen];
 }
 
-/** Whether this month's usage rules out another call. The assistant has a cap of its own on top of the organisation's budget. */
-export function overBudget(feature: AiFeature, used: { tokens: number; assistantTokens: number }, monthlyTokens: number | null) {
+/** Whether this month's usage rules out another call. The assistant and the Composer have a cap of their own on top of the organisation's budget. */
+export function overBudget(feature: AiFeature, used: { tokens: number; assistantTokens?: number; composerTokens?: number }, monthlyTokens: number | null) {
   if (feature === "test") return false;
   if (monthlyTokens !== null && used.tokens >= monthlyTokens) return true;
-  return feature === "assistant" && used.assistantTokens >= AI_LIMITS.assistantMonthlyTokens;
+  if (feature === "composer") return (used.composerTokens ?? 0) >= AI_LIMITS.composerMonthlyTokens;
+  return feature === "assistant" && (used.assistantTokens ?? 0) >= AI_LIMITS.assistantMonthlyTokens;
 }
 
 export const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));

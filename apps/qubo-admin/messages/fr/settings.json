@@ -549,7 +549,6 @@
       },
       "support": {
         "yes": "Fonctionne",
-        "suitable": "Ce modèle convient",
         "no": "Pas avec ce modèle",
         "depends": "Dépend du serveur ou du modèle"
       },
@@ -559,7 +558,6 @@
         "assistant": "Assistant du site",
         "composer": "Composer (Qubit)"
       },
-      "soon": "À venir",
       "unsaved": "Ces réglages ne sont pas encore enregistrés.",
       "budget": "Budget mensuel de jetons",
       "budgetHint": "Jetons d'entrée et de sortie par mois civil. Vide signifie sans plafond ; votre fournisseur vous facture dans les deux cas.",

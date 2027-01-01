@@ -10,6 +10,7 @@ import { AiError, maskKeys, providerError } from "./errors";
 import { buildRequest, embeddedError, readAnswer, streamReader, withoutRefused, type CompleteOptions, type Completion, type Endpoint } from "./wire";
 
 export * from "./index";
+export { runTools, type ToolAnswer, type ToolRun, type ToolRunOptions } from "./tools";
 export { AiError, type AiErrorCode } from "./errors";
 export type { CompleteOptions, Completion, Endpoint } from "./wire";
 export { openSecret, sealSecret } from "@qubo/db/seal";
@@ -178,12 +179,13 @@ export async function usageThisMonth(orgId: string, now = new Date()) {
     .select({
       tokens: sql<number>`coalesce(sum(${aiUsage.inputTokens} + ${aiUsage.outputTokens}), 0)::int`,
       assistantTokens: sql<number>`coalesce(sum(${aiUsage.inputTokens} + ${aiUsage.outputTokens}) filter (where ${aiUsage.feature} = 'assistant'), 0)::int`,
+      composerTokens: sql<number>`coalesce(sum(${aiUsage.inputTokens} + ${aiUsage.outputTokens}) filter (where ${aiUsage.feature} = 'composer'), 0)::int`,
       calls: sql<number>`count(*)::int`,
       failed: sql<number>`count(*) filter (where not ${aiUsage.ok})::int`,
     })
     .from(aiUsage)
     .where(and(eq(aiUsage.organizationId, orgId), gte(aiUsage.createdAt, monthStart(now))));
-  return { tokens: r?.tokens ?? 0, assistantTokens: r?.assistantTokens ?? 0, calls: r?.calls ?? 0, failed: r?.failed ?? 0 };
+  return { tokens: r?.tokens ?? 0, assistantTokens: r?.assistantTokens ?? 0, composerTokens: r?.composerTokens ?? 0, calls: r?.calls ?? 0, failed: r?.failed ?? 0 };
 }
 
 export type AiReady = { settings: AiSettingsRow; endpoint: Endpoint };
@@ -196,7 +198,7 @@ export async function requireAi(orgId: string, feature: AiFeature, opts: { manua
   if (!settings) throw new AiError("AI isn't set up for this organisation yet.", "not_configured");
   if (feature === "triage" && !settings.triage && !opts.manual) throw new AiError("Triage is turned off.", "disabled");
   if (feature === "draft" && !settings.drafts) throw new AiError("Drafts are turned off.", "disabled");
-  if ((settings.monthlyTokens !== null || feature === "assistant") && feature !== "test" && overBudget(feature, await usageThisMonth(orgId), settings.monthlyTokens))
+  if ((settings.monthlyTokens !== null || feature === "assistant" || feature === "composer") && feature !== "test" && overBudget(feature, await usageThisMonth(orgId), settings.monthlyTokens))
     throw new AiError("This month's AI token budget is used up.", "budget");
   if (feature !== "test" && featureSupport(settings.provider, settings.model, feature) === false) throw new AiError("The chosen AI model can't serve this feature.", "unsupported");
   return { settings, endpoint: endpointFor(settings) };

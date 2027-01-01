@@ -549,7 +549,6 @@
       },
       "support": {
         "yes": "Works",
-        "suitable": "This model is suitable",
         "no": "Not with this model",
         "depends": "Depends on the server or model"
       },
@@ -559,7 +558,6 @@
         "assistant": "Website assistant",
         "composer": "Composer (Qubit)"
       },
-      "soon": "Coming later",
       "unsaved": "These settings aren't saved yet.",
       "budget": "Monthly token budget",
       "budgetHint": "Input plus output tokens per calendar month. Empty means no cap; your provider bills you either way.",

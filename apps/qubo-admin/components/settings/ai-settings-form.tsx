@@ -58,10 +58,7 @@ function Abilities({ provider, model }: { provider: string; model: string }) {
             <li key={f} className="flex flex-wrap items-center gap-x-1.5" data-feature={f} data-support={supportKey(support)}>
               <SupportIcon support={support} />
               <span>{t(`features.${f}`)}</span>
-              <span className="text-muted-foreground">
-                {f === "composer" && `${t("soon")} · `}
-                {t(`support.${f === "composer" && support ? "suitable" : supportKey(support)}`)}
-              </span>
+              <span className="text-muted-foreground">{t(`support.${supportKey(support)}`)}</span>
             </li>
           );
         })}
