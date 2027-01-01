@@ -22,6 +22,7 @@ export type EdgeShape = (typeof edgeShapes)[number];
 export const sectionChromeFields = {
   scheme: f.scheme({ label: "Color scheme", description: "Named palette from the theme. Empty inherits the page scheme." }),
   width: f.responsive(f.select(["narrow", "content", "wide", "full"], { label: "Width", default: "content", group: "layout" })),
+  inset: f.toggle({ label: "Keep content off the screen edge", description: "For full width: text keeps the side space of other sections, backgrounds still run to the edge.", default: false, group: "layout" }),
   spacingTop: f.responsive(f.step("space", { label: "Top spacing", default: "xl", group: "layout" })),
   spacingBottom: f.responsive(f.step("space", { label: "Bottom spacing", default: "xl", group: "layout" })),
   shape: f.select(sectionShapes, {
@@ -189,7 +190,7 @@ export function SectionChrome({
     ...(steppedWidth
       ? {
           container: mapResponsive(v.width, (w) => containers[w]),
-          gutter: mapResponsive(v.width, (w) => (w === "full" ? "0px" : "var(--qb-gap-sm)")),
+          gutter: mapResponsive(v.width, (w) => (w === "full" && !v.inset ? "0px" : "var(--qb-gap-sm)")),
           backdrop: mapResponsive(v.width, (w) => (w === "full" ? "0px" : "var(--qb-media-radius)")),
         }
       : {}),
@@ -212,6 +213,7 @@ export function SectionChrome({
       data-join={(card && v.join === "previous") || undefined}
       data-clip={(card && v.clip !== false) || undefined}
       data-width={steppedWidth ? undefined : v.width.base}
+      data-inset={(!steppedWidth && v.width.base === "full" && v.inset) || undefined}
       data-entrance={v.entrance === "inherit" ? undefined : v.entrance}
       data-edges={hasEdges || undefined}
       data-hide-mobile={v.hideOn?.mobile || undefined}

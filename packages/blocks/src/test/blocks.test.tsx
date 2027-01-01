@@ -172,6 +172,15 @@ describe("rendering", () => {
       expect(tag(cards, "SiteHeader", { shape: "bare" })).toContain('data-shape="bare"');
     });
 
+    it("keeps full width content off the screen edge only when asked", () => {
+      const full = { width: { base: "full" } }, stepped = { width: { base: "full", lg: "content" } };
+      expect(tag(cards, "Hero", full)).not.toContain("data-inset");
+      expect(tag(cards, "Hero", { ...full, inset: true })).toContain('data-inset="true"');
+      expect(tag(cards, "Hero", { inset: true })).not.toContain("data-inset");
+      expect(tag(cards, "Hero", stepped)).toContain("--qb-r-gutter:0px");
+      expect(tag(cards, "Hero", { ...stepped, inset: true })).toContain("--qb-r-gutter:var(--qb-gap-sm)");
+    });
+
     it("lets one card choose its corners, its side space and to join the card above", () => {
       expect(tag(cards, "Hero")).not.toMatch(/section-radius|data-gutter|data-join/);
       const own = { radius: { base: { px: 12 } }, gutter: "none", join: "previous" };

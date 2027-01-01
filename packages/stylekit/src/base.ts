@@ -165,7 +165,7 @@ ${["display", "heading", "body", "accent", "mono"]
 .${p}-section[data-width="content"] { --${p}-container: 72rem; }
 .${p}-section[data-width="wide"] { --${p}-container: 88rem; }
 .${p}-section[data-width="full"] { --${p}-container: none; }
-.${p}-section[data-width="full"] > .${p}-container { padding-inline: 0; }
+.${p}-section[data-width="full"]:where(:not([data-inset])) > .${p}-container { padding-inline: 0; }
 .${p}-section-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .${p}-section-bg > img, .${p}-section-bg > video { width: 100%; height: 100%; object-fit: cover; }
 .${p}-section-gradient { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
