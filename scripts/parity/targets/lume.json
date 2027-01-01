@@ -19,6 +19,7 @@
     {"ref": "#contact-section .h-\\[320px\\]", "candidate": "#contact .qb-consent-gate"},
     {"ref": "main.z-10 .shimmer-grain-card", "candidate": "#price-list .qb-booking-frame"},
     "video:not([poster])",
+    {"candidate": "#results video"},
     {"ref": "main.z-10 > div > div > section > div.relative > div:not(.text-center):not(.flex)", "candidate": "#reviews [data-parity-mask]"},
     {"ref": "main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 > .w-full, main.min-h-screen > section:first-of-type .lg\\:flex-shrink-0 img", "candidate": "#hero [data-parity-mask]"}
   ],
@@ -135,7 +136,7 @@
       "path": "/consult-guidelines",
       "regions": [
         {"name": "header", "kind": "layout", "ref": "header"},
-        {"name": "documents", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1)"},
+        {"name": "documents", "kind": "text", "ref": "main.z-10 > section:nth-of-type(1) > section"},
         {"name": "cta", "kind": "text", "ref": "main.z-10 > section:nth-of-type(2)"},
         {"name": "contact", "kind": "text", "ref": "#contact-section"},
         {"name": "footer", "kind": "text", "ref": "footer"}

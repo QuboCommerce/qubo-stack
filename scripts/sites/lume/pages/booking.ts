@@ -25,11 +25,11 @@ const stressed = (text: string) => {
  * shorter than the screen (`--content`) and stands in the middle; with the calendar loaded it starts at the top.
  */
 const panelCss = `
---content: 773px;
+--content: 772.6px;
 --spare: 0px;
-@media (min-width: 400px) { --content: 724px; }
-@media (min-width: 768px) { --content: 687px; }
-@media (min-width: 1024px) { --content: 662px; }
+@media (min-width: 400px) { --content: 723.9px; }
+@media (min-width: 768px) { --content: 686.6px; }
+@media (min-width: 1024px) { --content: 662.3px; }
 `;
 const centred = "--spare: max(0px, (100vh - var(--content)) / 2);";
 const titleCss = `${panelCss}
